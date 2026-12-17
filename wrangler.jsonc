@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hadt-portfolio",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public"
+  },
+  "routes": [
+    { "pattern": "hadt.us", "custom_domain": true },
+    { "pattern": "www.hadt.us", "custom_domain": true }
+  ]
+}

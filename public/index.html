@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Thai Ha Dang — Embedded Systems & Wireless Sensing</title>
+  <meta name="description" content="Thai Ha Dang — PhD student in Electrical Engineering at the University of North Texas. Wearable embedded devices, wireless sensing, RF energy harvesting and applied machine learning.">
+  <meta property="og:title" content="Thai Ha Dang — Portfolio">
+  <meta property="og:description" content="Embedded systems · Wireless sensing · RF energy harvesting · Applied ML">
+  <meta property="og:url" content="https://hadt.us/">
+  <meta property="og:image" content="https://hadt.us/assets/portrait.jpg">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23101814'/><path d='M4 18h6l3-9 4 15 3-10 2 4h6' fill='none' stroke='%2337d29a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <script>
+    try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+</head>
+<body>
+  <header class="nav">
+    <a class="brand" href="#top" aria-label="Home">
+      <svg viewBox="0 0 40 20" aria-hidden="true"><path d="M1 12h7l3-9 5 15 4-11 3 5h16"/></svg>
+      <span>hadt.us</span>
+    </a>
+    <nav id="menu">
+      <a href="#about">About</a>
+      <a href="#work">Work</a>
+      <a href="#projects">Projects</a>
+      <a href="#publications">Publications</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <div class="nav-actions">
+      <button class="icon-btn" id="theme" aria-label="Toggle dark mode">◐</button>
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false">☰</button>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-text">
+        <p class="kicker">PhD Student · Electrical Engineering · University of North Texas</p>
+        <h1>Thai Ha Dang</h1>
+        <p class="lede">I build <em>small, low-power devices</em> that sense the real world — on cattle, in fish tanks, inside food packaging — and the machine-learning pipelines that turn their signals into decisions.</p>
+        <div class="cta">
+          <a class="btn primary" href="#projects">See projects</a>
+          <a class="btn" href="#publications">Read publications</a>
+        </div>
+        <ul class="facts">
+          <li><span>Based in</span>Denton, Texas</li>
+          <li><span>Lab</span>Embedded Sensing &amp; Processing Systems</li>
+          <li><span>Papers</span>6 peer-reviewed</li>
+          <li><span>Reviews</span>41 for 9 journals</li>
+        </ul>
+      </div>
+      <figure class="portrait">
+        <img src="/assets/portrait.jpg" alt="Portrait of Thai Ha Dang" width="640" height="640">
+        <figcaption><span class="dot"></span> CH1 · sensing · live</figcaption>
+      </figure>
+      <svg class="trace" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">
+        <path id="wave" d=""/>
+      </svg>
+    </section>
+
+    <!-- ABOUT -->
+    <section id="about" class="section">
+      <h2 class="label">01 — About</h2>
+      <div class="about-grid">
+        <div class="prose">
+          <p>I’m a graduate researcher with a background in <strong>wearable embedded devices for both human and animal models</strong>. My work spans the whole stack: multi-layer PCB design, firmware, wireless links, energy harvesting, and the signal processing and ML that sit on top.</p>
+          <p>Lately I’m focused on <strong>intelligent sensing for agriculture and underwater environments</strong> — systems that have to survive the field, run for months on tiny power budgets, and still produce data worth learning from.</p>
+        </div>
+        <div class="focus">
+          <h3>Research focus</h3>
+          <ul class="tags">
+            <li>Wearable embedded systems</li>
+            <li>Underwater monitoring</li>
+            <li>RF energy harvesting</li>
+            <li>BLE &amp; low-power wireless</li>
+            <li>Signal processing</li>
+            <li>Applied ML</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="skills">
+        <div><h4>Programming</h4><p>C / C++ · Python · MATLAB</p></div>
+        <div><h4>Embedded &amp; Tools</h4><p>STM32CubeIDE · Keil MDK · Altium Designer · Git</p></div>
+        <div><h4>Protocols &amp; Platforms</h4><p>I²C · SPI · UART · JTAG · BLE · LoRaWAN · STM32 · nRF52 · Cortex-M4</p></div>
+        <div><h4>Bench</h4><p>Oscilloscope · Impedance &amp; logic analyzers · Soldering station</p></div>
+      </div>
+    </section>
+
+    <!-- WORK + EDUCATION -->
+    <section id="work" class="section">
+      <h2 class="label">02 — Experience &amp; Education</h2>
+      <ol class="timeline">
+        <li>
+          <time>2023 — now</time>
+          <div>
+            <h3>Research Assistant · Embedded Sensing &amp; Processing Systems Lab</h3>
+            <p class="where">University of North Texas · Advisor: Prof. Xinrong Li</p>
+            <p>Designing underwater monitoring systems; supporting teaching in the Department of Electrical Engineering.</p>
+          </div>
+        </li>
+        <li>
+          <time>2021 — 2023</time>
+          <div>
+            <h3>Graduate Student Researcher · AIoT Lab</h3>
+            <p class="where">Pukyong National University, Korea · Advisor: Prof. Wan-Young Chung</p>
+            <p>Built a cow-behavior classification system end to end — 4-layer PCB, firmware, enclosure and ML — plus low-power, multi-channel wearable devices.</p>
+          </div>
+        </li>
+        <li>
+          <time>2021</time>
+          <div>
+            <h3>Engineer, AI Group · Samsung Display Vietnam</h3>
+            <p>Trained, evaluated and deployed computer-vision models for neural-network-based defect detection on display panels.</p>
+          </div>
+        </li>
+      </ol>
+
+      <div class="edu">
+        <div class="edu-card">
+          <time>2023 — present</time>
+          <h3>Ph.D., Electrical Engineering</h3>
+          <p>University of North Texas</p>
+        </div>
+        <div class="edu-card">
+          <time>2021 — 2023</time>
+          <h3>M.S., Electrical &amp; Computer Engineering</h3>
+          <p>Pukyong National University · GPA 4.12 / 4.5</p>
+        </div>
+        <div class="edu-card">
+          <time>2016 — 2020</time>
+          <h3>Engineer, Electrical Engineering</h3>
+          <p>Hanoi University of Science and Technology · Talent Program, Automatic Control · Top 15%</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROJECTS -->
+    <section id="projects" class="section">
+      <h2 class="label">03 — Selected Projects</h2>
+      <div class="cards">
+        <article class="card">
+          <div class="card-top"><span class="chip">USDA + NSF</span><span class="num">P/01</span></div>
+          <h3>CPS: Sensing for Sustainable Aquaponics</h3>
+          <p>Integrating sensors, controls and ecotoxicology in a decoupled aquaponics system that uses brackish groundwater and desalination concentrate for sustainable food production.</p>
+          <p class="meta">Underwater sensing · Computer vision · Control</p>
+        </article>
+        <article class="card">
+          <div class="card-top"><span class="chip">Smart Agriculture</span><span class="num">P/02</span></div>
+          <h3>Self-Powered Cow Behavior Monitoring</h3>
+          <p>A wearable sensor tag powered by 915 MHz RF energy harvesting, paired with deep-learning models that classify cattle behavior. Harvesting capacity and field operation validated experimentally.</p>
+          <p class="meta">RF harvesting · IMU · LoRaWAN / BLE · Deep learning</p>
+        </article>
+        <article class="card">
+          <div class="card-top"><span class="chip">Battery-Free</span><span class="num">P/03</span></div>
+          <h3>Food Quality Monitoring</h3>
+          <p>A battery-free package sensor that estimates food freshness from pH, TVOC concentration and package pressure — all powered over the air at 915 MHz.</p>
+          <p class="meta">Energy harvesting · Gas sensing · Low-power firmware</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- PUBLICATIONS -->
+    <section id="publications" class="section">
+      <h2 class="label">04 — Publications</h2>
+      <ol class="pubs">
+        <li>
+          <span class="venue">IEEE Trans. AgriFood Electronics · 2026</span>
+          <a href="https://doi.org/10.1109/TAFE.2026.3653433" target="_blank" rel="noopener">Size-Adaptive Density Map Estimation and Multiscale Feature Extraction Network for Robust Prawn Postlarvae Counting</a>
+          <span class="authors"><b>T.-H. Dang</b>, F. Dos Santos Neto, X. Li, B. Smithers, E. Mager, M. Acevedo · vol. 4, no. 1, pp. 292–305</span>
+        </li>
+        <li>
+          <span class="venue">IEEE Access</span>
+          <span class="title">Self-Powered Cattle Behavior Monitoring System Using 915 MHz Radio Frequency Energy Harvesting</span>
+          <span class="authors"><b>T.-H. Dang</b>, L. Nkenyereye, V.-T. Tran, W.-Y. Chung</span>
+        </li>
+        <li>
+          <span class="venue">IEEE Sensors Letters</span>
+          <span class="title">VAE-LSTM Data Augmentation for Cattle Behavior Classification Using a Wearable Inertial Sensor</span>
+          <span class="authors"><b>T.-H. Dang</b>, J. Park, V.-T. Tran, W.-Y. Chung</span>
+        </li>
+        <li>
+          <span class="venue">IEEE Sensors Journal</span>
+          <span class="title">Radio-Frequency Energy Harvesting-based Self-Powered Dairy Cow Behavior Classification System</span>
+          <span class="authors">N.-H. Dang, V.-T. Tran, <b>T.-H. Dang</b>, W.-Y. Chung</span>
+        </li>
+        <li>
+          <span class="venue">IEEE Applied Sensing Conference · 2023</span>
+          <span class="title">B2EH: Batteryless BLE Sensor Network Using RF Energy Harvesting</span>
+          <span class="authors"><b>T.-H. Dang</b>, N.-H. Dang, V.-T. Tran, W.-Y. Chung</span>
+        </li>
+        <li>
+          <span class="venue">IEEE Sensors Conference · 2022</span>
+          <span class="title">A LoRaWAN-Based Smart Sensor Tag for Cow Behavior Monitoring</span>
+          <span class="authors"><b>T.-H. Dang</b>, N.-H. Dang, V.-T. Tran, W.-Y. Chung</span>
+        </li>
+      </ol>
+
+      <div class="awards">
+        <div>
+          <h3>Honors</h3>
+          <ul>
+            <li>Best Paper Award, KICSP 2021</li>
+            <li>Brain Korea 21 Scholarship, 2021 — 2023</li>
+            <li>Research assistantships at Pukyong National University and University of North Texas</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Peer review</h3>
+          <p>41 reviews for 9 journals, including <em>Computers and Electronics in Agriculture</em>, <em>Biomedical Signal Processing and Control</em>, <em>Alexandria Engineering Journal</em>, <em>Smart Agricultural Technology</em> and <em>Journal of Agriculture and Food Research</em>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section id="contact" class="section contact">
+      <h2 class="label">05 — Contact</h2>
+      <p class="big">Working on sensing, low-power hardware or field ML?<br><a href="mailto:dth22298@gmail.com">Let’s talk →</a></p>
+      <ul class="links">
+        <li><a href="mailto:dth22298@gmail.com"><span>Email</span>dth22298@gmail.com</a></li>
+        <li><a href="https://github.com/hadt222" target="_blank" rel="noopener"><span>GitHub</span>github.com/hadt222</a></li>
+        <li><a href="https://www.linkedin.com/in/thaiha98/" target="_blank" rel="noopener"><span>LinkedIn</span>in/thaiha98</a></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>© <span id="year">2026</span> Thai Ha Dang</span>
+    <a href="#top">Back to top ↑</a>
+  </footer>
+
+  <script src="/main.js" defer></script>
+</body>
+</html>
