@@ -1,11 +1,123 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Tài liệu ôn thi FE Electrical and Computer</title>
+    <meta name="description" content="Tutorial tiếng Việt và câu hỏi luyện tập tiếng Anh cho 17 chương của kỳ thi FE Electrical and Computer.">
+    <style>
+      :root { --bg:#f4f1ea; --surface:#fbfaf6; --ink:#141a17; --muted:#5d6661; --line:#d9d4c8; --accent:#0f8a62; color-scheme:light; }
+      @media (prefers-color-scheme: dark) {
+        :root { --bg:#0e1311; --surface:#141b18; --ink:#e8ece9; --muted:#95a19b; --line:#26302b; --accent:#37d29a; color-scheme:dark; }
+      }
+      * { box-sizing:border-box; }
+      body { margin:0; background:var(--bg); color:var(--ink); font:400 17px/1.6 "IBM Plex Sans",system-ui,sans-serif; }
+      main { max-width:760px; margin:0 auto; padding:3.5rem 1.25rem 4rem; }
+      h1 { font-size:clamp(1.7rem,5vw,2.3rem); line-height:1.2; margin:0 0 .75rem; text-wrap:balance; }
+      p { color:var(--muted); margin:0 0 2rem; }
+      ol { list-style:none; margin:0; padding:0; background:var(--surface); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
+      li + li { border-top:1px solid var(--line); }
+      li a { display:flex; align-items:center; gap:1rem; padding:.8rem 1.1rem; color:inherit; text-decoration:none; }
+      li a:hover b { color:var(--accent); text-decoration:underline; text-underline-offset:3px; }
+      li a:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+      .num { color:var(--accent); font-variant-numeric:tabular-nums; font-weight:600; }
+      .name { flex:1; min-width:0; }
+      b { font-weight:600; }
+      small { display:block; color:var(--muted); font-size:.875rem; }
+      .count { color:var(--muted); font-size:.875rem; white-space:nowrap; }
+    </style>
 </head>
 <body>
-
+  <main>
+    <h1>Tài liệu ôn thi FE Electrical and Computer</h1>
+    <p>17 chương, 873 câu hỏi. Mỗi file PDF gồm tutorial tiếng Việt, câu hỏi luyện tập tiếng Anh, đáp án và lời giải.</p>
+    <ol>
+      <li><a href="fe-exam/FE_Ch01_Mathematics.pdf">
+        <span class="num">01</span>
+        <span class="name"><b lang="en">Mathematics</b><small>Toán học</small></span>
+        <span class="count">52 câu</span>
+      </a></li>
+      <li><a href="fe-exam/FE_Ch02_Probability_and_Statistics.pdf">
+        <span class="num">02</span>
+        <span class="name"><b lang="en">Probability and Statistics</b><small>Xác suất và thống kê</small></span>
+        <span class="count">51 câu</span>
+      </a></li>
+      <li><a href="fe-exam/FE_Ch03_Ethics_and_Professional_Practice.pdf">
+        <span class="num">03</span>
+        <span class="name"><b lang="en">Ethics and Professional Practice</b><small>Đạo đức và hành nghề</small></span>
+        <span class="count">51 câu</span>
+      </a></li>
+      <li><a href="fe-exam/FE_Ch04_Engineering_Economics.pdf">
+        <span class="num">04</span>
+        <span class="name"><b lang="en">Engineering Economics</b><small>Kinh tế kỹ thuật</small></span>
+        <span class="count">51 câu</span>
+      </a></li>
+      <li><a href="fe-exam/FE_Ch05_Properties_of_Electrical_Materials.pdf">
+        <span class="num">05</span>
+        <span class="name"><b lang="en">Properties of Electrical Materials</b><small>Vật liệu điện</small></span>
+        <span class="count">51 câu</span>
+      </a></li>
+      <li><a href="fe-exam/FE_Ch06_Circuit_Analysis.pdf">
+        <span class="num">06</span>
+        <span class="name"><b lang="en">Circuit Analysis</b><small>Phân tích mạch điện</small></span>
+        <span class="count">52 câu</span>
+      </a></li>
+      <li><a href="fe-exam/FE_Ch07_Linear_Systems.pdf">
+        <span class="num">07</span>
+        <span class="name"><b lang="en">Linear Systems</b><small>Hệ thống tuyến tính</small></span>
+        <span class="count">51 câu</span>
+      </a></li>
+      <li><a href="fe-exam/FE_Ch08_Signal_Processing.pdf">
+        <span class="num">08</span>
+        <span class="name"><b lang="en">Signal Processing</b><small>Xử lý tín hiệu</small></span>
+        <span class="count">51 câu</span>
+      </a></li>
+      <li><a href="fe-exam/FE_Ch09_Electronics.pdf">
+        <span class="num">09</span>
+        <span class="name"><b lang="en">Electronics</b><small>Điện tử</small></span>
+        <span class="count">51 câu</span>
+      </a></li>
+      <li><a href="fe-exam/FE_Ch10_Power_Systems.pdf">
+        <span class="num">10</span>
+        <span class="name"><b lang="en">Power Systems</b><small>Hệ thống điện</small></span>
+        <span class="count">52 câu</span>
+      </a></li>
+      <li><a href="fe-exam/FE_Ch11_Electromagnetics.pdf">
+        <span class="num">11</span>
+        <span class="name"><b lang="en">Electromagnetics</b><small>Trường điện từ</small></span>
+        <span class="count">51 câu</span>
+      </a></li>
+      <li><a href="fe-exam/FE_Ch12_Control_Systems.pdf">
+        <span class="num">12</span>
+        <span class="name"><b lang="en">Control Systems</b><small>Hệ thống điều khiển</small></span>
+        <span class="count">50 câu</span>
+      </a></li>
+      <li><a href="fe-exam/FE_Ch13_Communications.pdf">
+        <span class="num">13</span>
+        <span class="name"><b lang="en">Communications</b><small>Truyền thông</small></span>
+        <span class="count">51 câu</span>
+      </a></li>
+      <li><a href="fe-exam/FE_Ch14_Computer_Networks.pdf">
+        <span class="num">14</span>
+        <span class="name"><b lang="en">Computer Networks</b><small>Mạng máy tính</small></span>
+        <span class="count">51 câu</span>
+      </a></li>
+      <li><a href="fe-exam/FE_Ch15_Digital_Systems.pdf">
+        <span class="num">15</span>
+        <span class="name"><b lang="en">Digital Systems</b><small>Hệ thống số</small></span>
+        <span class="count">52 câu</span>
+      </a></li>
+      <li><a href="fe-exam/FE_Ch16_Computer_Systems.pdf">
+        <span class="num">16</span>
+        <span class="name"><b lang="en">Computer Systems</b><small>Hệ thống máy tính</small></span>
+        <span class="count">52 câu</span>
+      </a></li>
+      <li><a href="fe-exam/FE_Ch17_Software_Engineering.pdf">
+        <span class="num">17</span>
+        <span class="name"><b lang="en">Software Engineering</b><small>Kỹ thuật phần mềm</small></span>
+        <span class="count">53 câu</span>
+      </a></li>
+    </ol>
+  </main>
 </body>
 </html>
