@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tài liệu ôn thi FE Electrical and Computer</title>
-    <meta name="description" content="Tutorial tiếng Việt và câu hỏi luyện tập tiếng Anh cho 17 chương của kỳ thi FE Electrical and Computer.">
+    <title>Tài liệu ôn thi FE và AWS Cloud Practitioner</title>
+    <meta name="description" content="Tutorial tiếng Việt và câu hỏi luyện tập tiếng Anh cho kỳ thi FE Electrical and Computer và AWS Certified Cloud Practitioner.">
     <style>
       :root { --bg:#f4f1ea; --surface:#fbfaf6; --ink:#141a17; --muted:#5d6661; --line:#d9d4c8; --accent:#0f8a62; color-scheme:light; }
       @media (prefers-color-scheme: dark) {
@@ -14,7 +14,10 @@
       body { margin:0; background:var(--bg); color:var(--ink); font:400 17px/1.6 "IBM Plex Sans",system-ui,sans-serif; }
       main { max-width:760px; margin:0 auto; padding:3.5rem 1.25rem 4rem; }
       h1 { font-size:clamp(1.7rem,5vw,2.3rem); line-height:1.2; margin:0 0 .75rem; text-wrap:balance; }
-      p { color:var(--muted); margin:0 0 2rem; }
+      h2 { font-size:1.35rem; line-height:1.3; margin:3rem 0 .25rem; scroll-margin-top:1.5rem; text-wrap:balance; }
+      p { color:var(--muted); margin:0 0 1.25rem; }
+      nav { display:flex; flex-wrap:wrap; gap:.5rem 1.5rem; }
+      nav a { color:var(--accent); font-weight:600; text-underline-offset:3px; }
       ol { list-style:none; margin:0; padding:0; background:var(--surface); border:1px solid var(--line); border-radius:12px; overflow:hidden; }
       li + li { border-top:1px solid var(--line); }
       li a { display:flex; align-items:center; gap:1rem; padding:.8rem 1.1rem; color:inherit; text-decoration:none; }
@@ -29,8 +32,14 @@
 </head>
 <body>
   <main>
-    <h1>Tài liệu ôn thi FE Electrical and Computer</h1>
-    <p>17 chương, 873 câu hỏi. Mỗi file PDF gồm tutorial tiếng Việt, câu hỏi luyện tập tiếng Anh, đáp án và lời giải.</p>
+    <h1>Tài liệu ôn thi</h1>
+    <p>Mỗi file PDF gồm tutorial tiếng Việt, câu hỏi luyện tập tiếng Anh, đáp án và lời giải.</p>
+    <nav aria-label="Mục lục">
+      <a href="#fe">FE Electrical and Computer</a>
+      <a href="#aws">AWS Certified Cloud Practitioner</a>
+    </nav>
+    <h2 id="fe">FE Electrical and Computer</h2>
+    <p>17 chương, 873 câu hỏi.</p>
     <ol>
       <li><a href="fe-exam/FE_Ch01_Mathematics.pdf">
         <span class="num">01</span>
@@ -116,6 +125,140 @@
         <span class="num">17</span>
         <span class="name"><b lang="en">Software Engineering</b><small>Kỹ thuật phần mềm</small></span>
         <span class="count">53 câu</span>
+      </a></li>
+    </ol>
+    <h2 id="aws">AWS Certified Cloud Practitioner (CLF-C02)</h2>
+    <p>26 chương, 1.315 câu hỏi. Chương 26 là đề thi thử 65 câu.</p>
+    <ol>
+      <li><a href="aws-exam/AWS_Ch01_Cloud_Computing_Fundamentals.pdf">
+        <span class="num">01</span>
+        <span class="name"><b lang="en">Cloud Computing Fundamentals</b><small>Nền tảng điện toán đám mây</small></span>
+        <span class="count">50 câu</span>
+      </a></li>
+      <li><a href="aws-exam/AWS_Ch02_AWS_Global_Infrastructure.pdf">
+        <span class="num">02</span>
+        <span class="name"><b lang="en">AWS Global Infrastructure</b><small>Hạ tầng toàn cầu của AWS</small></span>
+        <span class="count">50 câu</span>
+      </a></li>
+      <li><a href="aws-exam/AWS_Ch03_AWS_Well_Architected_Framework.pdf">
+        <span class="num">03</span>
+        <span class="name"><b lang="en">AWS Well-Architected Framework</b><small>Khung kiến trúc tốt của AWS</small></span>
+        <span class="count">50 câu</span>
+      </a></li>
+      <li><a href="aws-exam/AWS_Ch04_AWS_Cloud_Adoption_Framework.pdf">
+        <span class="num">04</span>
+        <span class="name"><b lang="en">AWS Cloud Adoption Framework</b><small>Khung chuyển đổi lên đám mây</small></span>
+        <span class="count">50 câu</span>
+      </a></li>
+      <li><a href="aws-exam/AWS_Ch05_Cloud_Migration_Economics.pdf">
+        <span class="num">05</span>
+        <span class="name"><b lang="en">Cloud Migration &amp; Economics</b><small>Di chuyển lên cloud và kinh tế học đám mây</small></span>
+        <span class="count">50 câu</span>
+      </a></li>
+      <li><a href="aws-exam/AWS_Ch06_Shared_Responsibility_Model.pdf">
+        <span class="num">06</span>
+        <span class="name"><b lang="en">Shared Responsibility Model</b><small>Mô hình trách nhiệm chung</small></span>
+        <span class="count">50 câu</span>
+      </a></li>
+      <li><a href="aws-exam/AWS_Ch07_IAM_Access_Management.pdf">
+        <span class="num">07</span>
+        <span class="name"><b lang="en">IAM &amp; Access Management</b><small>Quản lý danh tính và truy cập</small></span>
+        <span class="count">50 câu</span>
+      </a></li>
+      <li><a href="aws-exam/AWS_Ch08_Security_Services.pdf">
+        <span class="num">08</span>
+        <span class="name"><b lang="en">Security Services</b><small>Các dịch vụ bảo mật</small></span>
+        <span class="count">50 câu</span>
+      </a></li>
+      <li><a href="aws-exam/AWS_Ch09_Monitoring_Compliance.pdf">
+        <span class="num">09</span>
+        <span class="name"><b lang="en">Monitoring &amp; Compliance</b><small>Giám sát, quản trị và tuân thủ</small></span>
+        <span class="count">50 câu</span>
+      </a></li>
+      <li><a href="aws-exam/AWS_Ch10_EC2_Auto_Scaling_ELB.pdf">
+        <span class="num">10</span>
+        <span class="name"><b lang="en">EC2 &amp; Auto Scaling &amp; ELB</b><small>Máy chủ ảo, co giãn và cân bằng tải</small></span>
+        <span class="count">50 câu</span>
+      </a></li>
+      <li><a href="aws-exam/AWS_Ch11_Lambda_Serverless.pdf">
+        <span class="num">11</span>
+        <span class="name"><b lang="en">Lambda &amp; Serverless</b><small>Điện toán không máy chủ</small></span>
+        <span class="count">50 câu</span>
+      </a></li>
+      <li><a href="aws-exam/AWS_Ch12_ECS_EKS_Containers.pdf">
+        <span class="num">12</span>
+        <span class="name"><b lang="en">ECS &amp; EKS &amp; Containers</b><small>Dịch vụ container</small></span>
+        <span class="count">50 câu</span>
+      </a></li>
+      <li><a href="aws-exam/AWS_Ch13_S3_Storage_Classes.pdf">
+        <span class="num">13</span>
+        <span class="name"><b lang="en">S3 &amp; Storage Classes</b><small>Lưu trữ đối tượng</small></span>
+        <span class="count">50 câu</span>
+      </a></li>
+      <li><a href="aws-exam/AWS_Ch14_EBS_EFS_FSx.pdf">
+        <span class="num">14</span>
+        <span class="name"><b lang="en">EBS &amp; EFS &amp; FSx</b><small>Lưu trữ khối và lưu trữ tệp</small></span>
+        <span class="count">50 câu</span>
+      </a></li>
+      <li><a href="aws-exam/AWS_Ch15_RDS_DynamoDB_Databases.pdf">
+        <span class="num">15</span>
+        <span class="name"><b lang="en">RDS &amp; DynamoDB &amp; Databases</b><small>Các dịch vụ cơ sở dữ liệu</small></span>
+        <span class="count">50 câu</span>
+      </a></li>
+      <li><a href="aws-exam/AWS_Ch16_VPC_Networking.pdf">
+        <span class="num">16</span>
+        <span class="name"><b lang="en">VPC &amp; Networking</b><small>Mạng trong AWS</small></span>
+        <span class="count">50 câu</span>
+      </a></li>
+      <li><a href="aws-exam/AWS_Ch17_Route_53_CloudFront.pdf">
+        <span class="num">17</span>
+        <span class="name"><b lang="en">Route 53 &amp; CloudFront</b><small>DNS và phân phối nội dung</small></span>
+        <span class="count">50 câu</span>
+      </a></li>
+      <li><a href="aws-exam/AWS_Ch18_SQS_SNS_EventBridge.pdf">
+        <span class="num">18</span>
+        <span class="name"><b lang="en">SQS &amp; SNS &amp; EventBridge</b><small>Tích hợp ứng dụng</small></span>
+        <span class="count">50 câu</span>
+      </a></li>
+      <li><a href="aws-exam/AWS_Ch19_Analytics_Services.pdf">
+        <span class="num">19</span>
+        <span class="name"><b lang="en">Analytics Services</b><small>Các dịch vụ phân tích dữ liệu</small></span>
+        <span class="count">50 câu</span>
+      </a></li>
+      <li><a href="aws-exam/AWS_Ch20_AI_Machine_Learning.pdf">
+        <span class="num">20</span>
+        <span class="name"><b lang="en">AI &amp; Machine Learning</b><small>Trí tuệ nhân tạo và học máy</small></span>
+        <span class="count">50 câu</span>
+      </a></li>
+      <li><a href="aws-exam/AWS_Ch21_Migration_Services.pdf">
+        <span class="num">21</span>
+        <span class="name"><b lang="en">Migration Services</b><small>Các dịch vụ di chuyển</small></span>
+        <span class="count">50 câu</span>
+      </a></li>
+      <li><a href="aws-exam/AWS_Ch22_Deployment_Developer_Tools.pdf">
+        <span class="num">22</span>
+        <span class="name"><b lang="en">Deployment &amp; Developer Tools</b><small>Triển khai và công cụ phát triển</small></span>
+        <span class="count">50 câu</span>
+      </a></li>
+      <li><a href="aws-exam/AWS_Ch23_Pricing_Models.pdf">
+        <span class="num">23</span>
+        <span class="name"><b lang="en">Pricing Models</b><small>Các mô hình giá</small></span>
+        <span class="count">50 câu</span>
+      </a></li>
+      <li><a href="aws-exam/AWS_Ch24_Billing_Cost_Management.pdf">
+        <span class="num">24</span>
+        <span class="name"><b lang="en">Billing &amp; Cost Management</b><small>Hóa đơn và quản lý chi phí</small></span>
+        <span class="count">50 câu</span>
+      </a></li>
+      <li><a href="aws-exam/AWS_Ch25_AWS_Support_Plans.pdf">
+        <span class="num">25</span>
+        <span class="name"><b lang="en">AWS Support Plans</b><small>Gói hỗ trợ và nguồn trợ giúp</small></span>
+        <span class="count">50 câu</span>
+      </a></li>
+      <li><a href="aws-exam/AWS_Ch26_Practice_Exams.pdf">
+        <span class="num">26</span>
+        <span class="name"><b lang="en">Practice Exams</b><small>Chiến lược thi và đề thi thử</small></span>
+        <span class="count">65 câu</span>
       </a></li>
     </ol>
   </main>
