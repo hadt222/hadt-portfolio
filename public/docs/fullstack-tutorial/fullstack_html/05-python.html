@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python | Full-stack tutorial</title>
+<meta name="description" content="Ngôn ngữ gọn, dễ đọc cho backend, tự động hoá, dữ liệu và AI">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s1" data-n="5">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">1.5 Python</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">1. Programming Languages, ngôn ngữ lập trình</p><h1>Python</h1><p class="vi">Ngôn ngữ gọn, dễ đọc cho backend, tự động hoá, dữ liệu và AI</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="01-html5.html" data-n="1">HTML5</a></li><li><a href="02-css3.html" data-n="2">CSS3</a></li><li><a href="03-javascript.html" data-n="3">JavaScript</a></li><li><a href="04-typescript.html" data-n="4">TypeScript</a></li><li><a href="05-python.html" aria-current=page data-n="5">Python</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Vì sao full-stack nên biết Python</a></li><li><a href="#s2">Cài đặt và môi trường ảo</a></li><li><a href="#s3">Cấu trúc dữ liệu cốt lõi</a></li><li><a href="#s4">Hàm, kiểu và lỗi</a></li><li><a href="#s5">Decorator và generator</a></li><li><a href="#s6">Bất đồng bộ với asyncio</a></li><li><a href="#s7">Mô phỏng: generator trả từng giá trị</a></li><li><a href="#s8">Thử ngay: chạy Python trên trang</a></li><li><a href="#s9">Làm từng bước: công cụ dòng lệnh thống kê đơn hàng</a></li><li><a href="#s10">Thực hành và ôn tập</a></li><li><a href="#s11">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">OOP</div><div class="lf"><span>class, dataclass</span><span>Protocol</span></div></div><div class="br k-rose"><div class="bl">Môi trường</div><div class="lf"><span>venv, pip, uv</span><span>pyproject.toml</span></div></div><div class="br k-teal"><div class="bl">Bất đồng bộ</div><div class="lf"><span>asyncio, await</span></div></div><div class="br k-gray"><div class="bl">Ứng dụng web</div><div class="lf"><span>Flask, Django</span><span>FastAPI</span></div></div></div><div class="ct">Python</div><div class="sd r"><div class="br k-blue"><div class="bl">Cú pháp</div><div class="lf"><span>Thụt lề thay cho {}</span><span>f-string</span><span>match / case</span></div></div><div class="br k-green"><div class="bl">Cấu trúc dữ liệu</div><div class="lf"><span>list, tuple</span><span>dict, set</span><span>Comprehension</span></div></div><div class="br k-violet"><div class="bl">Hàm</div><div class="lf"><span>Tham số mặc định</span><span><code>*args</code>, <code>**kwargs</code></span><span>Decorator, generator</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Python</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Vì sao full-stack nên biết Python</h2>
+<p>Python có ba framework web lớn (Flask, Django, FastAPI) và là ngôn ngữ chính của mảng dữ liệu và AI. Bản mới nhất lúc viết bài là Python 3.15; các ví dụ dưới đây chạy được từ 3.11 trở lên.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>Tạo môi trường</b><span>uv init, venv</span></div></div><div class="cl"><div class="nd k-blue" data-id="b" data-r="0"><b>Thêm thư viện</b><span>uv add fastapi</span></div></div><div class="cl"><div class="nd k-blue" data-id="c" data-r="0"><b>Viết code</b><span>kiểu + hàm</span></div></div><div class="cl"><div class="nd k-blue" data-id="d" data-r="0"><b>Kiểm tra</b><span>pytest, ruff</span></div></div><div class="cl"><div class="nd k-blue" data-id="e" data-r="0"><b>Chạy</b><span>uv run app.py</span></div></div></div></div></div><figcaption><b>Hình 2.</b> Vòng đời một dự án Python nhỏ</figcaption></figure>
+
+<h2 id="s2"><span class="n">2</span> Cài đặt và môi trường ảo</h2>
+<p>Mỗi dự án nên có môi trường riêng để thư viện không giẫm lên nhau.</p>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1"># Cách có sẵn trong Python</span>
+python3<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv
+<span class="nb">source</span><span class="w"> </span>.venv/bin/activate<span class="w">        </span><span class="c1"># Windows: .venv\Scripts\activate</span>
+pip<span class="w"> </span>install<span class="w"> </span>requests
+
+<span class="c1"># Cách nhanh hơn, dùng công cụ uv</span>
+uv<span class="w"> </span>init<span class="w"> </span>du-an<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>du-an
+uv<span class="w"> </span>add<span class="w"> </span>requests
+uv<span class="w"> </span>run<span class="w"> </span>main.py
+</pre></div>
+<h2 id="s3"><span class="n">3</span> Cấu trúc dữ liệu cốt lõi</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Kiểu</th>
+<th>Đặc điểm</th>
+<th>Dùng khi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>list</code></td>
+<td>Có thứ tự, sửa được</td>
+<td>Danh sách phần tử</td>
+</tr>
+<tr>
+<td><code>tuple</code></td>
+<td>Có thứ tự, không sửa</td>
+<td>Bản ghi cố định, khoá của dict</td>
+</tr>
+<tr>
+<td><code>dict</code></td>
+<td>Khoá sang giá trị, tra O(1)</td>
+<td>Tra cứu, JSON</td>
+</tr>
+<tr>
+<td><code>set</code></td>
+<td>Không trùng, tra O(1)</td>
+<td>Loại trùng, giao và hợp</td>
+</tr>
+</tbody>
+</table></div>
+<div class="code"><div class="cb"><span>python</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="n">don</span> <span class="o">=</span> <span class="p">[(</span><span class="s2">"Phở"</span><span class="p">,</span> <span class="mi">60000</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="p">(</span><span class="s2">"Trà đá"</span><span class="p">,</span> <span class="mi">5000</span><span class="p">,</span> <span class="mi">3</span><span class="p">)]</span>
+<span class="n">tong</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">gia</span> <span class="o">*</span> <span class="n">sl</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">gia</span><span class="p">,</span> <span class="n">sl</span> <span class="ow">in</span> <span class="n">don</span><span class="p">)</span>
+<span class="n">tong</span>  <span class="c1"># -&gt; 135000</span>
+<span class="n">gia_theo_ten</span> <span class="o">=</span> <span class="p">{</span><span class="n">ten</span><span class="p">:</span> <span class="n">gia</span> <span class="k">for</span> <span class="n">ten</span><span class="p">,</span> <span class="n">gia</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">don</span><span class="p">}</span>
+<span class="n">gia_theo_ten</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"Bún"</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>  <span class="c1"># -&gt; 0</span>
+<span class="nb">sorted</span><span class="p">(</span><span class="n">gia_theo_ten</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">gia_theo_ten</span><span class="o">.</span><span class="n">get</span><span class="p">)</span>  <span class="c1"># -&gt; ['Trà đá', 'Phở']</span>
+<span class="p">{</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">}</span> <span class="o">&amp;</span> <span class="p">{</span><span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">}</span>  <span class="c1"># -&gt; {2, 3}</span>
+<span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">tong</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> đ"</span>  <span class="c1"># -&gt; '135,000 đ'</span>
+<span class="n">don</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>  <span class="c1"># -&gt; 'Trà đá'</span>
+</pre></div>
+<h2 id="s4"><span class="n">4</span> Hàm, kiểu và lỗi</h2>
+<div class="code"><div class="cb"><span>python</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">dataclass</span><span class="p">,</span> <span class="n">field</span>
+
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">GioHang</span><span class="p">:</span>
+    <span class="n">chu</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">mon</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="n">default_factory</span><span class="o">=</span><span class="nb">list</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">them</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ten</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">gia</span><span class="p">:</span> <span class="nb">int</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">gia</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Giá không được âm"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">mon</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">ten</span><span class="p">,</span> <span class="n">gia</span><span class="p">))</span>
+
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">tong</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+        <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="n">gia</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">gia</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">mon</span><span class="p">)</span>
+
+<span class="n">gio</span> <span class="o">=</span> <span class="n">GioHang</span><span class="p">(</span><span class="s2">"Lan"</span><span class="p">)</span>
+<span class="n">gio</span><span class="o">.</span><span class="n">them</span><span class="p">(</span><span class="s2">"Bánh mì"</span><span class="p">,</span> <span class="mi">25000</span><span class="p">)</span>
+<span class="n">gio</span><span class="o">.</span><span class="n">tong</span>  <span class="c1"># -&gt; 25000</span>
+</pre></div>
+<p>Kiểu trong Python không được kiểm tra lúc chạy; chúng phục vụ editor, các công cụ như mypy hay pyright, và những thư viện chủ động đọc kiểu như Pydantic, FastAPI.</p>
+<div class="box bay">
+<div class="bt">Tham số mặc định có thể thay đổi</div>
+<p><code>def them(x, ds=[])</code> dùng <strong>chung một</strong> list cho mọi lần gọi vì giá trị mặc định chỉ được tạo một lần. Hãy viết <code>ds=None</code> rồi tạo list bên trong, hoặc dùng <code>default_factory</code> như trên.</p>
+</div>
+<h2 id="s5"><span class="n">5</span> Decorator và generator</h2>
+<p>Decorator là hàm nhận một hàm và trả về hàm mới. Đây là nền tảng của cú pháp <code>@app.get("/")</code> trong các framework web.</p>
+<div class="code"><div class="cb"><span>python</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">wraps</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">do_thoi_gian</span><span class="p">(</span><span class="n">fn</span><span class="p">):</span>
+    <span class="nd">@wraps</span><span class="p">(</span><span class="n">fn</span><span class="p">)</span>                       <span class="c1"># giữ lại tên và docstring của hàm gốc</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">boc</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">):</span>
+        <span class="n">bat_dau</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">fn</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+        <span class="k">finally</span><span class="p">:</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">fn</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">bat_dau</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">s"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">boc</span>
+
+<span class="nd">@do_thoi_gian</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">cong</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">a</span> <span class="o">+</span> <span class="n">b</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">doc_theo_lo</span><span class="p">(</span><span class="n">ds</span><span class="p">,</span> <span class="n">kich_thuoc</span><span class="p">):</span>
+<span class="w">    </span><span class="sd">"""Generator: trả từng lô, không nạp hết kết quả vào bộ nhớ."""</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">ds</span><span class="p">),</span> <span class="n">kich_thuoc</span><span class="p">):</span>
+        <span class="k">yield</span> <span class="n">ds</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span> <span class="o">+</span> <span class="n">kich_thuoc</span><span class="p">]</span>
+
+<span class="nb">list</span><span class="p">(</span><span class="n">doc_theo_lo</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">5</span><span class="p">],</span> <span class="mi">2</span><span class="p">))</span>  <span class="c1"># -&gt; [[1, 2], [3, 4], [5]]</span>
+</pre></div>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:38px" data-e="[{&quot;a&quot;: &quot;g&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;g\u1ecdi&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;f&quot;, &quot;t&quot;: &quot;g\u1ecdi&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;f&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;5&quot;, &quot;d&quot;: true, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;g&quot;, &quot;t&quot;: &quot;5&quot;, &quot;d&quot;: true, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="g" data-r="0"><b>Nơi gọi</b><span>cong(2, 3)</span></div></div><div class="cl"><div class="nd k-violet" data-id="b" data-r="0"><b>boc()</b><span>bấm giờ trước và sau</span></div></div><div class="cl"><div class="nd k-green" data-id="f" data-r="0"><b>cong gốc</b><span>return a + b</span></div></div></div></div></div><figcaption><b>Hình 3.</b> Lời gọi cong(2, 3) đi xuyên qua lớp bọc</figcaption></figure>
+
+<h2 id="s6"><span class="n">6</span> Bất đồng bộ với asyncio</h2>
+<div class="code"><div class="cb"><span>python</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">tai</span><span class="p">(</span><span class="n">ten</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">giay</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="n">giay</span><span class="p">)</span>        <span class="c1"># mô phỏng chờ mạng</span>
+    <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ten</span><span class="si">}</span><span class="s2"> xong"</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+    <span class="k">async</span> <span class="k">with</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">TaskGroup</span><span class="p">()</span> <span class="k">as</span> <span class="n">tg</span><span class="p">:</span>
+        <span class="n">viec</span> <span class="o">=</span> <span class="p">[</span><span class="n">tg</span><span class="o">.</span><span class="n">create_task</span><span class="p">(</span><span class="n">tai</span><span class="p">(</span><span class="n">t</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">))</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"A"</span><span class="p">,</span> <span class="s2">"B"</span><span class="p">,</span> <span class="s2">"C"</span><span class="p">)]</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">v</span><span class="o">.</span><span class="n">result</span><span class="p">()</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">viec</span><span class="p">]</span>   <span class="c1"># khoảng 0,05 giây, không phải 0,15</span>
+
+<span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>  <span class="c1"># -&gt; ['A xong', 'B xong', 'C xong']</span>
+</pre></div>
+<p><code>asyncio</code> hợp với việc <strong>chờ</strong> nhiều (gọi API, truy vấn DB). Việc tính toán nặng nên dùng nhiều tiến trình (<code>multiprocessing</code>) vì bản CPython thông thường có GIL, chỉ cho một luồng chạy bytecode tại một thời điểm.</p>
+<h2 id="s7"><span class="n">7</span> Mô phỏng: generator trả từng giá trị</h2>
+
+<figure class="trf"><div class="fs"><div class="trace" data-s="[{&quot;l&quot;: [7], &quot;v&quot;: [[&quot;vừa tạo, chưa chạy&quot;], [], []], &quot;t&quot;: &quot;Gọi &lt;code&gt;dem(2)&lt;/code&gt; chỉ tạo ra generator. Thân hàm chưa chạy dòng nào.&quot;}, {&quot;l&quot;: [4], &quot;v&quot;: [[&quot;dừng ở yield&quot;], [&quot;0&quot;], []], &quot;t&quot;: &quot;Vòng &lt;code&gt;for&lt;/code&gt; xin giá trị đầu tiên. Hàm chạy đến &lt;code&gt;yield&lt;/code&gt; rồi tạm dừng.&quot;}, {&quot;l&quot;: [8], &quot;v&quot;: [[&quot;dừng ở yield&quot;], [&quot;0&quot;], [&quot;0&quot;]], &quot;t&quot;: &quot;Giá trị 0 được trả ra ngoài và in.&quot;}, {&quot;l&quot;: [5], &quot;v&quot;: [[&quot;đang chạy&quot;], [&quot;1&quot;], [&quot;0&quot;]], &quot;t&quot;: &quot;Vòng &lt;code&gt;for&lt;/code&gt; xin tiếp. Hàm chạy tiếp từ &lt;b&gt;sau&lt;/b&gt; &lt;code&gt;yield&lt;/code&gt;, không bắt đầu lại.&quot;}, {&quot;l&quot;: [8], &quot;v&quot;: [[&quot;dừng ở yield&quot;], [&quot;1&quot;], [&quot;0&quot;, &quot;1&quot;]], &quot;t&quot;: &quot;Trả ra 1.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;kết thúc&quot;], [&quot;2&quot;], [&quot;0&quot;, &quot;1&quot;]], &quot;t&quot;: &quot;&lt;code&gt;i &amp;lt; n&lt;/code&gt; sai, hàm kết thúc và vòng &lt;code&gt;for&lt;/code&gt; dừng. Bộ nhớ chưa bao giờ chứa cả danh sách.&quot;}]"><pre class="tc hl"><span class="ln" data-n="1"><i>1</i><span class="k">def</span><span class="w"> </span><span class="nf">dem</span><span class="p">(</span><span class="n">n</span><span class="p">):</span></span><span class="ln" data-n="2"><i>2</i>    <span class="n">i</span> <span class="o">=</span> <span class="mi">0</span></span><span class="ln" data-n="3"><i>3</i>    <span class="k">while</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="n">n</span><span class="p">:</span></span><span class="ln" data-n="4"><i>4</i>        <span class="k">yield</span> <span class="n">i</span></span><span class="ln" data-n="5"><i>5</i>        <span class="n">i</span> <span class="o">+=</span> <span class="mi">1</span></span><span class="ln" data-n="6"><i>6</i> </span><span class="ln" data-n="7"><i>7</i><span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">dem</span><span class="p">(</span><span class="mi">2</span><span class="p">):</span></span><span class="ln" data-n="8"><i>8</i>    <span class="nb">print</span><span class="p">(</span><span class="n">x</span><span class="p">)</span></span></pre><div class="tg" style="--n:3"><div class="tcl k-blue"><h4>Trạng thái của dem</h4><div class="tv"></div></div><div class="tcl k-green"><h4>Biến i</h4><div class="tv"></div></div><div class="tcl k-violet"><h4>Đã in</h4><div class="tv"></div></div></div><p class="tn" aria-live="polite"></p><div class="ctl"><button type="button" data-a="p">Bước trước</button><button type="button" data-a="n" class="pri">Bước tiếp</button><span class="tk"></span></div></div></div><figcaption><b>Hình 4.</b> Hàm có yield dừng lại giữa chừng và nhớ chỗ đang đứng</figcaption></figure>
+
+<h2 id="s8"><span class="n">8</span> Thử ngay: chạy Python trên trang</h2>
+
+<section class="play pc" data-k="python"><div class="ph"><b>Đếm từ và xếp hạng bằng Counter</b><span>Lần chạy đầu tải Python (khoảng 10 MB), cần có mạng</span></div><div class="pb"><textarea id="play4" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="19">from collections import Counter
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Don:
+    khach: str
+    tien: int
+
+ds = [Don(&quot;Lan&quot;, 120_000), Don(&quot;Minh&quot;, 80_000), Don(&quot;Lan&quot;, 45_000), Don(&quot;An&quot;, 300_000)]
+
+tong = Counter()
+for d in ds:
+    tong[d.khach] += d.tien
+
+for hang, (ten, tien) in enumerate(tong.most_common(), start=1):
+    print(f&quot;{hang}. {ten:&lt;6}{tien:&gt;10,} đ&quot;)
+
+print([d.khach for d in ds if d.tien &gt; 100_000])</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<h2 id="s9"><span class="n">9</span> Làm từng bước: công cụ dòng lệnh thống kê đơn hàng</h2>
+<h3 id="s9.1"><span class="n">9.1</span> Tạo dự án</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">uv<span class="w"> </span>init<span class="w"> </span>thong-ke<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>thong-ke
+uv<span class="w"> </span>add<span class="w"> </span>--dev<span class="w"> </span>pytest<span class="w"> </span>ruff
+</pre></div>
+<h3 id="s9.2"><span class="n">9.2</span> Viết phần lõi tách khỏi đọc file</h3>
+<p>Hàm lõi nhận dữ liệu, trả dữ liệu, không in và không mở file. Nhờ vậy kiểm thử rất dễ.</p>
+<div class="code"><div class="cb"><span>python</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1"># thong_ke.py</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">csv</span><span class="o">,</span><span class="w"> </span><span class="nn">sys</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">Counter</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">top_khach</span><span class="p">(</span><span class="n">dong</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]],</span> <span class="n">n</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">3</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]]:</span>
+    <span class="n">tong</span><span class="p">:</span> <span class="n">Counter</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">()</span>
+    <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">dong</span><span class="p">:</span>
+        <span class="n">tong</span><span class="p">[</span><span class="n">d</span><span class="p">[</span><span class="s2">"khach"</span><span class="p">]]</span> <span class="o">+=</span> <span class="nb">int</span><span class="p">(</span><span class="n">d</span><span class="p">[</span><span class="s2">"tien"</span><span class="p">])</span>
+    <span class="k">return</span> <span class="n">tong</span><span class="o">.</span><span class="n">most_common</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">,</span> <span class="n">newline</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">ten</span><span class="p">,</span> <span class="n">tien</span> <span class="ow">in</span> <span class="n">top_khach</span><span class="p">(</span><span class="n">csv</span><span class="o">.</span><span class="n">DictReader</span><span class="p">(</span><span class="n">f</span><span class="p">)):</span>
+            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">ten</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">tien</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> đ"</span><span class="p">)</span>
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="n">main</span><span class="p">()</span>
+</pre></div>
+<p><code>with</code> bảo đảm file được đóng cả khi có lỗi. Đọc <code>csv.DictReader</code> theo từng dòng nên file lớn cũng không đầy bộ nhớ.</p>
+<h3 id="s9.3"><span class="n">9.3</span> Kiểm thử và chạy</h3>
+<div class="code"><div class="cb"><span>python</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1"># test_thong_ke.py</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">thong_ke</span><span class="w"> </span><span class="kn">import</span> <span class="n">top_khach</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">test_cong_don_theo_khach</span><span class="p">():</span>
+    <span class="n">dong</span> <span class="o">=</span> <span class="p">[{</span><span class="s2">"khach"</span><span class="p">:</span> <span class="s2">"Lan"</span><span class="p">,</span> <span class="s2">"tien"</span><span class="p">:</span> <span class="s2">"10"</span><span class="p">},</span> <span class="p">{</span><span class="s2">"khach"</span><span class="p">:</span> <span class="s2">"An"</span><span class="p">,</span> <span class="s2">"tien"</span><span class="p">:</span> <span class="s2">"5"</span><span class="p">},</span> <span class="p">{</span><span class="s2">"khach"</span><span class="p">:</span> <span class="s2">"Lan"</span><span class="p">,</span> <span class="s2">"tien"</span><span class="p">:</span> <span class="s2">"1"</span><span class="p">}]</span>
+    <span class="k">assert</span> <span class="n">top_khach</span><span class="p">(</span><span class="n">dong</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span> <span class="o">==</span> <span class="p">[(</span><span class="s2">"Lan"</span><span class="p">,</span> <span class="mi">11</span><span class="p">)]</span>
+</pre></div>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">uv<span class="w"> </span>run<span class="w"> </span>pytest
+uv<span class="w"> </span>run<span class="w"> </span>ruff<span class="w"> </span>check<span class="w"> </span>.
+uv<span class="w"> </span>run<span class="w"> </span>thong_ke.py<span class="w"> </span>don.csv
+</pre></div>
+<p>Bước tiếp theo là đưa hàm này lên web bằng <a href="18-fastapi.html">FastAPI</a> hoặc <a href="16-flask.html">Flask</a>.</p>
+<h2 id="s10"><span class="n">10</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Đọc một file CSV đơn hàng, in ra ba khách mua nhiều nhất. Gợi ý: <code>csv.DictReader</code> và <code>collections.Counter</code>.</li>
+<li>Viết decorator <code>thu_lai(n)</code> gọi lại hàm tối đa <code>n</code> lần khi có lỗi.</li>
+<li>Chuyển một <code>dict</code> cấu hình thành <code>dataclass</code> có kiểu rõ ràng.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong><code>is</code> khác <code>==</code>?</strong> <code>==</code> so giá trị, <code>is</code> so có phải cùng một object. Chỉ dùng <code>is</code> với <code>None</code>.</p>
+<p><strong>Khi nào dùng generator?</strong> Khi dữ liệu lớn hoặc vô hạn và chỉ cần duyệt một lần.</p>
+</div>
+<h2 id="s11"><span class="n">11</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend><code>def f(x, ds=[]): ds.append(x); return ds</code>. Gọi <code>f(1)</code> rồi <code>f(2)</code>, lần hai trả về gì?</legend><button type="button" data-ok="0"><code>[2]</code></button><button type="button" data-ok="1"><code>[1, 2]</code></button><button type="button" data-ok="0">Lỗi</button><p class="why" hidden>Danh sách mặc định chỉ được tạo một lần khi định nghĩa hàm, nên hai lần gọi dùng chung.</p></fieldset><fieldset><legend>Tra cứu &quot;có trong tập hợp không&quot; trên một triệu phần tử nên dùng gì?</legend><button type="button" data-ok="0"><code>list</code></button><button type="button" data-ok="0"><code>tuple</code></button><button type="button" data-ok="1"><code>set</code></button><p class="why" hidden><code>set</code> tra theo bảng băm, trung bình O(1). <code>list</code> và <code>tuple</code> phải duyệt từng phần tử.</p></fieldset><fieldset><legend>Việc nào hợp với <code>asyncio</code> nhất?</legend><button type="button" data-ok="1">Gọi 50 API cùng lúc</button><button type="button" data-ok="0">Nén video</button><button type="button" data-ok="0">Tính số nguyên tố lớn</button><p class="why" hidden><code>asyncio</code> tận dụng thời gian <b>chờ</b>. Việc nặng về tính toán cần nhiều tiến trình.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://docs.python.org/3/tutorial/">Python Tutorial</a>, <a target="_blank" rel="noopener" href="https://docs.astral.sh/uv/">uv</a>, <a target="_blank" rel="noopener" href="https://realpython.com">Real Python</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="04-typescript.html"><span>Bài trước</span><b>TypeScript</b></a><a class="nx" href="06-react.html"><span>Bài tiếp theo</span><b>React.js</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vector Databases | Full-stack tutorial</title>
+<meta name="description" content="Tìm theo ý nghĩa bằng embedding: độ tương đồng, pgvector, chỉ mục HNSW và tìm kiếm lai">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s12" data-n="85">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">12.4 Vector Databases</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">12. AI Integration, tích hợp AI</p><h1>Vector Databases</h1><p class="vi">Tìm theo ý nghĩa bằng embedding: độ tương đồng, pgvector, chỉ mục HNSW và tìm kiếm lai</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="82-llm-apis.html" data-n="82">LLM APIs</a></li><li><a href="83-ai-sdks.html" data-n="83">AI SDKs</a></li><li><a href="84-prompt-engineering.html" data-n="84">Prompt</a></li><li><a href="85-vector-databases.html" aria-current=page data-n="85">Vector DB</a></li><li><a href="86-rag.html" data-n="86">RAG</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Tìm theo nghĩa, không theo chữ</a></li><li><a href="#s2">Đo độ gần</a></li><li><a href="#s3">Tạo embedding</a></li><li><a href="#s4">pgvector: dùng luôn PostgreSQL</a></li><li><a href="#s5">Chỉ mục HNSW</a></li><li><a href="#s6">Tìm kiếm lai</a></li><li><a href="#s7">Chọn công cụ</a></li><li><a href="#s8">Làm từng bước: thêm tìm theo nghĩa cho cửa hàng</a></li><li><a href="#s9">Thực hành và ôn tập</a></li><li><a href="#s10">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">pgvector</div><div class="lf"><span>vector(1024)</span><span>&lt;=&gt; và ORDER BY</span></div></div><div class="br k-rose"><div class="bl">Tìm kiếm lai</div><div class="lf"><span>Full-text + vector</span><span>RRF, rerank</span></div></div><div class="br k-teal"><div class="bl">Lựa chọn</div><div class="lf"><span>Qdrant, Pinecone</span><span>Weaviate, Milvus</span></div></div></div><div class="ct">Vector Database</div><div class="sd r"><div class="br k-blue"><div class="bl">Embedding</div><div class="lf"><span>Văn bản thành vector</span><span>Gần nghĩa thì gần nhau</span></div></div><div class="br k-green"><div class="bl">Độ đo</div><div class="lf"><span>Cosine</span><span>Tích vô hướng</span><span>L2</span></div></div><div class="br k-violet"><div class="bl">Chỉ mục</div><div class="lf"><span>Quét toàn bộ</span><span>HNSW</span><span>Recall và tốc độ</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Vector Database</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Tìm theo nghĩa, không theo chữ</h2>
+<p>Khách gõ "áo mặc mùa lạnh", sản phẩm tên "Khoác nỉ lót lông". Không có từ nào trùng nên tìm kiếm thường trả về rỗng. <strong>Embedding</strong> biến văn bản thành một dãy số (vector) sao cho nội dung gần nghĩa thì nằm gần nhau.</p>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Không gian ý nghĩa, vẽ thu gọn còn hai chiều" viewBox="0 0 672 218"><path d="M40 10V196H640" fill="none" stroke="var(--line2)"/><circle cx="185" cy="66" r="58" fill="var(--blue-b)"/><circle cx="470" cy="60" r="50" fill="var(--amber-b)"/><circle cx="400" cy="158" r="42" fill="var(--green-b)"/><g fill="var(--blue)"><circle cx="150" cy="52" r="6"/><circle cx="206" cy="84" r="6"/></g><g fill="var(--amber)"><circle cx="456" cy="44" r="6"/><circle cx="484" cy="78" r="6"/></g><circle cx="394" cy="160" r="6" fill="var(--green-s)"/><path d="M184 56l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" fill="var(--red)" transform="translate(-4 -14)"/><g font-size="11.5"><text x="88" y="38">Khoác nỉ lót lông</text><text x="176" y="106">Áo len cổ cao</text><text x="428" y="34">Quần đùi</text><text x="456" y="98">Áo ba lỗ</text><text x="364" y="184">Nồi cơm điện</text></g><text x="198" y="60" font-size="11.5" fill="var(--red)" font-weight="700">"áo mặc mùa lạnh"</text><text x="560" y="150" font-size="10.5" fill="var(--gray)">thực tế có từ 256</text><text x="560" y="164" font-size="10.5" fill="var(--gray)">tới 2048 chiều</text></svg></div><figcaption><b>Hình 2.</b> Không gian ý nghĩa, vẽ thu gọn còn hai chiều</figcaption></figure>
+
+
+<section class="play pc" data-k="js"><div class="ph"><b>Công cụ tìm theo nghĩa trong 30 dòng. Đổi câu tìm rồi chạy lại</b><span>Sửa rồi bấm Chạy</span></div><div class="pb"><textarea id="play62" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="20">// Vector tự đặt với bốn chiều: [ấm, mát, thể thao, nhà bếp]. Mô hình thật tự học hàng trăm chiều
+const tu = {
+  lạnh: [1, 0, 0, 0], đông: [.9, 0, 0, 0], nỉ: [.9, 0, .1, 0], len: [.95, 0, 0, 0], khoác: [.7, .1, .1, 0],
+  nóng: [0, 1, 0, 0], hè: [0, .9, .2, 0], &#x27;cộc tay&#x27;: [0, .8, .2, 0], lưới: [0, .7, .6, 0],
+  chạy: [0, .3, 1, 0], gym: [0, .3, .9, 0], nồi: [0, 0, 0, 1], cơm: [0, 0, 0, .9],
+};
+const nhung = (s) =&gt; Object.entries(tu).reduce((v, [t, x]) =&gt;
+  s.toLowerCase().includes(t) ? v.map((a, i) =&gt; a + x[i]) : v, [0, 0, 0, 0]);
+const cosine = (a, b) =&gt; {
+  const cham = a.reduce((s, x, i) =&gt; s + x * b[i], 0), dai = Math.hypot(...a) * Math.hypot(...b);
+  return dai ? cham / dai : 0;
+};
+const kho = [&#x27;Khoác nỉ lót lông&#x27;, &#x27;Áo len cổ cao&#x27;, &#x27;Áo cộc tay cotton&#x27;, &#x27;Áo lưới tập gym&#x27;, &#x27;Nồi cơm điện&#x27;];
+const tim = &#x27;áo mặc trời lạnh&#x27;;
+
+console.log(&#x27;Tìm theo chữ:&#x27;, kho.filter(k =&gt; k.toLowerCase().includes(tim)));
+console.log(&#x27;Tìm theo nghĩa:&#x27;);
+kho.map(k =&gt; [cosine(nhung(tim), nhung(k)), k]).sort((a, b) =&gt; b[0] - a[0])
+  .forEach(([d, k]) =&gt; console.log(&#x27;  &#x27;, d.toFixed(2), k));</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<h2 id="s2"><span class="n">2</span> Đo độ gần</h2>
+<p><strong>Cosine similarity</strong> đo góc giữa hai vector: 1 là cùng hướng, 0 là không liên quan.</p>
+<div class="code"><div class="cb"><span>js</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kd">const</span><span class="w"> </span><span class="nx">cosine</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">a</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">let</span><span class="w"> </span><span class="nx">cham</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="nx">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="nx">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span>
+<span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">let</span><span class="w"> </span><span class="nx">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span><span class="w"> </span><span class="nx">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="nx">a</span><span class="p">.</span><span class="nx">length</span><span class="p">;</span><span class="w"> </span><span class="nx">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">cham</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="nx">a</span><span class="p">[</span><span class="nx">i</span><span class="p">]</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">b</span><span class="p">[</span><span class="nx">i</span><span class="p">];</span><span class="w"> </span><span class="nx">x</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="nx">a</span><span class="p">[</span><span class="nx">i</span><span class="p">]</span><span class="w"> </span><span class="o">**</span><span class="w"> </span><span class="mf">2</span><span class="p">;</span><span class="w"> </span><span class="nx">y</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="nx">b</span><span class="p">[</span><span class="nx">i</span><span class="p">]</span><span class="w"> </span><span class="o">**</span><span class="w"> </span><span class="mf">2</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">cham</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nb">Math</span><span class="p">.</span><span class="nx">sqrt</span><span class="p">(</span><span class="nx">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">y</span><span class="p">);</span>
+<span class="p">};</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">lanh</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="mf">0.9</span><span class="p">,</span><span class="w"> </span><span class="mf">0.1</span><span class="p">,</span><span class="w"> </span><span class="mf">0.1</span><span class="p">],</span><span class="w"> </span><span class="nx">khoacNi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="mf">0.8</span><span class="p">,</span><span class="w"> </span><span class="mf">0.2</span><span class="p">,</span><span class="w"> </span><span class="mf">0.1</span><span class="p">],</span><span class="w"> </span><span class="nx">baLo</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="mf">0.1</span><span class="p">,</span><span class="w"> </span><span class="mf">0.9</span><span class="p">,</span><span class="w"> </span><span class="mf">0.1</span><span class="p">];</span>
+<span class="nx">cosine</span><span class="p">(</span><span class="nx">lanh</span><span class="p">,</span><span class="w"> </span><span class="nx">khoacNi</span><span class="p">).</span><span class="nx">toFixed</span><span class="p">(</span><span class="mf">2</span><span class="p">)</span><span class="w">         </span><span class="c1">// -&gt; 0.99</span>
+<span class="nx">cosine</span><span class="p">(</span><span class="nx">lanh</span><span class="p">,</span><span class="w"> </span><span class="nx">baLo</span><span class="p">).</span><span class="nx">toFixed</span><span class="p">(</span><span class="mf">2</span><span class="p">)</span><span class="w">            </span><span class="c1">// -&gt; 0.23</span>
+</pre></div>
+<h2 id="s3"><span class="n">3</span> Tạo embedding</h2>
+<p>Embedding do một mô hình riêng sinh ra. Các lựa chọn: Voyage AI, OpenAI, Cohere, Google, hoặc mô hình mở tự chạy. Ví dụ với Voyage AI:</p>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kr">type</span><span class="w"> </span><span class="nx">Loai</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'document'</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="s1">'query'</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">nhung</span><span class="p">(</span><span class="nx">vanBan</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">[],</span><span class="w"> </span><span class="nx">loai</span><span class="o">:</span><span class="w"> </span><span class="kt">Loai</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="kt">number</span><span class="p">[][]</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">res</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span><span class="s1">'https://ai.mongodb.com/v1/embeddings'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">method</span><span class="o">:</span><span class="w"> </span><span class="s1">'POST'</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">headers</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">authorization</span><span class="o">:</span><span class="w"> </span><span class="sb">`Bearer </span><span class="si">${</span><span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">VOYAGE_API_KEY</span><span class="si">}</span><span class="sb">`</span><span class="p">,</span><span class="w"> </span><span class="s1">'content-type'</span><span class="o">:</span><span class="w"> </span><span class="s1">'application/json'</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">body</span><span class="o">:</span><span class="w"> </span><span class="kt">JSON.stringify</span><span class="p">({</span><span class="w"> </span><span class="nx">model</span><span class="o">:</span><span class="w"> </span><span class="s1">'voyage-4'</span><span class="p">,</span><span class="w"> </span><span class="nx">input</span><span class="o">:</span><span class="w"> </span><span class="kt">vanBan</span><span class="p">,</span><span class="w"> </span><span class="nx">input_type</span><span class="o">:</span><span class="w"> </span><span class="kt">loai</span><span class="w"> </span><span class="p">}),</span>
+<span class="w">    </span><span class="nx">signal</span><span class="o">:</span><span class="w"> </span><span class="kt">AbortSignal.timeout</span><span class="p">(</span><span class="mf">30</span><span class="nx">_000</span><span class="p">),</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">res</span><span class="p">.</span><span class="nx">ok</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="sb">`Không tạo được embedding: </span><span class="si">${</span><span class="nx">res</span><span class="p">.</span><span class="nx">status</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">data</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">json</span><span class="p">())</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">data</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">embedding</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">[];</span><span class="w"> </span><span class="nx">index</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="w"> </span><span class="p">}[]</span><span class="w"> </span><span class="p">};</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">data</span><span class="p">.</span><span class="nx">toSorted</span><span class="p">((</span><span class="nx">a</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">a</span><span class="p">.</span><span class="nx">index</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nx">b</span><span class="p">.</span><span class="nx">index</span><span class="p">).</span><span class="nx">map</span><span class="p">((</span><span class="nx">d</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">d</span><span class="p">.</span><span class="nx">embedding</span><span class="p">);</span><span class="w">   </span><span class="c1">// 1024 chiều</span>
+<span class="p">}</span>
+</pre></div>
+<p>Tài liệu dùng <code>document</code>, câu hỏi dùng <code>query</code>. Vector của hai mô hình khác nhau <strong>không so sánh được</strong>: đổi mô hình là phải tạo lại toàn bộ.</p>
+<h2 id="s4"><span class="n">4</span> pgvector: dùng luôn PostgreSQL</h2>
+<p>Nếu đã có PostgreSQL, bắt đầu bằng extension <code>pgvector</code>. Vector nằm cạnh dữ liệu, JOIN và transaction như thường. Ví dụ dùng 3 chiều cho dễ nhìn, thực tế là <code>vector(1024)</code>:</p>
+<div class="code"><div class="cb"><span>sql</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">CREATE</span><span class="w"> </span><span class="n">EXTENSION</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">vector</span><span class="p">;</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">san_pham</span><span class="w"> </span><span class="p">(</span>
+<span class="w">  </span><span class="n">id</span><span class="w"> </span><span class="nb">int</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span><span class="w"> </span><span class="n">ten</span><span class="w"> </span><span class="nb">text</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w"> </span><span class="n">gia</span><span class="w"> </span><span class="nb">int</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w"> </span><span class="n">con_hang</span><span class="w"> </span><span class="nb">boolean</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">  </span><span class="n">nghia</span><span class="w"> </span><span class="n">vector</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span>
+<span class="p">);</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">san_pham</span><span class="w"> </span><span class="k">VALUES</span>
+<span class="w">  </span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="s1">'Khoác nỉ lót lông'</span><span class="p">,</span><span class="w"> </span><span class="mi">450000</span><span class="p">,</span><span class="w"> </span><span class="k">true</span><span class="p">,</span><span class="w">  </span><span class="s1">'[0.8,0.2,0.1]'</span><span class="p">),</span>
+<span class="w">  </span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="s1">'Áo len cổ cao'</span><span class="p">,</span><span class="w">     </span><span class="mi">320000</span><span class="p">,</span><span class="w"> </span><span class="k">true</span><span class="p">,</span><span class="w">  </span><span class="s1">'[0.85,0.05,0.2]'</span><span class="p">),</span>
+<span class="w">  </span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="s1">'Áo ba lỗ'</span><span class="p">,</span><span class="w">           </span><span class="mi">90000</span><span class="p">,</span><span class="w"> </span><span class="k">true</span><span class="p">,</span><span class="w">  </span><span class="s1">'[0.1,0.9,0.1]'</span><span class="p">),</span>
+<span class="w">  </span><span class="p">(</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="s1">'Áo phao dài'</span><span class="p">,</span><span class="w">       </span><span class="mi">990000</span><span class="p">,</span><span class="w"> </span><span class="k">false</span><span class="p">,</span><span class="w"> </span><span class="s1">'[0.95,0.1,0.1]'</span><span class="p">);</span>
+
+<span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">san_pham</span><span class="w"> </span><span class="k">USING</span><span class="w"> </span><span class="n">hnsw</span><span class="w"> </span><span class="p">(</span><span class="n">nghia</span><span class="w"> </span><span class="n">vector_cosine_ops</span><span class="p">);</span>
+
+<span class="c1">-- &lt;=&gt; là khoảng cách cosine: càng nhỏ càng gần</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">ten</span><span class="p">,</span><span class="w"> </span><span class="n">round</span><span class="p">((</span><span class="mi">1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="p">(</span><span class="n">nghia</span><span class="w"> </span><span class="o">&lt;=&gt;</span><span class="w"> </span><span class="s1">'[0.9,0.1,0.1]'</span><span class="p">))::</span><span class="nb">numeric</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">do_giong</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">san_pham</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">con_hang</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">gia</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">500000</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">nghia</span><span class="w"> </span><span class="o">&lt;=&gt;</span><span class="w"> </span><span class="s1">'[0.9,0.1,0.1]'</span>
+<span class="k">LIMIT</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+<span class="c1">-- Khoác nỉ lót lông 0.99 | Áo len cổ cao 0.99</span>
+</pre></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Toán tử</th>
+<th>Ý nghĩa</th>
+<th>Lớp chỉ mục</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&lt;=&gt;</code></td>
+<td>Khoảng cách cosine</td>
+<td><code>vector_cosine_ops</code></td>
+</tr>
+<tr>
+<td><code>&lt;#&gt;</code></td>
+<td>Âm của tích vô hướng</td>
+<td><code>vector_ip_ops</code></td>
+</tr>
+<tr>
+<td><code>&lt;-&gt;</code></td>
+<td>Khoảng cách L2</td>
+<td><code>vector_l2_ops</code></td>
+</tr>
+</tbody>
+</table></div>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Pool</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'pg'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">db</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">Pool</span><span class="p">();</span>
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">timTheoNghia</span><span class="p">(</span><span class="nx">vecto</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">[],</span><span class="w"> </span><span class="nx">toiDa</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">10</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">rows</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">query</span><span class="o">&lt;</span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span><span class="w"> </span><span class="nx">ten</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">do_giong</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="w"> </span><span class="p">}</span><span class="o">&gt;</span><span class="p">(</span>
+<span class="w">    </span><span class="sb">`SELECT id, ten, 1 - (nghia &lt;=&gt; $1::vector) AS do_giong FROM san_pham</span>
+<span class="sb">     WHERE con_hang ORDER BY nghia &lt;=&gt; $1::vector LIMIT $2`</span><span class="p">,</span>
+<span class="w">    </span><span class="p">[</span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">(</span><span class="nx">vecto</span><span class="p">),</span><span class="w"> </span><span class="nx">toiDa</span><span class="p">],</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">rows</span><span class="p">;</span>
+<span class="p">}</span>
+</pre></div>
+<h2 id="s5"><span class="n">5</span> Chỉ mục HNSW</h2>
+<p>So với từng dòng thì chính xác tuyệt đối, và vẫn ổn tới vài chục nghìn dòng. Nhiều hơn thì cần chỉ mục <strong>gần đúng</strong>. HNSW là đồ thị nhiều tầng: tầng trên thưa để nhảy xa, tầng dưới dày để tìm kỹ.</p>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="HNSW: nhảy xa ở tầng trên, tinh chỉnh ở tầng dưới" viewBox="0 0 672 190"><g fill="none" stroke="var(--line2)"><path d="M150 14H640V50H110Z"/><path d="M150 74H640V110H110Z"/><path d="M150 134H640V176H110Z"/></g><g font-size="11" font-weight="700" fill="var(--gray)"><text x="8" y="36">Tầng 2: thưa</text><text x="8" y="96">Tầng 1</text><text x="8" y="160">Tầng 0: đủ cả</text></g><g stroke="var(--line2)" fill="none"><path d="M180 32H420M180 92L300 96L420 90L560 94M180 152L240 160L300 150L360 162L420 152L480 160L520 148L560 158L610 150"/></g><g fill="var(--violet)"><circle cx="180" cy="32" r="6"/><circle cx="420" cy="32" r="6"/><circle cx="180" cy="92" r="6"/><circle cx="300" cy="96" r="6"/><circle cx="420" cy="90" r="6"/><circle cx="560" cy="94" r="6"/><circle cx="180" cy="152" r="6"/><circle cx="240" cy="160" r="6"/><circle cx="300" cy="150" r="6"/><circle cx="360" cy="162" r="6"/><circle cx="420" cy="152" r="6"/><circle cx="480" cy="160" r="6"/><circle cx="560" cy="158" r="6"/><circle cx="610" cy="150" r="6"/></g><circle cx="520" cy="148" r="8" fill="var(--green-s)"/><g fill="none" stroke="var(--red)" stroke-width="2.4"><path d="M180 24C260 6 340 6 418 24M424 38L422 82M428 86C470 74 520 78 554 88M560 100V150M554 154L530 150"/></g><text x="188" y="50" font-size="10.5" fill="var(--red)">bắt đầu</text><text x="520" y="130" font-size="10.5" font-weight="700" text-anchor="middle" fill="var(--green)">gần nhất</text></svg></div><figcaption><b>Hình 3.</b> HNSW: nhảy xa ở tầng trên, tinh chỉnh ở tầng dưới</figcaption></figure>
+
+<p><strong>Recall</strong> là tỉ lệ kết quả đúng tìm được. Tăng <code>hnsw.ef_search</code> (mặc định 40) thì recall cao hơn nhưng chậm hơn. Khi kèm <code>WHERE</code> lọc mạnh, chỉ mục có thể trả thiếu dòng: bật <code>SET hnsw.iterative_scan = strict_order</code> (pgvector 0.8 trở lên).</p>
+
+<section class="play pc" data-k="js"><div class="ph"><b>Gần đúng nghĩa là gì? Đo recall của cách chỉ xem một phần dữ liệu</b><span>Sửa rồi bấm Chạy</span></div><div class="pb"><textarea id="play63" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="20">let hat = 11; const nn = () =&gt; (hat = (hat * 48271) % 2147483647) / 2147483647;
+const N = 5000, nhom = 50;
+const diem = () =&gt; [nn(), nn(), nn(), nn()];
+const kc = (a, b) =&gt; a.reduce((s, x, i) =&gt; s + (x - b[i]) ** 2, 0);
+
+const ds = Array.from({ length: N }, diem), tam = ds.slice(0, nhom);
+const gan = (v) =&gt; tam.map((t, i) =&gt; [kc(v, t), i]).sort((a, b) =&gt; a[0] - b[0]).map(x =&gt; x[1]);
+const ro = tam.map(() =&gt; []); ds.forEach((v, i) =&gt; ro[gan(v)[0]].push(i));     // chia dữ liệu vào các rổ
+
+const top = (ids, q, k = 10) =&gt; ids.map(i =&gt; [kc(ds[i], q), i]).sort((a, b) =&gt; a[0] - b[0]).slice(0, k).map(x =&gt; x[1]);
+const hoi = Array.from({ length: 100 }, diem), tatCa = ds.map((_, i) =&gt; i);
+for (const mo of [1, 3, 8, 20, 50]) {
+  let dung = 0, xem = 0;
+  for (const q of hoi) {
+    const ung = gan(q).slice(0, mo).flatMap(i =&gt; ro[i]), that = new Set(top(tatCa, q));
+    xem += ung.length; dung += top(ung, q).filter(i =&gt; that.has(i)).length;
+  }
+  console.log(`mở ${String(mo).padStart(2)}/50 rổ: xem ${String(Math.round(xem / N)).padStart(3)}% dữ liệu, recall ${(dung / 10).toFixed(0)}%`);
+}</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<p>Đoạn trên mô phỏng chỉ mục kiểu IVF vì nó dễ viết. HNSW dùng đồ thị thay cho rổ nhưng đánh đổi giống hệt: xem nhiều hơn thì đúng hơn và chậm hơn.</p>
+<h2 id="s6"><span class="n">6</span> Tìm kiếm lai</h2>
+<p>Vector yếu với <strong>từ chính xác</strong>: mã sản phẩm <code>AT-2041</code>, tên riêng, số điều luật. Kết hợp full-text và vector bằng <strong>Reciprocal Rank Fusion</strong>: cộng điểm theo thứ hạng.</p>
+<div class="code"><div class="cb"><span>js</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kd">function</span><span class="w"> </span><span class="nx">rrf</span><span class="p">(...</span><span class="nx">bangXepHang</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">diem</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Map</span><span class="p">();</span>
+<span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">const</span><span class="w"> </span><span class="nx">ds</span><span class="w"> </span><span class="k">of</span><span class="w"> </span><span class="nx">bangXepHang</span><span class="p">)</span><span class="w"> </span><span class="nx">ds</span><span class="p">.</span><span class="nx">forEach</span><span class="p">((</span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="nx">i</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">diem</span><span class="p">.</span><span class="nx">set</span><span class="p">(</span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">diem</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="nx">id</span><span class="p">)</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="mf">0</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="mf">60</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">)));</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">[...</span><span class="nx">diem</span><span class="p">].</span><span class="nx">sort</span><span class="p">((</span><span class="nx">a</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">b</span><span class="p">[</span><span class="mf">1</span><span class="p">]</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nx">a</span><span class="p">[</span><span class="mf">1</span><span class="p">]).</span><span class="nx">map</span><span class="p">(([</span><span class="nx">id</span><span class="p">])</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">id</span><span class="p">);</span>
+<span class="p">}</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">theoChu</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s1">'A'</span><span class="p">,</span><span class="w"> </span><span class="s1">'B'</span><span class="p">,</span><span class="w"> </span><span class="s1">'C'</span><span class="p">],</span><span class="w"> </span><span class="nx">theoNghia</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s1">'B'</span><span class="p">,</span><span class="w"> </span><span class="s1">'D'</span><span class="p">,</span><span class="w"> </span><span class="s1">'A'</span><span class="p">];</span>
+<span class="nx">rrf</span><span class="p">(</span><span class="nx">theoChu</span><span class="p">,</span><span class="w"> </span><span class="nx">theoNghia</span><span class="p">).</span><span class="nx">join</span><span class="p">(</span><span class="s1">''</span><span class="p">)</span><span class="w">         </span><span class="c1">// -&gt; BADC</span>
+</pre></div>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;q&quot;, &quot;b&quot;: &quot;a&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;q&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="q" data-r="0"><b>Câu hỏi</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-amber" data-id="a" data-r="1"><b>Full-text</b><span>50 kết quả</span></div></div><div class="cl"><div class="nd k-violet" data-id="b" data-r="1"><b>Vector</b><span>50 kết quả</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="c" data-r="2"><b>RRF</b><span>gộp thứ hạng</span></div></div><div class="cl"><div class="nd k-rose" data-id="d" data-r="2"><b>Reranker</b><span>chấm lại, lấy 5</span></div></div></div></div></div><figcaption><b>Hình 4.</b> Hai đường tìm, một bảng xếp hạng</figcaption></figure>
+
+<p><strong>Reranker</strong> đọc cả câu hỏi lẫn từng kết quả nên chính xác hơn, nhưng chậm, vì vậy chỉ chạy trên vài chục ứng viên.</p>
+<h2 id="s7"><span class="n">7</span> Chọn công cụ</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th></th>
+<th>Hợp với</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>pgvector</strong></td>
+<td>Đã dùng PostgreSQL, tới vài triệu vector</td>
+</tr>
+<tr>
+<td>Qdrant, Weaviate, Milvus</td>
+<td>Chuyên dụng, mã nguồn mở, lọc và mở rộng tốt</td>
+</tr>
+<tr>
+<td>Pinecone</td>
+<td>Dịch vụ quản lý, không muốn vận hành</td>
+</tr>
+<tr>
+<td>Elasticsearch, OpenSearch, MongoDB Atlas</td>
+<td>Đã dùng sẵn cho tìm kiếm</td>
+</tr>
+</tbody>
+</table></div>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Độ giống 0,8 không có nghĩa "đúng 80%". Ngưỡng tuỳ mô hình, phải đo trên dữ liệu của bạn.</li>
+<li>Truy vấn luôn trả về k dòng gần nhất, kể cả khi không dòng nào liên quan.</li>
+<li>Quên lọc theo quyền: người dùng tìm thấy tài liệu không được xem. Lọc <strong>trong truy vấn</strong>.</li>
+<li>Sửa nội dung mà quên tạo lại embedding.</li>
+<li>Chỉ mục <code>vector</code> của pgvector hỗ trợ tối đa 2.000 chiều; nhiều hơn dùng <code>halfvec</code> hoặc giảm chiều.</li>
+</ul>
+</div>
+<h2 id="s8"><span class="n">8</span> Làm từng bước: thêm tìm theo nghĩa cho cửa hàng</h2>
+<h3 id="s8.1"><span class="n">8.1</span> Quyết định nhúng cái gì</h3>
+<div class="code"><div class="cb"><span>js</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kd">const</span><span class="w"> </span><span class="nx">vanBan</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">sp</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="sb">`</span><span class="si">${</span><span class="nx">sp</span><span class="p">.</span><span class="nx">ten</span><span class="si">}</span><span class="sb">. </span><span class="si">${</span><span class="nx">sp</span><span class="p">.</span><span class="nx">moTa</span><span class="si">}</span><span class="sb">. Loại: </span><span class="si">${</span><span class="nx">sp</span><span class="p">.</span><span class="nx">loai</span><span class="si">}</span><span class="sb">. Hợp với: </span><span class="si">${</span><span class="nx">sp</span><span class="p">.</span><span class="nx">dip</span><span class="p">.</span><span class="nx">join</span><span class="p">(</span><span class="s1">', '</span><span class="p">)</span><span class="si">}</span><span class="sb">`</span><span class="p">;</span>
+</pre></div>
+<p>Đưa những gì khách sẽ dùng để diễn đạt nhu cầu. Giá và tồn kho <strong>không</strong> đưa vào: chúng thay đổi liên tục và nên lọc bằng <code>WHERE</code>.</p>
+<h3 id="s8.2"><span class="n">8.2</span> Tạo embedding theo lô, bỏ qua phần không đổi</h3>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createHash</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'node:crypto'</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">bam</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">createHash</span><span class="p">(</span><span class="s1">'sha256'</span><span class="p">).</span><span class="nx">update</span><span class="p">(</span><span class="nx">s</span><span class="p">).</span><span class="nx">digest</span><span class="p">(</span><span class="s1">'hex'</span><span class="p">);</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">canLam</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&lt;</span><span class="nx">T</span><span class="w"> </span><span class="k">extends</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">vanBan</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">bamCu?</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">}</span><span class="o">&gt;</span><span class="p">(</span><span class="nx">ds</span><span class="o">:</span><span class="w"> </span><span class="kt">T</span><span class="p">[])</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">  </span><span class="nx">ds</span><span class="p">.</span><span class="nx">filter</span><span class="p">((</span><span class="nx">d</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">bam</span><span class="p">(</span><span class="nx">d</span><span class="p">.</span><span class="nx">vanBan</span><span class="p">)</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="nx">d</span><span class="p">.</span><span class="nx">bamCu</span><span class="p">);</span>
+</pre></div>
+<p>Gửi khoảng 100 văn bản mỗi lần gọi. Lưu mã băm và <strong>tên mô hình</strong> cạnh vector.</p>
+<h3 id="s8.3"><span class="n">8.3</span> Bắt đầu không cần chỉ mục</h3>
+<p>Vài nghìn dòng thì quét toàn bộ vẫn nhanh và chính xác tuyệt đối. Kết quả này cũng là đáp án chuẩn để đo recall sau khi thêm HNSW.</p>
+<h3 id="s8.4"><span class="n">8.4</span> Đo bằng câu hỏi thật</h3>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>50 từ khoá hay gặp</b></div></div><div class="cl"><div class="nd k-red" data-id="b" data-r="0"><b>50 từ khoá ra 0 kết quả</b></div></div><div class="cl"><div class="nd k-violet" data-id="c" data-r="0"><b>Người chọn sản phẩm đúng</b></div></div><div class="cl"><div class="nd k-green" data-id="d" data-r="0"><b>So ba cách tìm</b><span>chữ, nghĩa, lai</span></div></div></div></div></div><figcaption><b>Hình 5.</b> Lấy từ nhật ký tìm kiếm</figcaption></figure>
+
+<p>Nhóm từ khoá ra 0 kết quả là nơi tìm theo nghĩa giúp nhiều nhất.</p>
+<h3 id="s8.5"><span class="n">8.5</span> Xử lý trường hợp không có gì phù hợp</h3>
+<p>Truy vấn vector luôn trả về đủ <code>LIMIT</code> dòng. Vẽ phân bố điểm của kết quả đúng và sai trên bộ thử, chọn ngưỡng nằm giữa hai cụm, và hiện "Không tìm thấy" khi mọi kết quả đều dưới ngưỡng. Nền tảng SQL ở bài <a href="22-postgresql.html">PostgreSQL</a>.</p>
+<h2 id="s9"><span class="n">9</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Tạo embedding cho 200 sản phẩm, so kết quả tìm thường và tìm theo nghĩa.</li>
+<li>Viết truy vấn lai và đo trên 30 câu hỏi có đáp án sẵn.</li>
+<li>Dùng <code>EXPLAIN ANALYZE</code> so tốc độ có và không có HNSW với 100.000 vector ngẫu nhiên.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>Có cần vector database cho 500 tài liệu?</strong> Không. Để vector trong mảng rồi tính cosine cho từng cái chỉ mất vài mili giây.</p>
+</div>
+<h2 id="s10"><span class="n">10</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Đổi sang mô hình embedding mới. Phải làm gì?</legend><button type="button" data-ok="0">Không cần làm gì</button><button type="button" data-ok="1">Tạo lại toàn bộ vector bằng mô hình mới</button><button type="button" data-ok="0">Chỉ tạo lại phần dữ liệu mới</button><p class="why" hidden>Vector của hai mô hình nằm trong hai không gian khác nhau, so sánh là vô nghĩa.</p></fieldset><fieldset><legend>Khách tìm mã <code>AT-2041</code> nhưng tìm theo nghĩa trả lung tung. Giải pháp?</legend><button type="button" data-ok="1">Tìm kiếm lai, kết hợp full-text</button><button type="button" data-ok="0">Tăng số chiều</button><button type="button" data-ok="0">Đổi sang khoảng cách L2</button><p class="why" hidden>Vector giỏi về ý nghĩa nhưng yếu với chuỗi cần khớp chính xác.</p></fieldset><fieldset><legend>Lọc quyền xem tài liệu nên đặt ở đâu?</legend><button type="button" data-ok="0">Lọc trên giao diện</button><button type="button" data-ok="0">Nhờ mô hình tự bỏ qua</button><button type="button" data-ok="1">Trong chính câu truy vấn</button><p class="why" hidden>Dữ liệu không được phép xem thì không nên rời khỏi database.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://github.com/pgvector/pgvector">pgvector</a>, <a target="_blank" rel="noopener" href="https://platform.claude.com/docs/en/build-with-claude/embeddings">Embeddings (Claude Docs)</a>, <a target="_blank" rel="noopener" href="https://qdrant.tech/documentation/">Qdrant</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="84-prompt-engineering.html"><span>Bài trước</span><b>Prompt Engineering</b></a><a class="nx" href="86-rag.html"><span>Bài tiếp theo</span><b>Retrieval-Augmented Generation (RAG)</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

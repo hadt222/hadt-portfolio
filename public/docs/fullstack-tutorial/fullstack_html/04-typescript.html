@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TypeScript | Full-stack tutorial</title>
+<meta name="description" content="JavaScript có kiểu tĩnh: bắt lỗi trước khi chạy và viết code tự mô tả">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s1" data-n="4">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">1.4 TypeScript</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">1. Programming Languages, ngôn ngữ lập trình</p><h1>TypeScript</h1><p class="vi">JavaScript có kiểu tĩnh: bắt lỗi trước khi chạy và viết code tự mô tả</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="01-html5.html" data-n="1">HTML5</a></li><li><a href="02-css3.html" data-n="2">CSS3</a></li><li><a href="03-javascript.html" data-n="3">JavaScript</a></li><li><a href="04-typescript.html" aria-current=page data-n="4">TypeScript</a></li><li><a href="05-python.html" data-n="5">Python</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Vì sao dùng TypeScript</a></li><li><a href="#s2">Kiểu cơ bản và mô tả object</a></li><li><a href="#s3"><code>any</code>, <code>unknown</code> và narrowing</a></li><li><a href="#s4">Generics</a></li><li><a href="#s5">Utility types hay dùng</a></li><li><a href="#s6">Dữ liệu từ bên ngoài: kiểu không đủ</a></li><li><a href="#s7">Cấu hình khởi đầu</a></li><li><a href="#s8">Làm từng bước: chuyển một file JavaScript sang TypeScript</a></li><li><a href="#s9">Thực hành và ôn tập</a></li><li><a href="#s10">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Narrowing</div><div class="lf"><span>typeof, in, instanceof</span><span>Discriminated union</span></div></div><div class="br k-rose"><div class="bl">Generics</div><div class="lf"><span>Tham số kiểu <code>&lt;T&gt;</code></span><span>Ràng buộc <code>extends</code></span></div></div><div class="br k-teal"><div class="bl">Utility types</div><div class="lf"><span>Partial, Pick, Omit</span><span>Record, ReturnType</span></div></div><div class="br k-gray"><div class="bl">Công cụ</div><div class="lf"><span>tsconfig.json</span><span><code>tsc --noEmit</code></span></div></div></div><div class="ct">TypeScript</div><div class="sd r"><div class="br k-blue"><div class="bl">Kiểu cơ bản</div><div class="lf"><span>string, number, boolean</span><span>Mảng, tuple</span><span>unknown, never, any</span></div></div><div class="br k-green"><div class="bl">Mô tả object</div><div class="lf"><span><code>interface</code></span><span><code>type</code></span><span>optional <code>?</code>, readonly</span></div></div><div class="br k-violet"><div class="bl">Kết hợp kiểu</div><div class="lf"><span>Union <code>A | B</code></span><span>Intersection <code>A &amp; B</code></span><span>Literal type</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: TypeScript</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Vì sao dùng TypeScript</h2>
+<p>TypeScript là JavaScript cộng thêm chú thích kiểu. Trình biên dịch đọc kiểu để báo lỗi ngay lúc gõ, editor nhờ đó gợi ý chính xác và đổi tên an toàn. Khi chạy thật, <strong>toàn bộ kiểu bị xoá</strong>, chỉ còn JavaScript thường.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>file.ts</b><span>code + kiểu</span></div></div><div class="cl"><div class="nd k-violet" data-id="b" data-r="0"><b>Type checker</b><span><code>tsc --noEmit</code></span></div></div><div class="cl"><div class="nd k-red" data-id="e" data-r="0"><b>Lỗi hiện trong editor</b><span>sửa trước khi chạy</span></div></div></div><div class="rw"><div class="cl"></div><div class="cl"><div class="nd k-green" data-id="c" data-r="1"><b>Xoá kiểu</b><span>tsc, Vite, Node</span></div></div><div class="cl"><div class="nd k-amber" data-id="d" data-r="1"><b>file.js</b><span>trình duyệt, Node chạy</span></div></div></div></div></div><figcaption><b>Hình 2.</b> Kiểu chỉ tồn tại lúc phát triển, không tồn tại lúc chạy</figcaption></figure>
+
+<div class="box nho">
+<div class="bt">Phiên bản tại thời điểm viết (12/2026)</div>
+<p>TypeScript 7 có trình biên dịch viết lại bằng Go, Microsoft công bố nhanh hơn khoảng 10 lần. Từ TypeScript 6, <code>strict</code> bật mặc định và <code>types</code> mặc định là mảng rỗng, nên cần khai báo rõ ví dụ <code>"types": ["node"]</code>. Một số công cụ dùng API của trình biên dịch vẫn cần cài TypeScript 6 song song.</p>
+</div>
+<h2 id="s2"><span class="n">2</span> Kiểu cơ bản và mô tả object</h2>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kd">interface</span><span class="w"> </span><span class="nx">SanPham</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">readonly</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">ten</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">gia</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">moTa?</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w">                       </span><span class="c1">// có thể không có</span>
+<span class="w">  </span><span class="nx">trangThai</span><span class="o">:</span><span class="w"> </span><span class="s1">'con-hang'</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="s1">'het-hang'</span><span class="p">;</span><span class="w">  </span><span class="c1">// union các giá trị cụ thể</span>
+<span class="p">}</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">dinhDangGia</span><span class="p">(</span><span class="nx">sp</span><span class="o">:</span><span class="w"> </span><span class="kt">SanPham</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="sb">`</span><span class="si">${</span><span class="nx">sp</span><span class="p">.</span><span class="nx">ten</span><span class="si">}</span><span class="sb">: </span><span class="si">${</span><span class="nx">sp</span><span class="p">.</span><span class="nx">gia</span><span class="p">.</span><span class="nx">toLocaleString</span><span class="p">(</span><span class="s1">'vi-VN'</span><span class="p">)</span><span class="si">}</span><span class="sb"> đ`</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">toaDo</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="kt">number</span><span class="p">,</span><span class="w"> </span><span class="kt">number</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="mf">10.77</span><span class="p">,</span><span class="w"> </span><span class="mf">106.69</span><span class="p">];</span><span class="w">   </span><span class="c1">// tuple</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">tonKho</span><span class="o">:</span><span class="w"> </span><span class="kt">Record</span><span class="o">&lt;</span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="kt">number</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s1">'ao-01'</span><span class="o">:</span><span class="w"> </span><span class="mf">12</span><span class="w"> </span><span class="p">};</span>
+</pre></div>
+<p>TypeScript suy luận kiểu rất tốt, nên chỉ cần ghi kiểu ở <strong>ranh giới</strong>: tham số hàm, giá trị trả về của hàm public, dữ liệu API. Biến cục bộ cứ để nó tự suy.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th><code>interface</code></th>
+<th><code>type</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mô tả hình dạng object, class</td>
+<td>Đặt tên cho mọi kiểu: union, tuple, hàm</td>
+</tr>
+<tr>
+<td>Mở rộng bằng <code>extends</code>, khai báo trùng tên sẽ gộp</td>
+<td>Kết hợp bằng <code>&amp;</code>, không gộp</td>
+</tr>
+</tbody>
+</table></div>
+<p>Chọn một kiểu rồi dùng nhất quán. Nhiều nhóm dùng <code>interface</code> cho object và <code>type</code> cho phần còn lại.</p>
+<h2 id="s3"><span class="n">3</span> <code>any</code>, <code>unknown</code> và narrowing</h2>
+<p><code>any</code> tắt kiểm tra kiểu; <code>unknown</code> nói "chưa biết là gì, phải kiểm tra trước khi dùng". Thu hẹp kiểu (narrowing) là cách TypeScript hiểu các câu lệnh <code>if</code> của bạn.</p>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kr">type</span><span class="w"> </span><span class="nx">KetQua</span><span class="w"> </span><span class="o">=</span>
+<span class="w">  </span><span class="o">|</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">trangThai</span><span class="o">:</span><span class="w"> </span><span class="s1">'dang-tai'</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="o">|</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">trangThai</span><span class="o">:</span><span class="w"> </span><span class="s1">'xong'</span><span class="p">;</span><span class="w"> </span><span class="nx">duLieu</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">[]</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="o">|</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">trangThai</span><span class="o">:</span><span class="w"> </span><span class="s1">'loi'</span><span class="p">;</span><span class="w"> </span><span class="nx">thongBao</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">};</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">hienThi</span><span class="p">(</span><span class="nx">kq</span><span class="o">:</span><span class="w"> </span><span class="kt">KetQua</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">switch</span><span class="w"> </span><span class="p">(</span><span class="nx">kq</span><span class="p">.</span><span class="nx">trangThai</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="s1">'dang-tai'</span><span class="o">:</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="s1">'Đang tải...'</span><span class="p">;</span>
+<span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="s1">'xong'</span><span class="o">:</span><span class="w">     </span><span class="k">return</span><span class="w"> </span><span class="sb">`Có </span><span class="si">${</span><span class="nx">kq</span><span class="p">.</span><span class="nx">duLieu</span><span class="p">.</span><span class="nx">length</span><span class="si">}</span><span class="sb"> mục`</span><span class="p">;</span><span class="w">   </span><span class="c1">// chỉ ở đây mới có duLieu</span>
+<span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="s1">'loi'</span><span class="o">:</span><span class="w">      </span><span class="k">return</span><span class="w"> </span><span class="sb">`Lỗi: </span><span class="si">${</span><span class="nx">kq</span><span class="p">.</span><span class="nx">thongBao</span><span class="si">}</span><span class="sb">`</span><span class="p">;</span>
+<span class="w">    </span><span class="k">default</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="kd">const</span><span class="w"> </span><span class="nx">thieu</span><span class="o">:</span><span class="w"> </span><span class="kt">never</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">kq</span><span class="p">;</span><span class="w">   </span><span class="c1">// thêm trạng thái mới mà quên xử lý sẽ báo lỗi ở đây</span>
+<span class="w">      </span><span class="k">return</span><span class="w"> </span><span class="nx">thieu</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;k&quot;, &quot;b&quot;: &quot;a&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;k&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;k&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="k" data-r="0"><b>KetQua</b><span>kiểm tra <code>kq.trangThai</code></span></div></div></div><div class="rw"><div class="cl"><div class="nd k-gray" data-id="a" data-r="1"><b>&#x27;dang-tai&#x27;</b><span>không có thêm gì</span></div></div><div class="cl"><div class="nd k-green" data-id="b" data-r="1"><b>&#x27;xong&#x27;</b><span>duLieu: string[]</span></div></div><div class="cl"><div class="nd k-red" data-id="c" data-r="1"><b>&#x27;loi&#x27;</b><span>thongBao: string</span></div></div></div></div></div><figcaption><b>Hình 3.</b> Discriminated union: trường chung trangThai quyết định những trường còn lại</figcaption></figure>
+
+<p>Kiểu mẫu này loại bỏ các trạng thái vô lý như vừa đang tải vừa có lỗi, thứ hay gặp khi dùng ba biến boolean rời nhau.</p>
+
+<figure class="trf"><div class="fs"><div class="trace" data-s="[{&quot;l&quot;: [1], &quot;v&quot;: [[&quot;string&quot;, &quot;string[]&quot;, &quot;null&quot;], [&quot;gần như chưa gì&quot;]], &quot;t&quot;: &quot;Vừa vào hàm, TypeScript phải tính đến cả ba khả năng.&quot;}, {&quot;l&quot;: [2], &quot;v&quot;: [[&quot;null&quot;], [&quot;return 0&quot;]], &quot;t&quot;: &quot;Trong nhánh này &lt;code&gt;x&lt;/code&gt; chắc chắn là &lt;code&gt;null&lt;/code&gt;.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;string&quot;, &quot;string[]&quot;], [&quot;x.length&quot;]], &quot;t&quot;: &quot;Qua dòng 2, &lt;code&gt;null&lt;/code&gt; đã bị loại vì nhánh đó &lt;code&gt;return&lt;/code&gt;.&quot;}, {&quot;l&quot;: [4], &quot;v&quot;: [[&quot;string&quot;], [&quot;trim()&quot;, &quot;toUpperCase()&quot;]], &quot;t&quot;: &quot;&lt;code&gt;typeof&lt;/code&gt; thu hẹp xuống còn &lt;code&gt;string&lt;/code&gt;, editor gợi ý đúng phương thức của chuỗi.&quot;}, {&quot;l&quot;: [6], &quot;v&quot;: [[&quot;string[]&quot;], [&quot;map()&quot;, &quot;at()&quot;, &quot;length&quot;]], &quot;t&quot;: &quot;Loại nốt &lt;code&gt;string&lt;/code&gt;, chỉ còn mảng. Không cần &lt;code&gt;as&lt;/code&gt; ở bất kỳ đâu.&quot;}]"><pre class="tc hl"><span class="ln" data-n="1"><i>1</i><span class="kd">function</span><span class="w"> </span><span class="nx">doDai</span><span class="p">(</span><span class="nx">x</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kt">string</span><span class="p">[]</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="w"> </span><span class="p">{</span></span><span class="ln" data-n="2"><i>2</i><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">x</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span></span><span class="ln" data-n="3"><i>3</i><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="ow">typeof</span><span class="w"> </span><span class="nx">x</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s1">'string'</span><span class="p">)</span><span class="w"> </span><span class="p">{</span></span><span class="ln" data-n="4"><i>4</i><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">x</span><span class="p">.</span><span class="nx">trim</span><span class="p">().</span><span class="nx">length</span><span class="p">;</span></span><span class="ln" data-n="5"><i>5</i><span class="w">  </span><span class="p">}</span></span><span class="ln" data-n="6"><i>6</i><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">x</span><span class="p">.</span><span class="nx">length</span><span class="p">;</span></span><span class="ln" data-n="7"><i>7</i><span class="p">}</span></span></pre><div class="tg" style="--n:2"><div class="tcl k-blue"><h4>Kiểu của x lúc này</h4><div class="tv"></div></div><div class="tcl k-green"><h4>Được phép làm</h4><div class="tv"></div></div></div><p class="tn" aria-live="polite"></p><div class="ctl"><button type="button" data-a="p">Bước trước</button><button type="button" data-a="n" class="pri">Bước tiếp</button><span class="tk"></span></div></div></div><figcaption><b>Hình 4.</b> Kiểu của biến x hẹp dần sau mỗi lần kiểm tra</figcaption></figure>
+
+<h2 id="s4"><span class="n">4</span> Generics</h2>
+<p>Generic là "tham số cho kiểu": hàm giữ được mối liên hệ giữa đầu vào và đầu ra.</p>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kd">function</span><span class="w"> </span><span class="nx">nhomTheo</span><span class="o">&lt;</span><span class="nx">T</span><span class="p">,</span><span class="w"> </span><span class="nx">K</span><span class="w"> </span><span class="k">extends</span><span class="w"> </span><span class="nx">PropertyKey</span><span class="o">&gt;</span><span class="p">(</span><span class="nx">ds</span><span class="o">:</span><span class="w"> </span><span class="kt">T</span><span class="p">[],</span><span class="w"> </span><span class="nx">layKhoa</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">x</span><span class="o">:</span><span class="w"> </span><span class="kt">T</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">K</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nb">Map</span><span class="o">&lt;</span><span class="nx">K</span><span class="p">,</span><span class="w"> </span><span class="nx">T</span><span class="p">[]</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">kq</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Map</span><span class="o">&lt;</span><span class="nx">K</span><span class="p">,</span><span class="w"> </span><span class="nx">T</span><span class="p">[]</span><span class="o">&gt;</span><span class="p">();</span>
+<span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">const</span><span class="w"> </span><span class="nx">x</span><span class="w"> </span><span class="k">of</span><span class="w"> </span><span class="nx">ds</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">layKhoa</span><span class="p">(</span><span class="nx">x</span><span class="p">);</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">nhom</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">kq</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="nx">k</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">nhom</span><span class="p">)</span><span class="w"> </span><span class="nx">nhom</span><span class="p">.</span><span class="nx">push</span><span class="p">(</span><span class="nx">x</span><span class="p">);</span>
+<span class="w">    </span><span class="k">else</span><span class="w"> </span><span class="nx">kq</span><span class="p">.</span><span class="nx">set</span><span class="p">(</span><span class="nx">k</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="nx">x</span><span class="p">]);</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">kq</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">theoDoDai</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">nhomTheo</span><span class="p">([</span><span class="s1">'an'</span><span class="p">,</span><span class="w"> </span><span class="s1">'ba'</span><span class="p">,</span><span class="w"> </span><span class="s1">'chín'</span><span class="p">],</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">s</span><span class="p">.</span><span class="nx">length</span><span class="p">);</span>
+<span class="c1">// theoDoDai có kiểu Map&lt;number, string[]&gt;, không cần ghi tay</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">layTruong</span><span class="o">&lt;</span><span class="nx">T</span><span class="p">,</span><span class="w"> </span><span class="nx">K</span><span class="w"> </span><span class="k">extends</span><span class="w"> </span><span class="nx">keyof</span><span class="w"> </span><span class="nx">T</span><span class="o">&gt;</span><span class="p">(</span><span class="nx">obj</span><span class="o">:</span><span class="w"> </span><span class="kt">T</span><span class="p">,</span><span class="w"> </span><span class="nx">khoa</span><span class="o">:</span><span class="w"> </span><span class="kt">K</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nx">T</span><span class="p">[</span><span class="nx">K</span><span class="p">]</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">obj</span><span class="p">[</span><span class="nx">khoa</span><span class="p">];</span>
+<span class="p">}</span>
+</pre></div>
+<h2 id="s5"><span class="n">5</span> Utility types hay dùng</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Kiểu</th>
+<th>Kết quả</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Partial&lt;User&gt;</code></td>
+<td>Mọi trường thành tuỳ chọn, hợp cho cập nhật từng phần</td>
+</tr>
+<tr>
+<td><code>Pick&lt;User, 'id' \| 'email'&gt;</code></td>
+<td>Chỉ giữ các trường liệt kê</td>
+</tr>
+<tr>
+<td><code>Omit&lt;User, 'password'&gt;</code></td>
+<td>Bỏ các trường liệt kê</td>
+</tr>
+<tr>
+<td><code>Record&lt;Role, string[]&gt;</code></td>
+<td>Object với tập khoá cho trước</td>
+</tr>
+<tr>
+<td><code>ReturnType&lt;typeof fn&gt;</code></td>
+<td>Kiểu trả về của hàm</td>
+</tr>
+<tr>
+<td><code>Awaited&lt;Promise&lt;User&gt;&gt;</code></td>
+<td><code>User</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s6"><span class="n">6</span> Dữ liệu từ bên ngoài: kiểu không đủ</h2>
+<p><code>res.json()</code> trả về dữ liệu mà TypeScript không thể bảo đảm. Viết <code>as User</code> chỉ là lời hứa. Hãy kiểm tra lúc chạy bằng thư viện schema như Zod rồi lấy kiểu từ schema.</p>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">z</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'zod'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">UserSchema</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">z</span><span class="p">.</span><span class="nx">object</span><span class="p">({</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">z.number</span><span class="p">(),</span><span class="w"> </span><span class="nx">email</span><span class="o">:</span><span class="w"> </span><span class="kt">z.email</span><span class="p">(),</span><span class="w"> </span><span class="nx">ten</span><span class="o">:</span><span class="w"> </span><span class="kt">z.string</span><span class="p">().</span><span class="nx">min</span><span class="p">(</span><span class="mf">1</span><span class="p">)</span><span class="w"> </span><span class="p">});</span>
+<span class="kr">type</span><span class="w"> </span><span class="nx">User</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">z</span><span class="p">.</span><span class="nx">infer</span><span class="o">&lt;</span><span class="ow">typeof</span><span class="w"> </span><span class="nx">UserSchema</span><span class="o">&gt;</span><span class="p">;</span><span class="w">       </span><span class="c1">// một nguồn sự thật cho cả kiểu lẫn kiểm tra</span>
+
+<span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">layUser</span><span class="p">(</span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="nx">User</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">res</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span><span class="sb">`/api/users/</span><span class="si">${</span><span class="nx">id</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">UserSchema</span><span class="p">.</span><span class="nx">parse</span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">json</span><span class="p">());</span><span class="w">  </span><span class="c1">// sai dữ liệu thì ném lỗi rõ ràng</span>
+<span class="p">}</span>
+</pre></div>
+<h2 id="s7"><span class="n">7</span> Cấu hình khởi đầu</h2>
+<div class="code"><div class="cb"><span>json</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">{</span>
+<span class="w">  </span><span class="nt">"compilerOptions"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"target"</span><span class="p">:</span><span class="w"> </span><span class="s2">"es2023"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"module"</span><span class="p">:</span><span class="w"> </span><span class="s2">"nodenext"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"strict"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"noUncheckedIndexedAccess"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"types"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"node"</span><span class="p">],</span>
+<span class="w">    </span><span class="nt">"rootDir"</span><span class="p">:</span><span class="w"> </span><span class="s2">"src"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"outDir"</span><span class="p">:</span><span class="w"> </span><span class="s2">"dist"</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"include"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"src"</span><span class="p">]</span>
+<span class="p">}</span>
+</pre></div>
+<p><code>noUncheckedIndexedAccess</code> khiến <code>arr[0]</code> có kiểu <code>T | undefined</code>, bắt được rất nhiều lỗi thật. Với dự án dùng bundler như Vite, đặt <code>"module": "esnext"</code>, <code>"moduleResolution": "bundler"</code>, <code>"noEmit": true</code>.</p>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Dùng <code>as</code> để "dập" lỗi: lỗi không mất, chỉ chuyển sang lúc chạy.</li>
+<li>Dùng dấu <code>!</code> (<code>user!.name</code>) khắp nơi: nên kiểm tra <code>null</code> thật.</li>
+<li>Nghĩ Vite kiểm tra kiểu khi build: nó chỉ xoá kiểu. Cần chạy <code>tsc --noEmit</code> trong CI.</li>
+</ul>
+</div>
+<h2 id="s8"><span class="n">8</span> Làm từng bước: chuyển một file JavaScript sang TypeScript</h2>
+<h3 id="s8.1"><span class="n">8.1</span> Chuẩn bị</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npm<span class="w"> </span>install<span class="w"> </span>-D<span class="w"> </span>typescript<span class="w"> </span>@types/node
+npx<span class="w"> </span>tsc<span class="w"> </span>--init
+</pre></div>
+<p>Đặt <code>"allowJs": true</code> và <code>"checkJs": false</code> để file <code>.js</code> và <code>.ts</code> sống chung trong lúc chuyển đổi.</p>
+<h3 id="s8.2"><span class="n">8.2</span> Đổi tên từ lá vào gốc</h3>
+<p>Chuyển trước những file <strong>không import file nào khác</strong> (hàm tiện ích, hằng số), rồi mới tới các file dùng chúng. Nhờ vậy kiểu đúng lan dần lên trên.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;m&quot;, &quot;b&quot;: &quot;a&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;m&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;u&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;h&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="m" data-r="0"><b>main.js</b><span>bước 3</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-violet" data-id="a" data-r="1"><b>gio-hang.js</b><span>bước 2</span></div></div><div class="cl"><div class="nd k-violet" data-id="b" data-r="1"><b>api.js</b><span>bước 2</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="u" data-r="2"><b>dinh-dang.js</b><span>bước 1</span></div></div><div class="cl"><div class="nd k-green" data-id="h" data-r="2"><b>hang-so.js</b><span>bước 1</span></div></div></div></div></div><figcaption><b>Hình 5.</b> Chuyển từ dưới lên: file ít phụ thuộc trước, file gốc sau cùng</figcaption></figure>
+
+<h3 id="s8.3"><span class="n">8.3</span> Mô tả dữ liệu trước, hàm sau</h3>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">export</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="nx">MonHang</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span><span class="w"> </span><span class="nx">ten</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">gia</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span><span class="w"> </span><span class="nx">soLuong</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="w"> </span><span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">tongTien</span><span class="p">(</span><span class="nx">gio</span><span class="o">:</span><span class="w"> </span><span class="kt">readonly</span><span class="w"> </span><span class="nx">MonHang</span><span class="p">[])</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">gio</span><span class="p">.</span><span class="nx">reduce</span><span class="p">((</span><span class="nx">t</span><span class="p">,</span><span class="w"> </span><span class="nx">m</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">t</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">m</span><span class="p">.</span><span class="nx">gia</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">m</span><span class="p">.</span><span class="nx">soLuong</span><span class="p">,</span><span class="w"> </span><span class="mf">0</span><span class="p">);</span>
+<span class="p">}</span>
+</pre></div>
+<p><code>readonly</code> cho người đọc biết hàm này không sửa giỏ hàng, và trình biên dịch bảo đảm điều đó.</p>
+<h3 id="s8.4"><span class="n">8.4</span> Khoá chất lượng trong CI</h3>
+<div class="code"><div class="cb"><span>json</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">{</span><span class="w"> </span><span class="nt">"scripts"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"typecheck"</span><span class="p">:</span><span class="w"> </span><span class="s2">"tsc --noEmit"</span><span class="p">,</span><span class="w"> </span><span class="nt">"test"</span><span class="p">:</span><span class="w"> </span><span class="s2">"vitest run"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+</pre></div>
+<p>Chạy <code>npm run typecheck</code> trên mỗi pull request. Xem cách nối vào pipeline ở bài <a href="43-github-actions.html">GitHub Actions</a>.</p>
+<p>Muốn thử kiểu mà chưa cài gì, mở <a target="_blank" rel="noopener" href="https://www.typescriptlang.org/play">TypeScript Playground</a>: dán code vào là thấy lỗi kiểu và code JavaScript sinh ra.</p>
+<h2 id="s9"><span class="n">9</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Viết kiểu <code>ApiResponse&lt;T&gt;</code> là union của thành công (<code>data: T</code>) và thất bại (<code>error: string</code>).</li>
+<li>Viết hàm <code>capNhat(user, thayDoi: Partial&lt;User&gt;)</code> trả về object mới.</li>
+<li>Bật <code>strict</code> cho một dự án JavaScript nhỏ và sửa hết lỗi.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Lời giải bài 1</div>
+<p><code>type ApiResponse&lt;T&gt; = { ok: true; data: T } | { ok: false; error: string };</code></p>
+<p>Sau <code>if (res.ok)</code>, TypeScript tự biết <code>res.data</code> tồn tại; ở nhánh <code>else</code> thì chỉ có <code>res.error</code>.</p>
+</div>
+<h2 id="s10"><span class="n">10</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Dữ liệu từ API chưa rõ hình dạng nên có kiểu gì?</legend><button type="button" data-ok="0"><code>any</code></button><button type="button" data-ok="1"><code>unknown</code></button><button type="button" data-ok="0"><code>object</code></button><p class="why" hidden><code>unknown</code> buộc bạn kiểm tra trước khi dùng. <code>any</code> tắt kiểm tra và lan sang mọi biến nhận giá trị từ nó.</p></fieldset><fieldset><legend><code>interface User { id: number }</code> để lại gì trong file JavaScript sau khi biên dịch?</legend><button type="button" data-ok="0">Một class <code>User</code></button><button type="button" data-ok="1">Không có gì</button><button type="button" data-ok="0">Một hàm kiểm tra kiểu</button><p class="why" hidden>Kiểu bị xoá hoàn toàn. Muốn kiểm tra lúc chạy phải dùng thư viện schema như Zod.</p></fieldset><fieldset><legend>Kiểu nào hợp cho hàm cập nhật chỉ nhận vài trường của <code>User</code>?</legend><button type="button" data-ok="1"><code>Partial&lt;User&gt;</code></button><button type="button" data-ok="0"><code>Required&lt;User&gt;</code></button><button type="button" data-ok="0"><code>Record&lt;string, User&gt;</code></button><p class="why" hidden><code>Partial</code> biến mọi trường thành tuỳ chọn. Thường đi kèm <code>Omit&lt;User, &#x27;id&#x27;&gt;</code> để cấm sửa id.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://www.typescriptlang.org/docs/handbook/intro.html">TypeScript Handbook</a>, <a target="_blank" rel="noopener" href="https://github.com/type-challenges/type-challenges">Type Challenges</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="03-javascript.html"><span>Bài trước</span><b>JavaScript (ES6+)</b></a><a class="nx" href="05-python.html"><span>Bài tiếp theo</span><b>Python</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

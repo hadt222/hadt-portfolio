@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prisma | Full-stack tutorial</title>
+<meta name="description" content="Lớp dữ liệu có kiểu cho TypeScript: mô tả model, sinh kiểu, truy vấn và migration">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s4" data-n="25">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">4.4 Prisma</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">4. Database &amp; ORM, cơ sở dữ liệu và ORM</p><h1>Prisma</h1><p class="vi">Lớp dữ liệu có kiểu cho TypeScript: mô tả model, sinh kiểu, truy vấn và migration</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="22-postgresql.html" data-n="22">PostgreSQL</a></li><li><a href="23-mongodb.html" data-n="23">MongoDB</a></li><li><a href="24-redis.html" data-n="24">Redis</a></li><li><a href="25-prisma.html" aria-current=page data-n="25">Prisma</a></li><li><a href="26-typeorm.html" data-n="26">TypeORM</a></li><li><a href="27-mongoose.html" data-n="27">Mongoose</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Prisma làm gì</a></li><li><a href="#s2">Cài đặt</a></li><li><a href="#s3">Mô tả model</a></li><li><a href="#s4">Truy vấn</a></li><li><a href="#s5">Migration</a></li><li><a href="#s6">Đối chiếu với Prisma 7</a></li><li><a href="#s7">Mô phỏng: vì sao phải mở rộng rồi mới thu hẹp</a></li><li><a href="#s8">Làm từng bước: trang danh sách bài viết không bị N+1</a></li><li><a href="#s9">Thực hành và ôn tập</a></li><li><a href="#s10">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Ghi</div><div class="lf"><span>create, updateFirst</span><span>upsert, transaction</span></div></div><div class="br k-rose"><div class="bl">Migration</div><div class="lf"><span><code>db update</code> khi phát triển</span><span><code>migration plan</code></span><span><code>db migrate</code></span></div></div><div class="br k-teal"><div class="bl">Công cụ</div><div class="lf"><span>Studio</span><span>Raw SQL</span></div></div></div><div class="ct">Prisma ORM 8</div><div class="sd r"><div class="br k-blue"><div class="bl">Contract</div><div class="lf"><span><code>contract.prisma</code></span><span>model, enum, quan hệ</span><span><code>contract emit</code></span></div></div><div class="br k-green"><div class="bl">Client</div><div class="lf"><span><code>db.orm.public.User</code></span><span>Kiểu tự suy ra</span></div></div><div class="br k-violet"><div class="bl">Truy vấn</div><div class="lf"><span>where, select</span><span>include quan hệ</span><span>orderBy, limit, cursor</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Prisma ORM 8</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Prisma làm gì</h2>
+<p>Bạn mô tả dữ liệu trong một file. Prisma sinh kiểu TypeScript, cho truy vấn có gợi ý và kiểm tra lúc biên dịch, và tạo migration khi mô tả thay đổi.</p>
+<div class="box nho">
+<div class="bt">Phiên bản</div>
+<p>Bài này viết cho <strong>Prisma ORM 8</strong> (12/2026), bản viết lại lớn. Nhiều bài trên mạng vẫn dùng cú pháp Prisma 5 đến 7 (<code>schema.prisma</code>, <code>new PrismaClient()</code>, <code>findMany</code>). Prisma 7 còn được hỗ trợ. Bảng đối chiếu nằm ở mục 6.</p>
+</div>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:52px;--g:81px" data-e="[{&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;j&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;j&quot;, &quot;b&quot;: &quot;a&quot;, &quot;t&quot;: &quot;ki\u1ec3u&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;j&quot;, &quot;b&quot;: &quot;m&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;m&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;db migrate&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;SQL&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="c" data-r="0"><b>contract.prisma</b><span>bạn viết</span></div></div><div class="cl"><div class="nd k-violet" data-id="e" data-r="0"><b>prisma contract emit</b></div></div><div class="cl"><div class="nd k-green" data-id="j" data-r="0"><b>contract.json, contract.d.ts</b><span>commit cả hai</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-amber" data-id="m" data-r="1"><b>prisma migration plan</b><span>sinh migration</span></div></div><div class="cl"><div class="nd k-rose" data-id="d" data-r="1"><b>PostgreSQL</b></div></div><div class="cl"><div class="nd k-blue" data-id="a" data-r="1"><b>db.ts</b><span>ứng dụng truy vấn</span></div></div></div></div></div><figcaption><b>Hình 2.</b> Từ contract đến truy vấn có kiểu</figcaption></figure>
+
+<h2 id="s2"><span class="n">2</span> Cài đặt</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npx<span class="w"> </span>prisma@latest<span class="w"> </span>orm<span class="w"> </span>init<span class="w"> </span>--yes<span class="w"> </span>--target<span class="w"> </span>postgres<span class="w"> </span>--authoring<span class="w"> </span>psl<span class="w"> </span>--write-env
+<span class="c1"># tạo prisma.config.ts, src/prisma/contract.prisma, src/prisma/db.ts, .env</span>
+</pre></div>
+<p>Cần Node.js 22.18+, 24.11+ hoặc 26+ và PostgreSQL 15 trở lên. Sửa <code>DATABASE_URL</code> trong <code>.env</code> cho đúng database của bạn.</p>
+<h2 id="s3"><span class="n">3</span> Mô tả model</h2>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl">// use prisma-8
+
+capabilities {
+  +postgres18
+  +postgresDriver
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+  posts     Post[]
+}
+
+model Post {
+  id        Int      @id @default(autoincrement())
+  title     String
+  published Boolean  @default(false)
+  createdAt DateTime @default(now())
+  authorId  Int
+  author    User     @relation(fields: [authorId], references: [id])
+
+  @@index([authorId])
+}
+</pre></div>
+<p>Dòng <code>// use prisma-8</code> ở đầu file là bắt buộc. Dấu <code>?</code> là cho phép null. <code>posts</code> và <code>author</code> là quan hệ: chỉ <code>authorId</code> thật sự là cột.</p>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npx<span class="w"> </span>prisma<span class="w"> </span>contract<span class="w"> </span>emit<span class="w">      </span><span class="c1"># sinh contract.json và contract.d.ts</span>
+npx<span class="w"> </span>prisma<span class="w"> </span>db<span class="w"> </span>init<span class="w">            </span><span class="c1"># lần đầu, trên database trống</span>
+</pre></div>
+<h2 id="s4"><span class="n">4</span> Truy vấn</h2>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">db</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./prisma/db'</span><span class="p">;</span>
+
+<span class="c1">// Tìm một, không có thì null</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">user</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">orm</span><span class="p">.</span><span class="k">public</span><span class="p">.</span><span class="nx">User</span><span class="p">.</span><span class="nx">whereUnique</span><span class="p">({</span><span class="w"> </span><span class="nx">email</span><span class="o">:</span><span class="w"> </span><span class="s1">'lan@example.com'</span><span class="w"> </span><span class="p">}).</span><span class="nx">first</span><span class="p">();</span>
+
+<span class="c1">// Lọc, chọn cột, sắp xếp, giới hạn</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">baiMoi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">orm</span><span class="p">.</span><span class="k">public</span><span class="p">.</span><span class="nx">Post</span>
+<span class="w">  </span><span class="p">.</span><span class="nx">where</span><span class="p">({</span><span class="w"> </span><span class="nx">published</span><span class="o">:</span><span class="w"> </span><span class="kt">true</span><span class="w"> </span><span class="p">})</span>
+<span class="w">  </span><span class="p">.</span><span class="nx">where</span><span class="p">((</span><span class="nx">p</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">p</span><span class="p">.</span><span class="nx">title</span><span class="p">.</span><span class="nx">like</span><span class="p">(</span><span class="s1">'%Prisma%'</span><span class="p">))</span>
+<span class="w">  </span><span class="p">.</span><span class="nx">select</span><span class="p">(</span><span class="s1">'id'</span><span class="p">,</span><span class="w"> </span><span class="s1">'title'</span><span class="p">)</span>
+<span class="w">  </span><span class="p">.</span><span class="nx">orderBy</span><span class="p">((</span><span class="nx">p</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">p</span><span class="p">.</span><span class="nx">createdAt</span><span class="p">.</span><span class="nx">desc</span><span class="p">())</span>
+<span class="w">  </span><span class="p">.</span><span class="nx">limit</span><span class="p">(</span><span class="mf">10</span><span class="p">)</span>
+<span class="w">  </span><span class="p">.</span><span class="nx">all</span><span class="p">();</span>
+
+<span class="c1">// Lấy kèm quan hệ, tránh N+1</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">tacGia</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">orm</span><span class="p">.</span><span class="k">public</span><span class="p">.</span><span class="nx">User</span>
+<span class="w">  </span><span class="p">.</span><span class="nx">include</span><span class="p">(</span><span class="s1">'posts'</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">posts</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">posts</span><span class="p">.</span><span class="nx">where</span><span class="p">({</span><span class="w"> </span><span class="nx">published</span><span class="o">:</span><span class="w"> </span><span class="kt">true</span><span class="w"> </span><span class="p">}))</span>
+<span class="w">  </span><span class="p">.</span><span class="nx">all</span><span class="p">();</span>
+
+<span class="c1">// Ghi</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">moi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">orm</span><span class="p">.</span><span class="k">public</span><span class="p">.</span><span class="nx">User</span><span class="p">.</span><span class="nx">create</span><span class="p">({</span><span class="w"> </span><span class="nx">email</span><span class="o">:</span><span class="w"> </span><span class="s1">'minh@example.com'</span><span class="p">,</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">'Minh'</span><span class="w"> </span><span class="p">});</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">orm</span><span class="p">.</span><span class="k">public</span><span class="p">.</span><span class="nx">Post</span><span class="p">.</span><span class="nx">where</span><span class="p">({</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">1</span><span class="w"> </span><span class="p">}).</span><span class="nx">updateFirst</span><span class="p">({</span><span class="w"> </span><span class="nx">published</span><span class="o">:</span><span class="w"> </span><span class="kt">true</span><span class="w"> </span><span class="p">});</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">orm</span><span class="p">.</span><span class="k">public</span><span class="p">.</span><span class="nx">User</span><span class="p">.</span><span class="nx">upsert</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">create</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">email</span><span class="o">:</span><span class="w"> </span><span class="s1">'lan@example.com'</span><span class="p">,</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">'Lan'</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">update</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">'Lan'</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">conflictOn</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'email'</span><span class="p">],</span>
+<span class="p">});</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">orm</span><span class="p">.</span><span class="k">public</span><span class="p">.</span><span class="nx">Post</span><span class="p">.</span><span class="nx">where</span><span class="p">({</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">99</span><span class="w"> </span><span class="p">}).</span><span class="nx">deleteFirst</span><span class="p">();</span>
+</pre></div>
+<p>Truy vấn là một chuỗi lời gọi, kết thúc bằng lệnh nói bạn muốn nhận gì: <code>.all()</code>, <code>.first()</code>, <code>.create(...)</code>. Kiểu của <code>baiMoi</code> chỉ có <code>id</code> và <code>title</code>, đúng những gì đã chọn.</p>
+<h3 id="s4.1"><span class="n">4.1</span> Transaction</h3>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">db</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./prisma/db'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">kq</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">transaction</span><span class="p">(</span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">tx</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">user</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">tx</span><span class="p">.</span><span class="nx">orm</span><span class="p">.</span><span class="k">public</span><span class="p">.</span><span class="nx">User</span><span class="p">.</span><span class="nx">create</span><span class="p">({</span><span class="w"> </span><span class="nx">email</span><span class="o">:</span><span class="w"> </span><span class="s1">'hoa@example.com'</span><span class="p">,</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">'Hoa'</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">post</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">tx</span><span class="p">.</span><span class="nx">orm</span><span class="p">.</span><span class="k">public</span><span class="p">.</span><span class="nx">Post</span><span class="p">.</span><span class="nx">create</span><span class="p">({</span><span class="w"> </span><span class="nx">title</span><span class="o">:</span><span class="w"> </span><span class="s1">'Xin chào'</span><span class="p">,</span><span class="w"> </span><span class="nx">authorId</span><span class="o">:</span><span class="w"> </span><span class="kt">user.id</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">user</span><span class="p">,</span><span class="w"> </span><span class="nx">post</span><span class="w"> </span><span class="p">};</span><span class="w">          </span><span class="c1">// lỗi ở bất kỳ dòng nào thì cả hai đều không được ghi</span>
+<span class="p">});</span>
+</pre></div>
+<p>Bên trong callback phải dùng <code>tx</code>. Lỡ dùng <code>db</code> thì lệnh đó nằm ngoài transaction.</p>
+<h2 id="s5"><span class="n">5</span> Migration</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Tình huống</th>
+<th>Lệnh</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Đang thử nghiệm trên máy</td>
+<td><code>prisma contract emit</code> rồi <code>prisma db update</code></td>
+</tr>
+<tr>
+<td>Cần file migration để review</td>
+<td><code>prisma migration plan --name them_bio</code></td>
+</tr>
+<tr>
+<td>Áp dụng ở CI, production</td>
+<td><code>prisma db migrate</code></td>
+</tr>
+<tr>
+<td>Kiểm tra DB có khớp contract</td>
+<td><code>prisma db verify</code></td>
+</tr>
+<tr>
+<td>Đã có sẵn database</td>
+<td><code>prisma contract infer</code></td>
+</tr>
+</tbody>
+</table></div>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>1. Thêm cột mới</b><span>cho phép null</span></div></div><div class="cl"><div class="nd k-green" data-id="b" data-r="0"><b>2. Ghi cả hai cột</b><span>triển khai code</span></div></div><div class="cl"><div class="nd k-violet" data-id="c" data-r="0"><b>3. Chép dữ liệu cũ</b><span>theo từng lô</span></div></div><div class="cl"><div class="nd k-amber" data-id="d" data-r="0"><b>4. Đọc cột mới</b></div></div><div class="cl"><div class="nd k-rose" data-id="e" data-r="0"><b>5. Xoá cột cũ</b></div></div></div></div></div><figcaption><b>Hình 3.</b> Đổi schema không gián đoạn: mở rộng rồi mới thu hẹp</figcaption></figure>
+
+<h2 id="s6"><span class="n">6</span> Đối chiếu với Prisma 7</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Prisma 7</th>
+<th>Prisma 8</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>schema.prisma</code></td>
+<td><code>contract.prisma</code></td>
+</tr>
+<tr>
+<td><code>prisma generate</code></td>
+<td><code>prisma contract emit</code></td>
+</tr>
+<tr>
+<td><code>prisma migrate deploy</code></td>
+<td><code>prisma db migrate</code></td>
+</tr>
+<tr>
+<td><code>prisma.user.findMany({ where })</code></td>
+<td><code>db.orm.public.User.where(...).all()</code></td>
+</tr>
+<tr>
+<td><code>take</code> / <code>skip</code></td>
+<td><code>.limit()</code> / <code>.offset()</code></td>
+</tr>
+<tr>
+<td><code>create({ data })</code></td>
+<td><code>.create({...})</code></td>
+</tr>
+<tr>
+<td><code>$transaction</code></td>
+<td><code>db.transaction</code></td>
+</tr>
+</tbody>
+</table></div>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Quên <code>contract emit</code> sau khi sửa model: kiểu cũ, truy vấn sai.</li>
+<li>Gọi truy vấn trong vòng lặp: dùng <code>.include()</code> hoặc lọc theo danh sách id.</li>
+<li>Chạy <code>db update</code> lên production: lệnh đó dành cho phát triển. Production dùng migration đã review.</li>
+<li>Tạo client mới trong mỗi request serverless: hết kết nối. Dùng một client chung và connection pooler.</li>
+</ul>
+</div>
+<h2 id="s7"><span class="n">7</span> Mô phỏng: vì sao phải mở rộng rồi mới thu hẹp</h2>
+
+<figure class="trf"><div class="fs"><div class="trace" data-s="[{&quot;l&quot;: [1], &quot;v&quot;: [[&quot;name&quot;, &quot;full_name (null)&quot;], [&quot;đọc, ghi name&quot;], []], &quot;t&quot;: &quot;Thêm cột không làm hỏng code cũ. Đây là bước &lt;b&gt;mở rộng&lt;/b&gt;.&quot;}, {&quot;l&quot;: [2], &quot;v&quot;: [[&quot;name&quot;, &quot;full_name&quot;], [&quot;đọc, ghi name&quot;], [&quot;ghi cả hai, đọc name&quot;]], &quot;t&quot;: &quot;Trong lúc triển khai cuốn chiếu, hai bản cùng chạy và đều đúng.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;name&quot;, &quot;full_name (đã đủ)&quot;], [], [&quot;ghi cả hai, đọc name&quot;]], &quot;t&quot;: &quot;Chép dữ liệu theo lô nhỏ để không khoá bảng lâu.&quot;}, {&quot;l&quot;: [4], &quot;v&quot;: [[&quot;name&quot;, &quot;full_name&quot;], [], [&quot;đọc, ghi full_name&quot;]], &quot;t&quot;: &quot;Nếu có lỗi vẫn quay lui được vì &lt;code&gt;name&lt;/code&gt; còn nguyên.&quot;}, {&quot;l&quot;: [5], &quot;v&quot;: [[&quot;full_name&quot;], [], [&quot;đọc, ghi full_name&quot;]], &quot;t&quot;: &quot;Chỉ &lt;b&gt;thu hẹp&lt;/b&gt; khi chắc chắn không còn ai đọc &lt;code&gt;name&lt;/code&gt;.&quot;}]"><pre class="tc hl"><span class="ln" data-n="1"><i>1</i>1. Thêm cột full_name (cho phép null)</span><span class="ln" data-n="2"><i>2</i>2. Triển khai bản ghi cả hai cột</span><span class="ln" data-n="3"><i>3</i>3. Chép dữ liệu cũ sang full_name</span><span class="ln" data-n="4"><i>4</i>4. Triển khai bản chỉ đọc full_name</span><span class="ln" data-n="5"><i>5</i>5. Xoá cột name</span></pre><div class="tg" style="--n:3"><div class="tcl k-blue"><h4>Cột trong bảng</h4><div class="tv"></div></div><div class="tcl k-green"><h4>Bản cũ còn chạy</h4><div class="tv"></div></div><div class="tcl k-violet"><h4>Bản mới</h4><div class="tv"></div></div></div><p class="tn" aria-live="polite"></p><div class="ctl"><button type="button" data-a="p">Bước trước</button><button type="button" data-a="n" class="pri">Bước tiếp</button><span class="tk"></span></div></div></div><figcaption><b>Hình 4.</b> Đổi cột name thành full_name khi ứng dụng đang chạy nhiều bản</figcaption></figure>
+
+<p>Đổi tên cột trong một bước nghe đơn giản, nhưng bản cũ sẽ lỗi ngay trong vài phút triển khai.</p>
+<h2 id="s8"><span class="n">8</span> Làm từng bước: trang danh sách bài viết không bị N+1</h2>
+<h3 id="s8.1"><span class="n">8.1</span> Đọc theo nhu cầu của màn hình</h3>
+<p>Màn hình cần tiêu đề, ngày đăng và tên tác giả. Chỉ chọn đúng các cột đó, đừng lấy cả nội dung bài.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:38px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;N+1&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>20 bài viết</b><span>1 truy vấn</span></div></div><div class="cl"><div class="nd k-red" data-id="b" data-r="0"><b>Vòng lặp lấy tác giả</b><span>20 truy vấn</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="c" data-r="1"><b>20 bài viết + tác giả</b><span>1 đến 2 truy vấn</span></div></div><div class="cl"><div class="nd k-green" data-id="d" data-r="1"><b>include</b><span>Prisma ghép sẵn</span></div></div></div></div></div><figcaption><b>Hình 5.</b> Lấy tác giả trong vòng lặp so với lấy kèm</figcaption></figure>
+
+<h3 id="s8.2"><span class="n">8.2</span> Phân trang ổn định</h3>
+<p>Dùng mốc là cặp (ngày tạo, id) của bài cuối trang trước. Chỉ dùng ngày tạo sẽ sót bài khi hai bài có cùng thời điểm. Lý do chọn cursor thay cho offset nằm ở bài <a href="19-restful-api.html">RESTful API</a>.</p>
+<h3 id="s8.3"><span class="n">8.3</span> Xem SQL thật được sinh ra</h3>
+<p>Bật log truy vấn trong môi trường phát triển và đếm số câu SQL cho mỗi lần mở trang. Con số này nên <strong>không đổi</strong> khi danh sách dài ra. Câu nào chậm thì đưa vào <code>EXPLAIN</code> như bài <a href="22-postgresql.html">PostgreSQL</a>.</p>
+<h3 id="s8.4"><span class="n">8.4</span> Đưa migration vào quy trình</h3>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl">Máy lập trình viên     sửa model -&gt; emit -&gt; tạo migration -&gt; commit cùng code
+Pull request           đọc file SQL sinh ra, tìm DROP và ALTER ... NOT NULL
+CI                     chạy migration trên database trống, chạy test
+Production             db migrate, sau đó mới triển khai bản code mới
+</pre></div>
+<h2 id="s9"><span class="n">9</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Thêm model <code>Tag</code> quan hệ nhiều-nhiều với <code>Post</code>. Prisma 8 yêu cầu viết model bảng nối <code>PostTag</code>.</li>
+<li>Viết phân trang cursor cho danh sách bài viết.</li>
+<li>Thêm cột <code>bio</code> cho <code>User</code>, tạo và đọc file migration sinh ra.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>Khi nào dùng raw SQL?</strong> Khi báo cáo phức tạp cần window function hay CTE. Prisma có <code>db.sql</code> và <code>db.raw.sql</code>, giá trị truyền vào vẫn là tham số nên an toàn.</p>
+<p><strong>Có nên mở transaction rồi gọi API bên ngoài bên trong?</strong> Không. Transaction giữ khoá và kết nối trong lúc chờ mạng.</p>
+</div>
+<h2 id="s10"><span class="n">10</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Vừa thêm trường vào model nhưng TypeScript không nhận ra. Thiếu bước nào?</legend><button type="button" data-ok="1">Sinh lại kiểu bằng <code>contract emit</code></button><button type="button" data-ok="0">Khởi động lại máy</button><button type="button" data-ok="0">Xoá <code>node_modules</code></button><p class="why" hidden>Kiểu được sinh từ file mô tả. Sửa mô tả thì phải sinh lại.</p></fieldset><fieldset><legend>Bên trong <code>db.transaction(async (tx) =&gt; ...)</code> mà gọi <code>db.orm...</code> thì sao?</legend><button type="button" data-ok="0">Tự động vào transaction</button><button type="button" data-ok="1">Lệnh đó chạy ngoài transaction, không được hoàn tác khi có lỗi</button><button type="button" data-ok="0">Báo lỗi biên dịch</button><p class="why" hidden>Chỉ những lệnh qua <code>tx</code> mới thuộc giao dịch.</p></fieldset><fieldset><legend>Thêm cột <code>NOT NULL</code> không có giá trị mặc định vào bảng đang có dữ liệu sẽ?</legend><button type="button" data-ok="0">Tự điền chuỗi rỗng</button><button type="button" data-ok="1">Thất bại</button><button type="button" data-ok="0">Xoá các dòng cũ</button><p class="why" hidden>Các dòng cũ không có giá trị cho cột mới. Thêm cột cho phép null, điền dữ liệu, rồi mới đặt <code>NOT NULL</code>.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://www.prisma.io/docs">prisma.io/docs</a>, <a target="_blank" rel="noopener" href="https://www.prisma.io/docs/orm/coming-from-prisma-orm-7">Coming from Prisma 7</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="24-redis.html"><span>Bài trước</span><b>Redis</b></a><a class="nx" href="26-typeorm.html"><span>Bài tiếp theo</span><b>TypeORM</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

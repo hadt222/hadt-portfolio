@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prettier | Full-stack tutorial</title>
+<meta name="description" content="Tự định dạng code để không còn tranh cãi về dấu chấm phẩy và thụt lề">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s9" data-n="59">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">9.6 Prettier</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">9. Development Tools, công cụ phát triển</p><h1>Prettier</h1><p class="vi">Tự định dạng code để không còn tranh cãi về dấu chấm phẩy và thụt lề</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="54-vscode.html" data-n="54">VS Code</a></li><li><a href="55-chrome-devtools.html" data-n="55">DevTools</a></li><li><a href="56-npm-pnpm-yarn.html" data-n="56">npm, pnpm, Yarn</a></li><li><a href="57-vite-webpack.html" data-n="57">Vite, Webpack</a></li><li><a href="58-eslint.html" data-n="58">ESLint</a></li><li><a href="59-prettier.html" aria-current=page data-n="59">Prettier</a></li><li><a href="60-swagger-openapi.html" data-n="60">OpenAPI</a></li><li><a href="61-figma.html" data-n="61">Figma</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Ý tưởng</a></li><li><a href="#s2">Cài đặt</a></li><li><a href="#s3">Vì sao dấu phẩy cuối có ích</a></li><li><a href="#s4">Phối hợp với ESLint</a></li><li><a href="#s5">Ba lớp tự động</a></li><li><a href="#s6">Bỏ qua có chủ đích</a></li><li><a href="#s7">Đưa vào dự án đã có nhiều code</a></li><li><a href="#s8">Sắp lớp Tailwind tự động</a></li><li><a href="#s9">Mô phỏng: Prettier quyết định xuống dòng thế nào</a></li><li><a href="#s10">Làm từng bước: ba lớp tự động trong một dự án</a></li><li><a href="#s11">Thực hành và ôn tập</a></li><li><a href="#s12">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-violet"><div class="bl">Tích hợp</div><div class="lf"><span>Format khi lưu</span><span>lint-staged</span><span>CI: <code>--check</code></span></div></div><div class="br k-amber"><div class="bl">Cùng ESLint</div><div class="lf"><span>Chia việc rõ ràng</span><span>eslint-config-prettier</span></div></div><div class="br k-rose"><div class="bl">Plugin</div><div class="lf"><span>Sắp lớp Tailwind</span><span>Svelte, Astro</span></div></div><div class="br k-teal"><div class="bl">Dự án cũ</div><div class="lf"><span>.git-blame-ignore-revs</span></div></div></div><div class="ct">Prettier</div><div class="sd r"><div class="br k-blue"><div class="bl">Ý tưởng</div><div class="lf"><span>Có chủ kiến</span><span>Ít tuỳ chọn</span><span>Kết quả luôn giống nhau</span></div></div><div class="br k-green"><div class="bl">Cấu hình</div><div class="lf"><span>.prettierrc</span><span>.prettierignore</span><span>overrides</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Prettier</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Ý tưởng</h2>
+<p>Prettier đọc code thành cây cú pháp, vứt bỏ cách bạn trình bày, rồi in lại theo luật của nó. Code vào thế nào thì ra cũng cùng một kiểu, nên cả nhóm ngừng tranh cãi và review tập trung vào nội dung.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>Code lộn xộn</b></div></div><div class="cl"><div class="nd k-violet" data-id="b" data-r="0"><b>Cây cú pháp</b><span>chỉ còn ý nghĩa</span></div></div><div class="cl"><div class="nd k-blue" data-id="c" data-r="0"><b>In lại</b><span>vừa 80 cột</span></div></div><div class="cl"><div class="nd k-green" data-id="d" data-r="0"><b>Code gọn</b></div></div></div></div></div><figcaption><b>Hình 2.</b> In lại từ đầu, không vá từng chỗ</figcaption></figure>
+
+<p>Trước:</p>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl">const  tong=items.filter(i=&gt;i.con).map((i)=&gt;{return i.gia*i.sl}).reduce((a,b)=&gt;a+b,0)
+</pre></div>
+<p>Sau:</p>
+<div class="code"><div class="cb"><span>js</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kd">const</span><span class="w"> </span><span class="nx">tong</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">items</span>
+<span class="w">  </span><span class="p">.</span><span class="nx">filter</span><span class="p">((</span><span class="nx">i</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">i</span><span class="p">.</span><span class="nx">con</span><span class="p">)</span>
+<span class="w">  </span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">i</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">i</span><span class="p">.</span><span class="nx">gia</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">i</span><span class="p">.</span><span class="nx">sl</span><span class="p">;</span>
+<span class="w">  </span><span class="p">})</span>
+<span class="w">  </span><span class="p">.</span><span class="nx">reduce</span><span class="p">((</span><span class="nx">a</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">b</span><span class="p">,</span><span class="w"> </span><span class="mf">0</span><span class="p">);</span>
+</pre></div>
+<p>Prettier chỉ đổi cách trình bày, <strong>không</strong> đổi hành vi, không đổi tên biến và không tìm lỗi.</p>
+<h2 id="s2"><span class="n">2</span> Cài đặt</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npm<span class="w"> </span>install<span class="w"> </span>-D<span class="w"> </span>--save-exact<span class="w"> </span>prettier<span class="w">     </span><span class="c1"># ghim đúng phiên bản: bản khác có thể định dạng khác</span>
+npx<span class="w"> </span>prettier<span class="w"> </span>.<span class="w"> </span>--write<span class="w">                   </span><span class="c1"># định dạng tất cả</span>
+npx<span class="w"> </span>prettier<span class="w"> </span>.<span class="w"> </span>--check<span class="w">                   </span><span class="c1"># chỉ kiểm tra, dùng trong CI</span>
+</pre></div>
+<div class="code"><div class="cb"><span>json</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">{</span>
+<span class="w">  </span><span class="nt">"$schema"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://json.schemastore.org/prettierrc"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"singleQuote"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"printWidth"</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"overrides"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"files"</span><span class="p">:</span><span class="w"> </span><span class="s2">"*.md"</span><span class="p">,</span><span class="w"> </span><span class="nt">"options"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"proseWrap"</span><span class="p">:</span><span class="w"> </span><span class="s2">"preserve"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</pre></div>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl"># .prettierignore
+dist
+coverage
+package-lock.json
+*.generated.ts
+</pre></div>
+<p>Prettier tự bỏ qua những gì có trong <code>.gitignore</code>.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Tuỳ chọn</th>
+<th>Mặc định</th>
+<th>Ghi chú</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>printWidth</code></td>
+<td>80</td>
+<td>Độ rộng <em>mong muốn</em>, không phải giới hạn cứng</td>
+</tr>
+<tr>
+<td><code>tabWidth</code> / <code>useTabs</code></td>
+<td>2 / <code>false</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>semi</code></td>
+<td><code>true</code></td>
+<td>Dấu chấm phẩy</td>
+</tr>
+<tr>
+<td><code>singleQuote</code></td>
+<td><code>false</code></td>
+<td></td>
+</tr>
+<tr>
+<td><code>trailingComma</code></td>
+<td><code>"all"</code></td>
+<td>Diff gọn hơn khi thêm phần tử</td>
+</tr>
+</tbody>
+</table></div>
+<p>Càng ít đổi mặc định càng tốt. Giá trị của Prettier nằm ở chỗ <strong>không phải bàn</strong>.</p>
+<h2 id="s3"><span class="n">3</span> Vì sao dấu phẩy cuối có ích</h2>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl">Không có dấu phẩy cuối (2 dòng thay đổi)      Có dấu phẩy cuối (1 dòng thay đổi)
+    'ao',                                         'ao',
+-   'quan'                                        'quan',
++   'quan',                                   +   'mu',
++   'mu'
+</pre></div>
+<h2 id="s4"><span class="n">4</span> Phối hợp với ESLint</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;p&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;p&quot;, &quot;b&quot;: &quot;r&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;r&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-gray" data-id="c" data-r="0"><b>Code</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-blue" data-id="p" data-r="1"><b>Prettier</b><span>khoảng trắng, xuống dòng, nháy</span></div></div><div class="cl"><div class="nd k-violet" data-id="e" data-r="1"><b>ESLint</b><span>lỗi logic, quy ước</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="r" data-r="2"><b>Commit sạch</b></div></div></div></div></div><figcaption><b>Hình 3.</b> Mỗi công cụ một việc</figcaption></figure>
+
+<p>Thêm <code>eslint-config-prettier</code> ở <strong>cuối</strong> mảng cấu hình ESLint để tắt các luật định dạng dễ xung đột:</p>
+<div class="code"><div class="cb"><span>js</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// eslint.config.js</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">js</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@eslint/js'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">prettier</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'eslint-config-prettier/flat'</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="p">[</span><span class="nx">js</span><span class="p">.</span><span class="nx">configs</span><span class="p">.</span><span class="nx">recommended</span><span class="p">,</span><span class="w"> </span><span class="nx">prettier</span><span class="p">];</span>
+</pre></div>
+<p>Không nên dùng <code>eslint-plugin-prettier</code> để chạy Prettier bên trong ESLint: chậm hơn và mọi lỗi khoảng trắng thành gạch đỏ.</p>
+<h2 id="s5"><span class="n">5</span> Ba lớp tự động</h2>
+<ol>
+<li><strong>Editor:</strong> bật format khi lưu.</li>
+<li><strong>Pre-commit:</strong> <code>lint-staged</code> chạy <code>prettier --write</code> trên file vừa đổi.</li>
+<li><strong>CI:</strong> <code>prettier --check .</code> để chặn trường hợp lọt lưới.</li>
+</ol>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Không ai phải nhớ chạy lệnh" viewBox="0 0 672 212"><defs><marker id="g4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="84.0" y1="36" x2="84.0" y2="212" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="9.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="84.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Bạn</text><line x1="252.0" y1="36" x2="252.0" y2="212" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="177.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="252.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">Editor</text><line x1="420.0" y1="36" x2="420.0" y2="212" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="345.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="420.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">lint-staged</text><line x1="588.0" y1="36" x2="588.0" y2="212" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="513.0" y="8" width="150" height="28" rx="6" fill="var(--amber-b)" stroke="var(--amber)" stroke-width="1.4"/><text x="588.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--amber)" text-anchor="middle">CI</text><g class="st"><text x="168.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">Cmd + S</text><line x1="85.0" y1="70" x2="250.0" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b4)"/></g><g class="st"><text x="168.0" y="90" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">code đã được định dạng</text><line x1="251.0" y1="95" x2="86.0" y2="95" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g4)"/></g><g class="st"><text x="252.0" y="115" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">git commit</text><line x1="85.0" y1="120" x2="418.0" y2="120" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b4)"/></g><g class="st"><text x="252.0" y="140" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">định dạng nốt file còn sót</text><line x1="419.0" y1="145" x2="86.0" y2="145" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g4)"/></g><g class="st"><text x="336.0" y="165" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">push</text><line x1="85.0" y1="170" x2="586.0" y2="170" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b4)"/></g><g class="st"><text x="336.0" y="190" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">--check đạt</text><line x1="587.0" y1="195" x2="86.0" y2="195" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g4)"/></g></svg></div><figcaption><b>Hình 4.</b> Không ai phải nhớ chạy lệnh</figcaption></figure>
+
+<h2 id="s6"><span class="n">6</span> Bỏ qua có chủ đích</h2>
+<div class="code"><div class="cb"><span>js</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// prettier-ignore</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">maTran</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+<span class="w">  </span><span class="mf">1</span><span class="p">,</span><span class="w"> </span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="mf">0</span><span class="p">,</span>
+<span class="w">  </span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="mf">1</span><span class="p">,</span><span class="w"> </span><span class="mf">0</span><span class="p">,</span>
+<span class="w">  </span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="mf">1</span><span class="p">,</span>
+<span class="p">];</span>
+</pre></div>
+<p>Trong Markdown và HTML dùng <code>&lt;!-- prettier-ignore --&gt;</code>.</p>
+<h2 id="s7"><span class="n">7</span> Đưa vào dự án đã có nhiều code</h2>
+<p>Định dạng lại toàn bộ trong <strong>một commit riêng</strong>, chọn lúc ít PR đang mở. Sau đó giữ cho <code>git blame</code> vẫn có ích:</p>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npx<span class="w"> </span>prettier<span class="w"> </span>.<span class="w"> </span>--write
+git<span class="w"> </span>commit<span class="w"> </span>-am<span class="w"> </span><span class="s2">"Định dạng toàn bộ bằng Prettier"</span>
+git<span class="w"> </span>rev-parse<span class="w"> </span>HEAD<span class="w"> </span>&gt;&gt;<span class="w"> </span>.git-blame-ignore-revs
+git<span class="w"> </span>config<span class="w"> </span>blame.ignoreRevsFile<span class="w"> </span>.git-blame-ignore-revs
+</pre></div>
+<p>GitHub cũng tự đọc file <code>.git-blame-ignore-revs</code>.</p>
+<h2 id="s8"><span class="n">8</span> Sắp lớp Tailwind tự động</h2>
+<div class="code"><div class="cb"><span>json</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">{</span><span class="w"> </span><span class="nt">"plugins"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"prettier-plugin-tailwindcss"</span><span class="p">]</span><span class="w"> </span><span class="p">}</span>
+</pre></div>
+<div class="code"><div class="cb"><span>html</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="cm">&lt;!-- trước --&gt;</span>
+<span class="p">&lt;</span><span class="nt">button</span> <span class="na">class</span><span class="o">=</span><span class="s">"text-white px-4 hover:bg-blue-700 bg-blue-600 py-2"</span><span class="p">&gt;</span>Lưu<span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="cm">&lt;!-- sau --&gt;</span>
+<span class="p">&lt;</span><span class="nt">button</span> <span class="na">class</span><span class="o">=</span><span class="s">"bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"</span><span class="p">&gt;</span>Lưu<span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+</pre></div>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Mỗi người một phiên bản Prettier (bản toàn cục trong editor và bản của dự án): file bị đổi qua đổi lại. Ghim phiên bản trong dự án.</li>
+<li>Trộn định dạng lại cả file với sửa logic trong cùng PR.</li>
+<li>Không có file cấu hình nào: tiện ích editor dùng thiết lập cá nhân. Luôn có <code>.prettierrc</code>, dù chỉ là <code>{}</code>.</li>
+</ul>
+</div>
+<p>Muốn nhanh hơn trong repo rất lớn, có <strong>Biome</strong> và <strong>Oxfmt</strong>, định dạng gần giống Prettier.</p>
+<h2 id="s9"><span class="n">9</span> Mô phỏng: Prettier quyết định xuống dòng thế nào</h2>
+
+<figure class="trf"><div class="fs"><div class="trace" data-s="[{&quot;l&quot;: [1], &quot;v&quot;: [[&quot;goi(a, b)&quot;], [&quot;có (10)&quot;], [&quot;giữ một dòng&quot;]], &quot;t&quot;: &quot;Prettier luôn thử in trên một dòng trước.&quot;}, {&quot;l&quot;: [2], &quot;v&quot;: [[&quot;goi(tenKhachHang, diaChi...&quot;], [&quot;không (47)&quot;], [&quot;mỗi tham số một dòng, thêm dấu phẩy cuối&quot;]], &quot;t&quot;: &quot;Không vừa thì tách &lt;b&gt;cả nhóm&lt;/b&gt;, không nhồi cho đầy từng dòng.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;goi(tenKhachHang, (x) =&amp;gt; ...&quot;], [&quot;có (36)&quot;], [&quot;giữ một dòng&quot;]], &quot;t&quot;: &quot;Vẫn vừa. Nếu dài hơn, hàm ở vị trí cuối được giữ ngay sau dấu ngoặc và chỉ thân hàm xuống dòng.&quot;}]"><pre class="tc hl"><span class="ln" data-n="1"><i>1</i><span class="nx">goi</span><span class="p">(</span><span class="nx">a</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="p">);</span></span><span class="ln" data-n="2"><i>2</i><span class="nx">goi</span><span class="p">(</span><span class="nx">tenKhachHang</span><span class="p">,</span><span class="w"> </span><span class="nx">diaChiGiaoHang</span><span class="p">,</span><span class="w"> </span><span class="nx">soDienThoai</span><span class="p">);</span></span><span class="ln" data-n="3"><i>3</i><span class="nx">goi</span><span class="p">(</span><span class="nx">tenKhachHang</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">x</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">x</span><span class="p">.</span><span class="nx">gia</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">2</span><span class="p">);</span></span></pre><div class="tg" style="--n:3"><div class="tcl k-blue"><h4>Thử in một dòng</h4><div class="tv"></div></div><div class="tcl k-green"><h4>Vừa 40 cột?</h4><div class="tv"></div></div><div class="tcl k-violet"><h4>Kết quả</h4><div class="tv"></div></div></div><p class="tn" aria-live="polite"></p><div class="ctl"><button type="button" data-a="p">Bước trước</button><button type="button" data-a="n" class="pri">Bước tiếp</button><span class="tk"></span></div></div></div><figcaption><b>Hình 5.</b> Cùng một lời gọi hàm, printWidth = 40</figcaption></figure>
+
+<p>Có một ngoại lệ hữu ích: với object, nếu bạn <strong>tự xuống dòng ngay sau dấu <code>{</code></strong>, Prettier giữ dạng nhiều dòng dù nó vừa một dòng.</p>
+<h2 id="s10"><span class="n">10</span> Làm từng bước: ba lớp tự động trong một dự án</h2>
+<h3 id="s10.1"><span class="n">10.1</span> Lớp 1: trình soạn thảo</h3>
+<div class="code"><div class="cb"><span>json</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">{</span>
+<span class="w">  </span><span class="nt">"editor.formatOnSave"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"editor.defaultFormatter"</span><span class="p">:</span><span class="w"> </span><span class="s2">"esbenp.prettier-vscode"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"prettier.requireConfig"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span>
+<span class="p">}</span>
+</pre></div>
+<p><code>requireConfig</code> khiến tiện ích chỉ chạy ở dự án có <code>.prettierrc</code>, không tự ý định dạng code của dự án khác.</p>
+<h3 id="s10.2"><span class="n">10.2</span> Lớp 2: trước khi commit</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npm<span class="w"> </span>install<span class="w"> </span>-D<span class="w"> </span>husky<span class="w"> </span>lint-staged<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npx<span class="w"> </span>husky<span class="w"> </span>init
+</pre></div>
+<div class="code"><div class="cb"><span>json</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">{</span>
+<span class="w">  </span><span class="nt">"lint-staged"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"*.{js,ts,tsx,css,json,md,yml}"</span><span class="p">:</span><span class="w"> </span><span class="s2">"prettier --write"</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+<p>Ghi <code>npx lint-staged</code> vào <code>.husky/pre-commit</code>. Chỉ file vừa đổi được xử lý nên gần như không ai nhận ra.</p>
+<h3 id="s10.3"><span class="n">10.3</span> Lớp 3: CI</h3>
+<div class="code"><div class="cb"><span>yaml</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">npx prettier . --check</span>
+</pre></div>
+<h3 id="s10.4"><span class="n">10.4</span> Kiểm tra cả ba lớp</h3>
+<p>Tạo nhánh thử, viết một dòng lộn xộn. Lưu file: lớp 1 sửa. Tắt format on save rồi commit: lớp 2 sửa. Commit với <code>--no-verify</code> rồi đẩy lên: lớp 3 phải báo đỏ.</p>
+<h2 id="s11"><span class="n">11</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Thêm Prettier vào một dự án với đủ ba lớp tự động.</li>
+<li>Thử <code>printWidth</code> 80 và 120 trên cùng một file, bản nào dễ đọc khi xem diff hai cột?</li>
+<li>Thêm <code>.git-blame-ignore-revs</code> cho commit định dạng.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>EditorConfig còn cần không?</strong> Vẫn hữu ích cho các file Prettier không xử lý. Prettier cũng đọc <code>.editorconfig</code> để lấy độ thụt lề và độ rộng.</p>
+</div>
+<h2 id="s12"><span class="n">12</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Vì sao nên ghim đúng phiên bản Prettier?</legend><button type="button" data-ok="1">Bản khác có thể định dạng khác, gây diff vô nghĩa</button><button type="button" data-ok="0">Bản mới luôn chậm hơn</button><button type="button" data-ok="0">npm yêu cầu</button><p class="why" hidden>Mọi người và CI phải dùng cùng một bản thì kết quả mới giống nhau.</p></fieldset><fieldset><legend>Prettier có phát hiện biến chưa dùng không?</legend><button type="button" data-ok="0">Có</button><button type="button" data-ok="1">Không, đó là việc của ESLint</button><button type="button" data-ok="0">Chỉ trong TypeScript</button><p class="why" hidden>Prettier chỉ lo hình thức, không phân tích ý nghĩa.</p></fieldset><fieldset><legend>Làm sao để commit định dạng lại toàn bộ không làm hỏng <code>git blame</code>?</legend><button type="button" data-ok="0">Không thể</button><button type="button" data-ok="1">Ghi mã commit vào <code>.git-blame-ignore-revs</code></button><button type="button" data-ok="0">Xoá lịch sử Git</button><p class="why" hidden>Git và GitHub sẽ bỏ qua commit đó khi tìm người viết dòng code.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://prettier.io/docs/">prettier.io/docs</a>, <a target="_blank" rel="noopener" href="https://prettier.io/docs/option-philosophy">Option Philosophy</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="58-eslint.html"><span>Bài trước</span><b>ESLint</b></a><a class="nx" href="60-swagger-openapi.html"><span>Bài tiếp theo</span><b>Swagger / OpenAPI</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

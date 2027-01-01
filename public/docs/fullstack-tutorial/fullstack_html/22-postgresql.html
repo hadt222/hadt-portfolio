@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PostgreSQL | Full-stack tutorial</title>
+<meta name="description" content="Cơ sở dữ liệu quan hệ mã nguồn mở: kiểu dữ liệu phong phú, index, transaction và EXPLAIN">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s4" data-n="22">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">4.1 PostgreSQL</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">4. Database &amp; ORM, cơ sở dữ liệu và ORM</p><h1>PostgreSQL</h1><p class="vi">Cơ sở dữ liệu quan hệ mã nguồn mở: kiểu dữ liệu phong phú, index, transaction và EXPLAIN</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="22-postgresql.html" aria-current=page data-n="22">PostgreSQL</a></li><li><a href="23-mongodb.html" data-n="23">MongoDB</a></li><li><a href="24-redis.html" data-n="24">Redis</a></li><li><a href="25-prisma.html" data-n="25">Prisma</a></li><li><a href="26-typeorm.html" data-n="26">TypeORM</a></li><li><a href="27-mongoose.html" data-n="27">Mongoose</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Vì sao PostgreSQL phổ biến</a></li><li><a href="#s2">Thiết kế bảng</a></li><li><a href="#s3">Index</a></li><li><a href="#s4">Đọc EXPLAIN</a></li><li><a href="#s5">Transaction</a></li><li><a href="#s6">Thử ngay: PostgreSQL chạy trong trang</a></li><li><a href="#s7">JOIN bằng hình</a></li><li><a href="#s8">Làm từng bước: tăng tốc một truy vấn chậm</a></li><li><a href="#s9">Thực hành và ôn tập</a></li><li><a href="#s10">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Transaction</div><div class="lf"><span>ACID, MVCC</span><span>Mức cô lập</span><span>Khoá dòng</span></div></div><div class="br k-rose"><div class="bl">Hiệu năng</div><div class="lf"><span>EXPLAIN ANALYZE</span><span>VACUUM</span><span>Connection pool</span></div></div><div class="br k-teal"><div class="bl">Mở rộng</div><div class="lf"><span>pgvector, PostGIS</span></div></div></div><div class="ct">PostgreSQL</div><div class="sd r"><div class="br k-blue"><div class="bl">Kiểu dữ liệu</div><div class="lf"><span>text, numeric, boolean</span><span>timestamptz, uuid</span><span>jsonb, mảng</span></div></div><div class="br k-green"><div class="bl">Toàn vẹn</div><div class="lf"><span>PRIMARY / FOREIGN KEY</span><span>UNIQUE, CHECK</span><span>NOT NULL</span></div></div><div class="br k-violet"><div class="bl">Index</div><div class="lf"><span>B-tree mặc định</span><span>GIN cho jsonb, tìm chữ</span><span>Partial, composite</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: PostgreSQL</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Vì sao PostgreSQL phổ biến</h2>
+<p>PostgreSQL chặt chẽ về đúng đắn dữ liệu, có nhiều kiểu index, hỗ trợ JSON tốt, và mở rộng được: thêm pgvector để tìm kiếm ngữ nghĩa, PostGIS cho bản đồ. Với đa số ứng dụng web, chọn PostgreSQL làm mặc định là an toàn.</p>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--name<span class="w"> </span>pg<span class="w"> </span>-p<span class="w"> </span><span class="m">5432</span>:5432<span class="w"> </span>-e<span class="w"> </span><span class="nv">POSTGRES_PASSWORD</span><span class="o">=</span>dev<span class="w"> </span>postgres:18
+docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>pg<span class="w"> </span>psql<span class="w"> </span>-U<span class="w"> </span>postgres
+<span class="c1"># Trong psql:  \l danh sách DB   \dt danh sách bảng   \d ten_bang cấu trúc   \x hiện dọc   \q thoát</span>
+</pre></div>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;f&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>SQL</b></div></div><div class="cl"><div class="nd k-gray" data-id="b" data-r="0"><b>Parser</b><span>kiểm tra cú pháp</span></div></div><div class="cl"><div class="nd k-violet" data-id="c" data-r="0"><b>Planner</b><span>chọn cách rẻ nhất</span></div></div><div class="cl"><div class="nd k-green" data-id="d" data-r="0"><b>Executor</b><span>chạy kế hoạch</span></div></div><div class="cl"><div class="nd k-amber" data-id="e" data-r="0"><b>Shared buffers</b><span>trang trong RAM</span></div></div><div class="cl"><div class="nd k-rose" data-id="f" data-r="0"><b>Đĩa</b></div></div></div></div></div><figcaption><b>Hình 2.</b> Một câu truy vấn đi qua PostgreSQL</figcaption></figure>
+
+<h2 id="s2"><span class="n">2</span> Thiết kế bảng</h2>
+<div class="code"><div class="cb"><span>sql</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">khach_hang</span><span class="w"> </span><span class="p">(</span>
+<span class="w">  </span><span class="n">id</span><span class="w">       </span><span class="nb">bigint</span><span class="w"> </span><span class="k">GENERATED</span><span class="w"> </span><span class="n">ALWAYS</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="k">IDENTITY</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span>
+<span class="w">  </span><span class="n">email</span><span class="w">    </span><span class="nb">text</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">UNIQUE</span><span class="p">,</span>
+<span class="w">  </span><span class="n">ten</span><span class="w">      </span><span class="nb">text</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">  </span><span class="n">tao_luc</span><span class="w">  </span><span class="n">timestamptz</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="n">now</span><span class="p">()</span>
+<span class="p">);</span>
+
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">don_hang</span><span class="w"> </span><span class="p">(</span>
+<span class="w">  </span><span class="n">id</span><span class="w">          </span><span class="nb">bigint</span><span class="w"> </span><span class="k">GENERATED</span><span class="w"> </span><span class="n">ALWAYS</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="k">IDENTITY</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span>
+<span class="w">  </span><span class="n">khach_id</span><span class="w">    </span><span class="nb">bigint</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">REFERENCES</span><span class="w"> </span><span class="n">khach_hang</span><span class="w"> </span><span class="p">(</span><span class="n">id</span><span class="p">),</span>
+<span class="w">  </span><span class="n">trang_thai</span><span class="w">  </span><span class="nb">text</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="s1">'moi'</span>
+<span class="w">              </span><span class="k">CHECK</span><span class="w"> </span><span class="p">(</span><span class="n">trang_thai</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span><span class="s1">'moi'</span><span class="p">,</span><span class="w"> </span><span class="s1">'da_tra'</span><span class="p">,</span><span class="w"> </span><span class="s1">'da_giao'</span><span class="p">,</span><span class="w"> </span><span class="s1">'huy'</span><span class="p">)),</span>
+<span class="w">  </span><span class="n">tong</span><span class="w">        </span><span class="nb">numeric</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">CHECK</span><span class="w"> </span><span class="p">(</span><span class="n">tong</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span>
+<span class="w">  </span><span class="n">thong_tin</span><span class="w">   </span><span class="n">jsonb</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="s1">'{}'</span><span class="p">,</span>
+<span class="w">  </span><span class="n">tao_luc</span><span class="w">     </span><span class="n">timestamptz</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="n">now</span><span class="p">()</span>
+<span class="p">);</span>
+</pre></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Nên dùng</th>
+<th>Thay vì</th>
+<th>Vì sao</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>text</code></td>
+<td><code>varchar(255)</code></td>
+<td>Hiệu năng như nhau; cần giới hạn thì thêm <code>CHECK</code></td>
+</tr>
+<tr>
+<td><code>timestamptz</code></td>
+<td><code>timestamp</code></td>
+<td>Lưu thời điểm tuyệt đối, không nhầm múi giờ</td>
+</tr>
+<tr>
+<td><code>numeric</code> hoặc số nguyên</td>
+<td><code>float</code> cho tiền</td>
+<td>Không sai số</td>
+</tr>
+<tr>
+<td><code>GENERATED ... AS IDENTITY</code></td>
+<td><code>serial</code></td>
+<td>Chuẩn SQL, ít bẫy về quyền</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ràng buộc trong database là hàng rào cuối cùng. Code có thể có lỗi hoặc có nhiều ứng dụng cùng ghi, còn <code>CHECK</code> thì luôn đúng.</p>
+<h2 id="s3"><span class="n">3</span> Index</h2>
+<p>Index giống mục lục sách: tìm nhanh hơn, nhưng mỗi lần thêm sửa phải cập nhật mục lục.</p>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="B-tree: đi từ gốc xuống lá, vài bước là tới dòng cần tìm" viewBox="0 0 672 168"><g stroke="var(--edge)" stroke-width="1.4" fill="none"><path d="M336 38L160 66"/><path d="M336 38L336 66" stroke="var(--red)" stroke-width="2.6"/><path d="M336 38L512 66"/><path d="M336 96L270 122"/><path d="M336 96L402 122" stroke="var(--red)" stroke-width="2.6"/></g>
+<g font-size="11.5" font-weight="700" text-anchor="middle"><rect x="276" y="8" width="120" height="30" rx="5" fill="var(--blue-s)"/><text x="336" y="28" fill="#fff">100 | 200</text>
+<rect x="100" y="66" width="120" height="30" rx="5" fill="var(--blue-b)" stroke="var(--blue)"/><text x="160" y="86" fill="var(--blue)">30 | 60</text><rect x="276" y="66" width="120" height="30" rx="5" fill="var(--red-b)" stroke="var(--red)"/><text x="336" y="86" fill="var(--red)">130 | 160</text><rect x="452" y="66" width="120" height="30" rx="5" fill="var(--blue-b)" stroke="var(--blue)"/><text x="512" y="86" fill="var(--blue)">230 | 260</text>
+<rect x="212" y="122" width="116" height="28" rx="5" fill="var(--green-b)" stroke="var(--green)"/><text x="270" y="141" fill="var(--green)">101 ... 129</text><rect x="344" y="122" width="116" height="28" rx="5" fill="var(--red-b)" stroke="var(--red)"/><text x="402" y="141" fill="var(--red)">130 ... 142 ... 159</text></g><text x="482" y="141" font-size="11" fill="var(--red)">tìm id = 142: 3 bước</text></svg></div><figcaption><b>Hình 3.</b> B-tree: đi từ gốc xuống lá, vài bước là tới dòng cần tìm</figcaption></figure>
+
+<div class="code"><div class="cb"><span>sql</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">-- Lọc theo khách, sắp theo thời gian mới nhất: một index phục vụ cả hai</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">don_hang_khach_idx</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">don_hang</span><span class="w"> </span><span class="p">(</span><span class="n">khach_id</span><span class="p">,</span><span class="w"> </span><span class="n">tao_luc</span><span class="w"> </span><span class="k">DESC</span><span class="p">);</span>
+
+<span class="c1">-- Partial index: chỉ lưu các đơn đang chờ, nhỏ và nhanh</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">don_hang_moi_idx</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">don_hang</span><span class="w"> </span><span class="p">(</span><span class="n">tao_luc</span><span class="p">)</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">trang_thai</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'moi'</span><span class="p">;</span>
+
+<span class="c1">-- GIN cho jsonb</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">don_hang_tt_idx</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">don_hang</span><span class="w"> </span><span class="k">USING</span><span class="w"> </span><span class="n">gin</span><span class="w"> </span><span class="p">(</span><span class="n">thong_tin</span><span class="p">);</span>
+
+<span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">don_hang</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">thong_tin</span><span class="w"> </span><span class="o">@&gt;</span><span class="w"> </span><span class="s1">'{"kenh": "zalo"}'</span><span class="p">;</span>
+</pre></div>
+<p>Thứ tự cột quan trọng: index <code>(khach_id, tao_luc)</code> phục vụ tốt điều kiện trên <code>khach_id</code>, hoặc cả hai, nhưng kém hiệu quả nếu chỉ lọc <code>tao_luc</code>. PostgreSQL <strong>không</strong> tự tạo index cho cột khoá ngoại.</p>
+
+<figure class="trf"><div class="fs"><div class="trace" data-s="[{&quot;l&quot;: [2], &quot;v&quot;: [[&quot;trang 1, 2, 3...&quot;], [&quot;xem mọi dòng&quot;], [&quot;10.000&quot;]], &quot;t&quot;: &quot;Không có index, PostgreSQL phải đọc hết bảng vì không biết còn dòng nào khớp ở phía sau.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;gốc: 1 - 400 - 800&quot;], [&quot;57 &amp;lt; 400, rẽ trái&quot;], [&quot;1&quot;]], &quot;t&quot;: &quot;Có index: trang gốc cho biết ngay nhánh cần đi. Hàng trăm nghìn dòng bị loại trong một phép so sánh.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;nhánh: 1 - 50 - 100&quot;], [&quot;50 ≤ 57 &amp;lt; 100&quot;], [&quot;2&quot;]], &quot;t&quot;: &quot;Thu hẹp tiếp xuống còn một trang lá.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;lá: 50...57...99&quot;], [&quot;thấy 57&quot;], [&quot;3&quot;]], &quot;t&quot;: &quot;Trang lá chứa địa chỉ của dòng trong bảng.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;trang dữ liệu&quot;], [&quot;lấy dòng&quot;], [&quot;4&quot;]], &quot;t&quot;: &quot;Bốn trang thay vì mười nghìn. Bảng lớn gấp trăm lần thường chỉ thêm một tầng.&quot;}]"><pre class="tc hl"><span class="ln" data-n="1"><i>1</i>Bảng: 1.000.000 dòng, khoảng 10.000 trang nhớ</span><span class="ln" data-n="2"><i>2</i>Không có index: đọc từng trang (Seq Scan)</span><span class="ln" data-n="3"><i>3</i>Có B-tree: gốc -&gt; nhánh -&gt; lá -&gt; dòng dữ liệu</span></pre><div class="tg" style="--n:3"><div class="tcl k-blue"><h4>Đang ở</h4><div class="tv"></div></div><div class="tcl k-green"><h4>So sánh</h4><div class="tv"></div></div><div class="tcl k-violet"><h4>Số trang đã đọc</h4><div class="tv"></div></div></div><p class="tn" aria-live="polite"></p><div class="ctl"><button type="button" data-a="p">Bước trước</button><button type="button" data-a="n" class="pri">Bước tiếp</button><span class="tk"></span></div></div></div><figcaption><b>Hình 4.</b> Tìm id = 57 trong bảng một triệu dòng</figcaption></figure>
+
+<h2 id="s4"><span class="n">4</span> Đọc EXPLAIN</h2>
+<div class="code"><div class="cb"><span>sql</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">EXPLAIN</span><span class="w"> </span><span class="p">(</span><span class="k">ANALYZE</span><span class="p">,</span><span class="w"> </span><span class="n">BUFFERS</span><span class="p">)</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">don_hang</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">khach_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">42</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">tao_luc</span><span class="w"> </span><span class="k">DESC</span><span class="w"> </span><span class="k">LIMIT</span><span class="w"> </span><span class="mi">20</span><span class="p">;</span>
+</pre></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Thấy trong kết quả</th>
+<th>Ý nghĩa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Seq Scan</code> trên bảng lớn</td>
+<td>Đọc cả bảng, thường là thiếu index</td>
+</tr>
+<tr>
+<td><code>Index Scan</code> / <code>Index Only Scan</code></td>
+<td>Dùng index; "Only" là không cần đọc bảng</td>
+</tr>
+<tr>
+<td><code>rows</code> dự đoán lệch xa thực tế</td>
+<td>Thống kê cũ, chạy <code>ANALYZE</code></td>
+</tr>
+<tr>
+<td><code>Rows Removed by Filter</code> lớn</td>
+<td>Đọc nhiều, bỏ nhiều</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s5"><span class="n">5</span> Transaction</h2>
+<div class="code"><div class="cb"><span>sql</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">tai_khoan</span><span class="w"> </span><span class="p">(</span><span class="n">id</span><span class="w"> </span><span class="nb">int</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span><span class="w"> </span><span class="n">so_du</span><span class="w"> </span><span class="nb">bigint</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">CHECK</span><span class="w"> </span><span class="p">(</span><span class="n">so_du</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">0</span><span class="p">));</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">tai_khoan</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">500000</span><span class="p">),</span><span class="w"> </span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+
+<span class="k">BEGIN</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">so_du</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">tai_khoan</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">FOR</span><span class="w"> </span><span class="k">UPDATE</span><span class="p">;</span><span class="w">  </span><span class="c1">-- khoá hai dòng</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">tai_khoan</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">so_du</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">so_du</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">200000</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">tai_khoan</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">so_du</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">so_du</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">200000</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+<span class="k">COMMIT</span><span class="p">;</span><span class="w">                          </span><span class="c1">-- lỗi ở giữa thì ROLLBACK, coi như chưa có gì</span>
+</pre></div>
+<p>Nhờ <strong>MVCC</strong>, người đọc không chặn người ghi: mỗi giao dịch thấy một phiên bản dữ liệu phù hợp. Khoá các dòng theo cùng một thứ tự (<code>ORDER BY id</code>) để tránh deadlock.</p>
+<div class="code"><div class="cb"><span>sql</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">-- Upsert: có thì cập nhật, chưa có thì thêm</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">khach_hang</span><span class="w"> </span><span class="p">(</span><span class="n">email</span><span class="p">,</span><span class="w"> </span><span class="n">ten</span><span class="p">)</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="s1">'lan@example.com'</span><span class="p">,</span><span class="w"> </span><span class="s1">'Lan'</span><span class="p">)</span>
+<span class="k">ON</span><span class="w"> </span><span class="n">CONFLICT</span><span class="w"> </span><span class="p">(</span><span class="n">email</span><span class="p">)</span><span class="w"> </span><span class="k">DO</span><span class="w"> </span><span class="k">UPDATE</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">ten</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">EXCLUDED</span><span class="p">.</span><span class="n">ten</span>
+<span class="n">RETURNING</span><span class="w"> </span><span class="n">id</span><span class="p">;</span>
+</pre></div>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Mở kết nối mới cho mỗi request: mỗi kết nối là một tiến trình riêng. Dùng pool trong ứng dụng hoặc PgBouncer.</li>
+<li><code>CREATE INDEX</code> thường khoá ghi trên bảng. Trên production dùng <code>CREATE INDEX CONCURRENTLY</code>.</li>
+<li><code>WHERE lower(email) = ...</code> không dùng được index trên <code>email</code>. Tạo index trên <code>lower(email)</code>.</li>
+<li>Transaction để mở quá lâu khiến VACUUM không dọn được dòng cũ, bảng phình to.</li>
+</ul>
+</div>
+<h2 id="s6"><span class="n">6</span> Thử ngay: PostgreSQL chạy trong trang</h2>
+
+<section class="play pc" data-k="sql"><div class="ph"><b>Sửa câu SQL rồi chạy lại. Mỗi lần chạy là một database mới</b><span>PostgreSQL thật chạy trong trình duyệt, lần đầu cần có mạng</span></div><div class="pb"><textarea id="play17" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="20">CREATE TABLE don (id int, khach text, ngay date, tong int);
+INSERT INTO don VALUES
+  (1, &#x27;Lan&#x27;,  &#x27;2026-12-01&#x27;, 320000),
+  (2, &#x27;Minh&#x27;, &#x27;2026-12-01&#x27;,  90000),
+  (3, &#x27;Lan&#x27;,  &#x27;2026-12-02&#x27;, 150000),
+  (4, &#x27;An&#x27;,   &#x27;2026-12-03&#x27;, 500000),
+  (5, &#x27;Lan&#x27;,  &#x27;2026-12-05&#x27;, 210000);
+
+-- Tổng theo khách
+SELECT khach, count(*) AS so_don, sum(tong) AS tong
+FROM don GROUP BY khach HAVING sum(tong) &gt; 100000 ORDER BY tong DESC;
+
+-- Cộng dồn từng đơn của mỗi khách bằng window function
+SELECT khach, ngay, tong,
+       sum(tong) OVER (PARTITION BY khach ORDER BY ngay) AS cong_don,
+       rank() OVER (ORDER BY tong DESC) AS hang
+FROM don ORDER BY khach, ngay;
+
+EXPLAIN SELECT * FROM don WHERE khach = &#x27;Lan&#x27;;</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<h2 id="s7"><span class="n">7</span> JOIN bằng hình</h2>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Phần tô đậm là những dòng còn lại trong kết quả" viewBox="0 0 672 176"><g font-size="12" text-anchor="middle">
+<g><circle cx="80" cy="66" r="46" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.5"/><circle cx="132" cy="66" r="46" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.5"/><path d="M106 28a46 46 0 0 1 0 76a46 46 0 0 1 0-76z" fill="var(--violet)"/><text x="106" y="138" font-weight="700">INNER JOIN</text><text x="106" y="156">khớp ở cả hai bảng</text></g>
+<g><circle cx="304" cy="66" r="46" fill="var(--violet-s)" stroke="var(--blue)" stroke-width="1.5"/><path d="M330 28a46 46 0 1 1 0 76a46 46 0 0 0 0-76z" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.5"/><text x="330" y="138" font-weight="700">LEFT JOIN</text><text x="330" y="156">giữ mọi dòng bên trái</text></g>
+<g><circle cx="528" cy="66" r="46" fill="var(--violet-s)"/><circle cx="580" cy="66" r="46" fill="var(--violet-s)"/><text x="554" y="138" font-weight="700">FULL JOIN</text><text x="554" y="156">giữ tất cả, thiếu thì NULL</text></g>
+<text x="62" y="20" fill="var(--blue)" font-weight="700">khách</text><text x="150" y="20" fill="var(--green)" font-weight="700">đơn</text></g></svg></div><figcaption><b>Hình 5.</b> Phần tô đậm là những dòng còn lại trong kết quả</figcaption></figure>
+
+<p>"Tìm khách chưa từng mua" là bài hay gặp: <code>LEFT JOIN don_hang d ON d.khach_id = k.id WHERE d.id IS NULL</code>.</p>
+<h2 id="s8"><span class="n">8</span> Làm từng bước: tăng tốc một truy vấn chậm</h2>
+<h3 id="s8.1"><span class="n">8.1</span> Tạo dữ liệu đủ lớn</h3>
+<div class="code"><div class="cb"><span>sql</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">khach_hang</span><span class="w"> </span><span class="p">(</span><span class="n">email</span><span class="p">,</span><span class="w"> </span><span class="n">ten</span><span class="p">)</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="s1">'k'</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="s1">'@example.com'</span><span class="p">,</span><span class="w"> </span><span class="s1">'Khách '</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">generate_series</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">10000</span><span class="p">)</span><span class="w"> </span><span class="n">i</span><span class="p">;</span>
+
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">don_hang</span><span class="w"> </span><span class="p">(</span><span class="n">khach_id</span><span class="p">,</span><span class="w"> </span><span class="n">tong</span><span class="p">,</span><span class="w"> </span><span class="n">tao_luc</span><span class="p">)</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">floor</span><span class="p">(</span><span class="n">random</span><span class="p">()</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">10000</span><span class="p">)::</span><span class="nb">int</span><span class="p">,</span><span class="w"> </span><span class="n">floor</span><span class="p">(</span><span class="n">random</span><span class="p">()</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1000000</span><span class="p">)::</span><span class="nb">int</span><span class="p">,</span>
+<span class="w">       </span><span class="n">now</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">random</span><span class="p">()</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nb">interval</span><span class="w"> </span><span class="s1">'365 days'</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">generate_series</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1000000</span><span class="p">);</span>
+<span class="k">ANALYZE</span><span class="w"> </span><span class="n">don_hang</span><span class="p">;</span>
+</pre></div>
+<p>Chạy trên database vừa tạo để id khách chạy từ 1 đến 10000.</p>
+<h3 id="s8.2"><span class="n">8.2</span> Đo trước khi sửa</h3>
+<p>Chạy <code>EXPLAIN (ANALYZE, BUFFERS)</code> ở mục 4 với <code>khach_id = 42</code>. Ghi lại ba con số: loại scan, <code>Buffers</code>, thời gian.</p>
+<h3 id="s8.3"><span class="n">8.3</span> Thêm index đúng thứ tự cột</h3>
+<div class="code"><div class="cb"><span>sql</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="n">CONCURRENTLY</span><span class="w"> </span><span class="n">don_hang_khach_idx</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">don_hang</span><span class="w"> </span><span class="p">(</span><span class="n">khach_id</span><span class="p">,</span><span class="w"> </span><span class="n">tao_luc</span><span class="w"> </span><span class="k">DESC</span><span class="p">);</span>
+</pre></div>
+<h3 id="s8.4"><span class="n">8.4</span> Đo lại và so sánh</h3>
+<p>Kế hoạch chuyển từ <code>Seq Scan</code> kèm bước <code>Sort</code> sang <code>Index Scan</code>, không còn bước sắp xếp vì index đã theo thứ tự <code>tao_luc DESC</code>. Nếu PostgreSQL vẫn quét cả bảng, kiểm tra xem điều kiện có bọc cột trong hàm hay không.</p>
+<h3 id="s8.5"><span class="n">8.5</span> Tìm truy vấn chậm tiếp theo</h3>
+<p>Bật extension <code>pg_stat_statements</code> rồi sắp theo <strong>tổng thời gian</strong>: một câu 20 ms chạy 100.000 lần đáng sửa hơn một câu 2 giây chạy mỗi đêm.</p>
+<div class="code"><div class="cb"><span>sql</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">SELECT</span><span class="w"> </span><span class="n">calls</span><span class="p">,</span><span class="w"> </span><span class="n">round</span><span class="p">(</span><span class="n">mean_exec_time</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">ms</span><span class="p">,</span><span class="w"> </span><span class="n">round</span><span class="p">(</span><span class="n">total_exec_time</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">tong_ms</span><span class="p">,</span><span class="w"> </span><span class="k">left</span><span class="p">(</span><span class="n">query</span><span class="p">,</span><span class="w"> </span><span class="mi">60</span><span class="p">)</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">pg_stat_statements</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">total_exec_time</span><span class="w"> </span><span class="k">DESC</span><span class="w"> </span><span class="k">LIMIT</span><span class="w"> </span><span class="mi">10</span><span class="p">;</span>
+</pre></div>
+<h2 id="s9"><span class="n">9</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Sinh một triệu đơn hàng bằng <code>generate_series</code>, so thời gian truy vấn trước và sau khi thêm index.</li>
+<li>Viết truy vấn doanh thu theo ngày với <code>date_trunc</code>.</li>
+<li>Sao lưu bằng <code>pg_dump -Fc</code> và khôi phục sang database khác.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>Mức cô lập mặc định?</strong> <code>READ COMMITTED</code>. Cần chặt hơn thì <code>REPEATABLE READ</code> hoặc <code>SERIALIZABLE</code>, và phải sẵn sàng chạy lại giao dịch khi bị từ chối.</p>
+<p><strong><code>json</code> hay <code>jsonb</code>?</strong> Gần như luôn chọn <code>jsonb</code>: lưu dạng nhị phân, có index và toán tử tìm kiếm.</p>
+</div>
+<h2 id="s10"><span class="n">10</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Index <code>(khach_id, tao_luc)</code> giúp truy vấn nào nhiều nhất?</legend><button type="button" data-ok="0"><code>WHERE tao_luc &gt; now() - interval &#x27;1 day&#x27;</code></button><button type="button" data-ok="1"><code>WHERE khach_id = 7 ORDER BY tao_luc DESC LIMIT 10</code></button><button type="button" data-ok="0"><code>WHERE tong &gt; 100000</code></button><p class="why" hidden>Index nhiều cột phát huy khi điều kiện bắt đầu từ cột ngoài cùng bên trái.</p></fieldset><fieldset><legend>Hai người cùng mua món cuối cùng. Cách nào an toàn?</legend><button type="button" data-ok="0">Đọc tồn kho rồi trừ trong code</button><button type="button" data-ok="1"><code>UPDATE ... SET ton = ton - 1 WHERE id = 1 AND ton &gt;= 1</code> và kiểm tra số dòng bị ảnh hưởng</button><button type="button" data-ok="0">Thêm index cho cột <code>ton</code></button><p class="why" hidden>Kiểm tra và trừ nằm trong một câu lệnh nên không có khe hở giữa hai bước.</p></fieldset><fieldset><legend>Lưu số tiền nên dùng kiểu nào?</legend><button type="button" data-ok="0"><code>float</code></button><button type="button" data-ok="1"><code>numeric</code> hoặc số nguyên</button><button type="button" data-ok="0"><code>text</code></button><p class="why" hidden>Số thực nhị phân không biểu diễn đúng nhiều số thập phân, cộng dồn sẽ lệch.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://www.postgresql.org/docs/current/">postgresql.org/docs</a>, <a target="_blank" rel="noopener" href="https://use-the-index-luke.com">Use The Index, Luke</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="21-websocket.html"><span>Bài trước</span><b>WebSocket</b></a><a class="nx" href="23-mongodb.html"><span>Bài tiếp theo</span><b>MongoDB</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

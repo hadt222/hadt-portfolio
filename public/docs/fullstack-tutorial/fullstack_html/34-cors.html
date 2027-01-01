@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CORS | Full-stack tutorial</title>
+<meta name="description" content="Cross-Origin Resource Sharing: vì sao trình duyệt chặn và cách cấu hình đúng">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s5" data-n="34">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">5.7 CORS</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">5. Authentication &amp; Security, xác thực và bảo mật</p><h1>CORS</h1><p class="vi">Cross-Origin Resource Sharing: vì sao trình duyệt chặn và cách cấu hình đúng</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="28-jwt.html" data-n="28">JWT</a></li><li><a href="29-oauth2.html" data-n="29">OAuth 2.0</a></li><li><a href="30-openid-connect.html" data-n="30">OpenID Connect</a></li><li><a href="31-session-cookie.html" data-n="31">Session, Cookie</a></li><li><a href="32-rbac.html" data-n="32">RBAC</a></li><li><a href="33-https-tls.html" data-n="33">HTTPS, TLS</a></li><li><a href="34-cors.html" aria-current=page data-n="34">CORS</a></li><li><a href="35-owasp-top-10.html" data-n="35">OWASP</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Origin và Same-Origin Policy</a></li><li><a href="#s2">Request đơn giản và preflight</a></li><li><a href="#s3">Các header cần biết</a></li><li><a href="#s4">Cấu hình</a></li><li><a href="#s5">Tránh CORS bằng cách ở cùng origin</a></li><li><a href="#s6">Gỡ lỗi theo thông báo</a></li><li><a href="#s7">Đường đi quyết định của trình duyệt</a></li><li><a href="#s8">Thử ngay: preflight hay không?</a></li><li><a href="#s9">Làm từng bước: sửa một lỗi CORS</a></li><li><a href="#s10">Thực hành và ôn tập</a></li><li><a href="#s11">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Cookie</div><div class="lf"><span><code>credentials: &#x27;include&#x27;</code></span><span>Không dùng được dấu <code>*</code></span></div></div><div class="br k-rose"><div class="bl">Giải pháp khác</div><div class="lf"><span>Proxy cùng origin</span></div></div><div class="br k-teal"><div class="bl">Gỡ lỗi</div><div class="lf"><span>Tab Network</span><span><code>curl -H Origin</code></span></div></div></div><div class="ct">CORS</div><div class="sd r"><div class="br k-blue"><div class="bl">Nền tảng</div><div class="lf"><span>Origin: scheme, host, port</span><span>Same-Origin Policy</span><span>Chỉ trình duyệt áp dụng</span></div></div><div class="br k-green"><div class="bl">Loại request</div><div class="lf"><span>Đơn giản</span><span>Có preflight OPTIONS</span></div></div><div class="br k-violet"><div class="bl">Header trả về</div><div class="lf"><span>Allow-Origin</span><span>Allow-Methods, Headers</span><span>Allow-Credentials</span><span>Max-Age</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: CORS</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Origin và Same-Origin Policy</h2>
+<p><strong>Origin</strong> gồm ba phần: giao thức, tên miền, cổng. Khác một phần là khác origin.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>So với <code>https://app.example.com</code></th>
+<th>Cùng origin?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>https://app.example.com/orders</code></td>
+<td>Có</td>
+</tr>
+<tr>
+<td><code>http://app.example.com</code></td>
+<td>Không, khác giao thức</td>
+</tr>
+<tr>
+<td><code>https://api.example.com</code></td>
+<td>Không, khác tên miền</td>
+</tr>
+<tr>
+<td><code>https://app.example.com:8443</code></td>
+<td>Không, khác cổng</td>
+</tr>
+</tbody>
+</table></div>
+<p>Theo <strong>Same-Origin Policy</strong>, JavaScript ở origin này không được <strong>đọc</strong> phản hồi từ origin khác. Nếu không có luật đó, trang lạ có thể dùng cookie của bạn đọc hộp thư. <strong>CORS</strong> là cách để máy chủ nới luật: "origin này được phép đọc dữ liệu của tôi".</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:105px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;g\u1eedi k\u00e8m Origin&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;Allow-Origin&quot;, &quot;d&quot;: true, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;a&quot;, &quot;t&quot;: &quot;cho \u0111\u1ecdc / ch\u1eb7n&quot;, &quot;d&quot;: true, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>JS tại app.example.com</b><span>fetch()</span></div></div><div class="cl"><div class="nd k-violet" data-id="b" data-r="0"><b>Trình duyệt</b><span>kiểm tra header</span></div></div><div class="cl"><div class="nd k-green" data-id="c" data-r="0"><b>api.example.com</b><span>trả dữ liệu + header CORS</span></div></div></div></div></div><figcaption><b>Hình 2.</b> Trình duyệt là người gác cổng, không phải máy chủ</figcaption></figure>
+
+<div class="box nho">
+<div class="bt">CORS không bảo vệ API của bạn</div>
+<p>curl, Postman, ứng dụng di động và server khác không quan tâm CORS. Nó chỉ bảo vệ <strong>người dùng trình duyệt</strong>. API vẫn phải xác thực và phân quyền.</p>
+</div>
+<h2 id="s2"><span class="n">2</span> Request đơn giản và preflight</h2>
+<p>Request được coi là "đơn giản" khi dùng GET, HEAD, POST với header thông thường và <code>Content-Type</code> là form hoặc <code>text/plain</code>. Các trường hợp còn lại, như gửi JSON, dùng <code>DELETE</code>, có header <code>Authorization</code>, trình duyệt hỏi trước bằng <code>OPTIONS</code>.</p>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Preflight: hỏi trước, được phép mới gửi thật" viewBox="0 0 672 220"><defs><marker id="g3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="168.0" y1="36" x2="168.0" y2="220" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="93.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="168.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Trình duyệt</text><line x1="504.0" y1="36" x2="504.0" y2="220" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="429.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="504.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">API</text><g class="st"><text x="336.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">OPTIONS /orders, Origin, Access-Control-Request-Method:</text><text x="336.0" y="77" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">POST, Request-Headers: content-type</text><line x1="169.0" y1="82" x2="502.0" y2="82" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><text x="336.0" y="102" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">204, Allow-Origin, Allow-Methods: POST, Allow-Headers:</text><text x="336.0" y="114" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">content-type, Max-Age: 600</text><line x1="503.0" y1="119" x2="170.0" y2="119" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g3)"/></g><g class="st"><rect x="14" y="132" width="644" height="22" rx="5" fill="var(--amber-b)" stroke="var(--amber)" stroke-opacity=".5"/><text x="336.0" y="147" font-size="10.8" fill="var(--amber)" text-anchor="middle">Trình duyệt nhớ câu trả lời trong 600 giây</text></g><g class="st"><text x="336.0" y="173" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">POST /orders, Origin: https://app.example.com</text><line x1="169.0" y1="178" x2="502.0" y2="178" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><text x="336.0" y="198" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">201, Access-Control-Allow-Origin: https://app.example.com</text><line x1="503.0" y1="203" x2="170.0" y2="203" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g3)"/></g></svg></div><figcaption><b>Hình 3.</b> Preflight: hỏi trước, được phép mới gửi thật</figcaption></figure>
+
+<h2 id="s3"><span class="n">3</span> Các header cần biết</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Header của phản hồi</th>
+<th>Ý nghĩa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Access-Control-Allow-Origin</code></td>
+<td>Một origin cụ thể, hoặc <code>*</code></td>
+</tr>
+<tr>
+<td><code>Access-Control-Allow-Methods</code></td>
+<td>Phương thức được phép (preflight)</td>
+</tr>
+<tr>
+<td><code>Access-Control-Allow-Headers</code></td>
+<td>Header được phép gửi (preflight)</td>
+</tr>
+<tr>
+<td><code>Access-Control-Allow-Credentials: true</code></td>
+<td>Cho phép kèm cookie</td>
+</tr>
+<tr>
+<td><code>Access-Control-Expose-Headers</code></td>
+<td>Header mà JS được đọc, ví dụ <code>X-Total-Count</code></td>
+</tr>
+<tr>
+<td><code>Access-Control-Max-Age</code></td>
+<td>Số giây nhớ kết quả preflight</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s4"><span class="n">4</span> Cấu hình</h2>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="nx">cors</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'cors'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">express</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'express'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">CHO_PHEP</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Set</span><span class="p">([</span><span class="s1">'https://app.example.com'</span><span class="p">,</span><span class="w"> </span><span class="s1">'http://localhost:5173'</span><span class="p">]);</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">app</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">express</span><span class="p">();</span>
+<span class="nx">app</span><span class="p">.</span><span class="nx">use</span><span class="p">(</span><span class="nx">cors</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">origin</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">origin</span><span class="p">,</span><span class="w"> </span><span class="nx">cb</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">cb</span><span class="p">(</span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="o">!</span><span class="nx">origin</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nx">CHO_PHEP</span><span class="p">.</span><span class="nx">has</span><span class="p">(</span><span class="nx">origin</span><span class="p">)),</span><span class="w">  </span><span class="c1">// không có Origin: curl, server</span>
+<span class="w">  </span><span class="nx">credentials</span><span class="o">:</span><span class="w"> </span><span class="kt">true</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">exposedHeaders</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'X-Total-Count'</span><span class="p">],</span>
+<span class="w">  </span><span class="nx">maxAge</span><span class="o">:</span><span class="w"> </span><span class="kt">600</span><span class="p">,</span>
+<span class="p">}));</span>
+</pre></div>
+<p>Đặt <code>cors()</code> <strong>trước</strong> phần kiểm tra đăng nhập: request <code>OPTIONS</code> không mang token, nếu bị trả 401 thì preflight thất bại.</p>
+<h3 id="s4.1"><span class="n">4.1</span> Gửi kèm cookie</h3>
+<div class="code"><div class="cb"><span>js</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kd">const</span><span class="w"> </span><span class="nx">res</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span><span class="s1">'https://api.example.com/me'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">credentials</span><span class="o">:</span><span class="w"> </span><span class="s1">'include'</span><span class="w"> </span><span class="p">});</span>
+</pre></div>
+<p>Cần đủ cả ba: phía client có <code>credentials: 'include'</code>, phía server trả <code>Allow-Credentials: true</code>, và <code>Allow-Origin</code> là origin cụ thể (không được là <code>*</code>). Nếu hai tên miền thuộc hai site khác nhau, cookie còn phải là <code>SameSite=None; Secure</code>.</p>
+<h2 id="s5"><span class="n">5</span> Tránh CORS bằng cách ở cùng origin</h2>
+<p>Nhiều khi giải pháp gọn nhất là để frontend và API chung một tên miền:</p>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// vite.config.ts: khi phát triển, /api được chuyển tới backend</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineConfig</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'vite'</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="nx">defineConfig</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">server</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">proxy</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s1">'/api'</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">target</span><span class="o">:</span><span class="w"> </span><span class="s1">'http://localhost:3000'</span><span class="p">,</span><span class="w"> </span><span class="nx">changeOrigin</span><span class="o">:</span><span class="w"> </span><span class="kt">true</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="p">});</span>
+</pre></div>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;n&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;n&quot;, &quot;b&quot;: &quot;f&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;n&quot;, &quot;b&quot;: &quot;a&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="b" data-r="0"><b>Trình duyệt</b><span>https://example.com</span></div></div><div class="cl"><div class="nd k-violet" data-id="n" data-r="0"><b>Nginx, CDN</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="f" data-r="1"><b>Frontend</b><span>/</span></div></div><div class="cl"><div class="nd k-amber" data-id="a" data-r="1"><b>API</b><span>/api</span></div></div></div></div></div><figcaption><b>Hình 4.</b> Trên production: reverse proxy gộp hai dịch vụ sau một origin</figcaption></figure>
+
+<h2 id="s6"><span class="n">6</span> Gỡ lỗi theo thông báo</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Thông báo trong Console</th>
+<th>Nguyên nhân thường gặp</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>No 'Access-Control-Allow-Origin' header</code></td>
+<td>Chưa cấu hình, <strong>hoặc server trả lỗi 500</strong> trước khi kịp gắn header</td>
+</tr>
+<tr>
+<td><code>Response to preflight doesn't pass</code></td>
+<td><code>OPTIONS</code> bị chặn bởi xác thực, trả 404 hoặc bị chuyển hướng</td>
+</tr>
+<tr>
+<td><code>must not be the wildcard '*'</code></td>
+<td>Dùng <code>*</code> cùng với <code>credentials</code></td>
+</tr>
+<tr>
+<td><code>Request header field authorization is not allowed</code></td>
+<td>Thiếu trong <code>Allow-Headers</code></td>
+</tr>
+</tbody>
+</table></div>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">curl<span class="w"> </span>-i<span class="w"> </span>-X<span class="w"> </span>OPTIONS<span class="w"> </span>https://api.example.com/orders<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"Origin: https://app.example.com"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"Access-Control-Request-Method: POST"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"Access-Control-Request-Headers: content-type"</span>
+</pre></div>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Phản chiếu mọi <code>Origin</code> kèm <code>Allow-Credentials: true</code>: mọi trang web đều đọc được dữ liệu của người đang đăng nhập.</li>
+<li>Kiểm tra bằng <code>origin.endsWith('example.com')</code>: <code>evilexample.com</code> cũng lọt.</li>
+<li>Dùng <code>mode: 'no-cors'</code> để "hết lỗi": request gửi được nhưng bạn không đọc được phản hồi.</li>
+<li>Gắn header CORS ở cả Nginx và ứng dụng: header bị lặp, trình duyệt từ chối.</li>
+</ul>
+</div>
+<h2 id="s7"><span class="n">7</span> Đường đi quyết định của trình duyệt</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:52px;--g:50px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;z&quot;, &quot;t&quot;: &quot;c\u00f3&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;kh\u00f4ng&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;p&quot;, &quot;t&quot;: &quot;kh\u00f4ng&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;c\u00f3&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;p&quot;, &quot;b&quot;: &quot;q&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;q&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;c\u00f3&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;q&quot;, &quot;b&quot;: &quot;x&quot;, &quot;t&quot;: &quot;kh\u00f4ng&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;c\u00f3&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;x&quot;, &quot;t&quot;: &quot;kh\u00f4ng&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-gray" data-id="a" data-r="0"><b>Cùng origin?</b></div></div><div class="cl"><div class="nd k-green" data-id="z" data-r="0"><b>Cho đọc ngay</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-gray" data-id="b" data-r="1"><b>Request đơn giản?</b></div></div><div class="cl"><div class="nd k-amber" data-id="p" data-r="1"><b>Gửi OPTIONS</b><span>preflight</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-blue" data-id="c" data-r="2"><b>Gửi request thật</b></div></div><div class="cl"><div class="nd k-gray" data-id="q" data-r="2"><b>Được phép không?</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-gray" data-id="d" data-r="3"><b>Allow-Origin khớp?</b></div></div><div class="cl"><div class="nd k-red" data-id="x" data-r="3"><b>Chặn, báo lỗi Console</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="e" data-r="4"><b>JS đọc phản hồi</b></div></div><div class="cl"></div></div></div></div><figcaption><b>Hình 5.</b> Trước khi JavaScript nhận được phản hồi</figcaption></figure>
+
+<p>Hãy để ý nhánh "đơn giản": request <strong>đã được gửi và xử lý</strong> ở server, dù cuối cùng JavaScript bị chặn không đọc được.</p>
+<h2 id="s8"><span class="n">8</span> Thử ngay: preflight hay không?</h2>
+
+<section class="play pc" data-k="js"><div class="ph"><b>Quy tắc rút gọn của trình duyệt</b><span>Sửa rồi bấm Chạy</span></div><div class="pb"><textarea id="play23" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="19">const DON_GIAN = new Set([&#x27;accept&#x27;, &#x27;accept-language&#x27;, &#x27;content-language&#x27;, &#x27;content-type&#x27;]);
+const KIEU = [&#x27;application/x-www-form-urlencoded&#x27;, &#x27;multipart/form-data&#x27;, &#x27;text/plain&#x27;];
+
+function canPreflight({ method = &#x27;GET&#x27;, headers = {} }) {
+  if (![&#x27;GET&#x27;, &#x27;HEAD&#x27;, &#x27;POST&#x27;].includes(method)) return `có: phương thức ${method}`;
+  for (const [k, v] of Object.entries(headers)) {
+    const t = k.toLowerCase();
+    if (!DON_GIAN.has(t)) return `có: header ${k}`;
+    if (t === &#x27;content-type&#x27; &amp;&amp; !KIEU.includes(v.split(&#x27;;&#x27;)[0])) return `có: content-type ${v}`;
+  }
+  return &#x27;không&#x27;;
+}
+
+console.log(&#x27;GET thường:     &#x27;, canPreflight({}));
+console.log(&#x27;POST form:      &#x27;, canPreflight({ method: &#x27;POST&#x27;, headers: { &#x27;Content-Type&#x27;: &#x27;application/x-www-form-urlencoded&#x27; } }));
+console.log(&#x27;POST JSON:      &#x27;, canPreflight({ method: &#x27;POST&#x27;, headers: { &#x27;Content-Type&#x27;: &#x27;application/json&#x27; } }));
+console.log(&#x27;GET có token:   &#x27;, canPreflight({ headers: { Authorization: &#x27;Bearer abc&#x27; } }));
+console.log(&#x27;DELETE:         &#x27;, canPreflight({ method: &#x27;DELETE&#x27; }));</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<h2 id="s9"><span class="n">9</span> Làm từng bước: sửa một lỗi CORS</h2>
+<h3 id="s9.1"><span class="n">9.1</span> Đọc đúng thông báo</h3>
+<p>Mở tab Network, tìm request bị đỏ. Có dòng <code>OPTIONS</code> đi trước không? Mã trạng thái là bao nhiêu? Nhiều "lỗi CORS" thật ra là lỗi 500 bị che mất vì trang lỗi không có header.</p>
+<h3 id="s9.2"><span class="n">9.2</span> Gọi lại bằng curl</h3>
+<p>Dùng lệnh <code>curl -i -X OPTIONS</code> ở mục 6. Nếu curl không thấy header <code>access-control-allow-origin</code>, lỗi ở server. Nếu thấy, so từng ký tự với origin của bạn: <code>http</code> hay <code>https</code>, có <code>www</code> không, cổng nào.</p>
+<h3 id="s9.3"><span class="n">9.3</span> Sửa ở một lớp duy nhất</h3>
+<p>Chọn ứng dụng <strong>hoặc</strong> proxy để gắn header, không cả hai.</p>
+<h3 id="s9.4"><span class="n">9.4</span> Kiểm tra trường hợp bị từ chối</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">curl<span class="w"> </span>-si<span class="w"> </span>https://api.example.com/me<span class="w"> </span>-H<span class="w"> </span><span class="s2">"Origin: https://trang-la.example"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-i<span class="w"> </span>access-control
+</pre></div>
+<p>Lệnh này phải <strong>không</strong> in ra gì. Nếu nó in lại đúng origin lạ, cấu hình đang phản chiếu mọi nguồn, rất nguy hiểm khi đi cùng cookie.</p>
+<h2 id="s10"><span class="n">10</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Chạy frontend cổng 5173, API cổng 3000. Tạo ra rồi sửa từng lỗi trong bảng trên.</li>
+<li>Trả thêm <code>X-Total-Count</code> và đọc nó ở client.</li>
+<li>Chuyển sang proxy cùng origin, đếm số request giảm được.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>Vì sao Postman gọi được mà trình duyệt thì không?</strong> Postman không phải trình duyệt nên không áp dụng Same-Origin Policy.</p>
+<p><strong>CORS có chặn CSRF không?</strong> Không. Request đơn giản vẫn được <strong>gửi</strong>, chỉ là trang lạ không đọc được kết quả. Vẫn cần <code>SameSite</code> và kiểm tra <code>Origin</code>.</p>
+</div>
+<h2 id="s11"><span class="n">11</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Tắt CORS trên server (không gắn header) có chặn được curl không?</legend><button type="button" data-ok="0">Có</button><button type="button" data-ok="1">Không</button><button type="button" data-ok="0">Chỉ chặn được POST</button><p class="why" hidden>CORS là luật của trình duyệt. Muốn bảo vệ API phải có xác thực.</p></fieldset><fieldset><legend><code>Access-Control-Allow-Origin: *</code> cùng <code>credentials: &#x27;include&#x27;</code> cho kết quả?</legend><button type="button" data-ok="0">Hoạt động bình thường</button><button type="button" data-ok="1">Trình duyệt từ chối</button><button type="button" data-ok="0">Chỉ gửi cookie HttpOnly</button><p class="why" hidden>Khi có cookie, server phải nêu đích danh một origin.</p></fieldset><fieldset><legend><code>api.example.com</code> và <code>app.example.com</code> là?</legend><button type="button" data-ok="1">Khác origin nhưng cùng site</button><button type="button" data-ok="0">Cùng origin</button><button type="button" data-ok="0">Khác site</button><p class="why" hidden>Origin tính cả tên miền con. Site chỉ tính <code>example.com</code>, nên cookie <code>SameSite=Lax</code> vẫn được gửi.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS">MDN CORS</a>, <a target="_blank" rel="noopener" href="https://fetch.spec.whatwg.org/#http-cors-protocol">Fetch Standard</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="33-https-tls.html"><span>Bài trước</span><b>HTTPS / SSL / TLS</b></a><a class="nx" href="35-owasp-top-10.html"><span>Bài tiếp theo</span><b>OWASP Top 10</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kubernetes | Full-stack tutorial</title>
+<meta name="description" content="Điều phối container trên nhiều máy: Pod, Deployment, Service, Gateway và tự phục hồi">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s7" data-n="41">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">7.5 Kubernetes</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">7. DevOps &amp; Cloud Computing, DevOps và điện toán đám mây</p><h1>Kubernetes</h1><p class="vi">Điều phối container trên nhiều máy: Pod, Deployment, Service, Gateway và tự phục hồi</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="37-linux.html" data-n="37">Linux</a></li><li><a href="38-bash.html" data-n="38">Bash</a></li><li><a href="39-docker.html" data-n="39">Docker</a></li><li><a href="40-docker-compose.html" data-n="40">Compose</a></li><li><a href="41-kubernetes.html" aria-current=page data-n="41">Kubernetes</a></li><li><a href="42-ci-cd.html" data-n="42">CI/CD</a></li><li><a href="43-github-actions.html" data-n="43">GitHub Actions</a></li><li><a href="44-nginx.html" data-n="44">Nginx</a></li><li><a href="45-aws.html" data-n="45">AWS</a></li><li><a href="46-vercel-netlify.html" data-n="46">Vercel, Netlify</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Kubernetes làm gì</a></li><li><a href="#s2">Các đối tượng chính</a></li><li><a href="#s3">Triển khai một API</a></li><li><a href="#s4">Thử trên máy bằng kind</a></li><li><a href="#s5">Gỡ lỗi</a></li><li><a href="#s6">Cập nhật không gián đoạn</a></li><li><a href="#s7">Tự co giãn</a></li><li><a href="#s8">Làm từng bước: chạy ứng dụng đầu tiên trên kind</a></li><li><a href="#s9">Thực hành và ôn tập</a></li><li><a href="#s10">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Cấu hình</div><div class="lf"><span>ConfigMap, Secret</span><span>Namespace</span></div></div><div class="br k-rose"><div class="bl">Sức khoẻ</div><div class="lf"><span>readiness, liveness</span><span>requests, limits</span><span>HPA tự co giãn</span></div></div><div class="br k-teal"><div class="bl">Công cụ</div><div class="lf"><span>kubectl, Helm</span><span>kind, Argo CD</span></div></div></div><div class="ct">Kubernetes</div><div class="sd r"><div class="br k-blue"><div class="bl">Ý tưởng</div><div class="lf"><span>Khai báo trạng thái mong muốn</span><span>Vòng lặp điều khiển</span></div></div><div class="br k-green"><div class="bl">Đối tượng chạy</div><div class="lf"><span>Pod, ReplicaSet</span><span>Deployment</span><span>StatefulSet, Job</span></div></div><div class="br k-violet"><div class="bl">Mạng</div><div class="lf"><span>Service</span><span>Gateway API</span><span>NetworkPolicy</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Kubernetes</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Kubernetes làm gì</h2>
+<p>Bạn khai báo "tôi muốn 3 bản sao của API phiên bản 1.4.0". Kubernetes chọn máy để chạy, theo dõi, thay bản hỏng, cập nhật từng phần. Nó liên tục so <strong>trạng thái mong muốn</strong> với <strong>thực tế</strong> và sửa phần lệch.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;u&quot;, &quot;b&quot;: &quot;api&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;api&quot;, &quot;b&quot;: &quot;et&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: true, &quot;n&quot;: false}, {&quot;a&quot;: &quot;api&quot;, &quot;b&quot;: &quot;sc&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: true, &quot;n&quot;: false}, {&quot;a&quot;: &quot;api&quot;, &quot;b&quot;: &quot;cm&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: true, &quot;n&quot;: false}]" data-g="[{&quot;t&quot;: &quot;Worker nodes&quot;, &quot;n&quot;: [&quot;n1&quot;, &quot;n2&quot;, &quot;n3&quot;]}]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="u" data-r="0"><b>kubectl, CI</b></div></div><div class="cl"><div class="nd k-violet" data-id="api" data-r="0"><b>API server</b><span>cửa ngõ duy nhất</span></div></div><div class="cl"><div class="nd k-gray" data-id="et" data-r="0"><b>etcd</b><span>lưu trạng thái</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-violet" data-id="sc" data-r="1"><b>Scheduler</b><span>chọn node cho Pod</span></div></div><div class="cl"><div class="nd k-violet" data-id="cm" data-r="1"><b>Controllers</b><span>sửa phần lệch</span></div></div><div class="cl"></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="n1" data-r="2"><b>Node 1</b><span>kubelet, Pod, Pod</span></div></div><div class="cl"><div class="nd k-green" data-id="n2" data-r="2"><b>Node 2</b><span>kubelet, Pod</span></div></div><div class="cl"><div class="nd k-green" data-id="n3" data-r="2"><b>Node 3</b><span>kubelet, Pod, Pod</span></div></div></div></div></div><figcaption><b>Hình 2.</b> Kiến trúc cụm</figcaption></figure>
+
+<div class="box nho">
+<div class="bt">Có thật sự cần Kubernetes?</div>
+<p>Một hai dịch vụ và một nhóm nhỏ thì Compose, một nền tảng như Render, Fly.io, Cloud Run hay ECS thường đủ và rẻ công hơn. Kubernetes đáng giá khi có nhiều dịch vụ, nhiều nhóm hoặc yêu cầu triển khai phức tạp.</p>
+</div>
+
+<figure class="trf"><div class="fs"><div class="trace" data-s="[{&quot;l&quot;: [1], &quot;v&quot;: [[&quot;3 Pod v1.4.0&quot;], [], [&quot;tạo 3 Pod&quot;]], &quot;t&quot;: &quot;Bạn chỉ nói muốn gì, không nói phải làm thế nào.&quot;}, {&quot;l&quot;: [1], &quot;v&quot;: [[&quot;3 Pod v1.4.0&quot;], [&quot;A (node 1)&quot;, &quot;B (node 2)&quot;, &quot;C (node 3)&quot;], [&quot;nghỉ&quot;]], &quot;t&quot;: &quot;Thực tế khớp mong muốn.&quot;}, {&quot;l&quot;: [2], &quot;v&quot;: [[&quot;3 Pod v1.4.0&quot;], [&quot;A (node 1)&quot;, &quot;C (node 3)&quot;], [&quot;tạo Pod mới ở node 1&quot;]], &quot;t&quot;: &quot;Mất một Pod là lệch, controller bù ngay mà không cần ai gọi điện lúc nửa đêm.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;3 Pod v1.5.0&quot;], [&quot;A v1.4&quot;, &quot;C v1.4&quot;, &quot;E v1.4&quot;, &quot;F v1.5 (chưa sẵn sàng)&quot;], [&quot;chờ F đạt readiness&quot;]], &quot;t&quot;: &quot;&lt;code&gt;maxUnavailable: 0&lt;/code&gt; nên chưa tắt Pod cũ nào. Bản lỗi không bao giờ đạt, khách không bị ảnh hưởng.&quot;}, {&quot;l&quot;: [4], &quot;v&quot;: [[&quot;3 Pod v1.4.0&quot;], [&quot;A v1.4&quot;, &quot;C v1.4&quot;, &quot;E v1.4&quot;], [&quot;xoá F&quot;]], &quot;t&quot;: &quot;Quay lui chỉ là đổi lại trạng thái mong muốn.&quot;}]"><pre class="tc hl"><span class="ln" data-n="1"><i>1</i>kubectl apply: replicas = 3, image 1.4.0</span><span class="ln" data-n="2"><i>2</i>Node 2 mất điện</span><span class="ln" data-n="3"><i>3</i>kubectl set image ... 1.5.0 (bản này bị lỗi)</span><span class="ln" data-n="4"><i>4</i>kubectl rollout undo</span></pre><div class="tg" style="--n:3"><div class="tcl k-blue"><h4>Mong muốn</h4><div class="tv"></div></div><div class="tcl k-green"><h4>Thực tế</h4><div class="tv"></div></div><div class="tcl k-violet"><h4>Việc controller làm</h4><div class="tv"></div></div></div><p class="tn" aria-live="polite"></p><div class="ctl"><button type="button" data-a="p">Bước trước</button><button type="button" data-a="n" class="pri">Bước tiếp</button><span class="tk"></span></div></div></div><figcaption><b>Hình 3.</b> Vòng điều khiển: liên tục kéo thực tế về trạng thái mong muốn</figcaption></figure>
+
+<h2 id="s2"><span class="n">2</span> Các đối tượng chính</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;i&quot;, &quot;b&quot;: &quot;g&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;g&quot;, &quot;b&quot;: &quot;s&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;s&quot;, &quot;b&quot;: &quot;p1&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;s&quot;, &quot;b&quot;: &quot;p2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;s&quot;, &quot;b&quot;: &quot;p3&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[{&quot;t&quot;: &quot;Deployment gi\u1eef \u0111\u1ee7 3 Pod&quot;, &quot;n&quot;: [&quot;p1&quot;, &quot;p2&quot;, &quot;p3&quot;]}]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="i" data-r="0"><b>Internet</b></div></div><div class="cl"><div class="nd k-violet" data-id="g" data-r="0"><b>Gateway + HTTPRoute</b><span>tên miền, TLS, đường dẫn</span></div></div><div class="cl"><div class="nd k-blue" data-id="s" data-r="0"><b>Service</b><span>địa chỉ ổn định</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="p1" data-r="1"><b>Pod api</b></div></div><div class="cl"><div class="nd k-green" data-id="p2" data-r="1"><b>Pod api</b></div></div><div class="cl"><div class="nd k-green" data-id="p3" data-r="1"><b>Pod api</b></div></div></div></div></div><figcaption><b>Hình 4.</b> Request đi từ ngoài vào tới Pod</figcaption></figure>
+
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Đối tượng</th>
+<th>Vai trò</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pod</td>
+<td>Một hay vài container chạy cùng nhau. Có thể bị thay bất cứ lúc nào</td>
+</tr>
+<tr>
+<td>Deployment</td>
+<td>Giữ đủ số Pod, cập nhật dần, quay lui</td>
+</tr>
+<tr>
+<td>Service</td>
+<td>Tên và IP ổn định, chia tải tới các Pod</td>
+</tr>
+<tr>
+<td>ConfigMap / Secret</td>
+<td>Cấu hình, bí mật</td>
+</tr>
+<tr>
+<td>StatefulSet</td>
+<td>Pod có danh tính và ổ đĩa riêng: database</td>
+</tr>
+<tr>
+<td>Job / CronJob</td>
+<td>Chạy xong rồi thôi, chạy theo lịch</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s3"><span class="n">3</span> Triển khai một API</h2>
+<div class="code"><div class="cb"><span>yaml</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">apps/v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Deployment</span>
+<span class="nt">metadata</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="nv">api</span><span class="p p-Indicator">,</span><span class="nt"> labels</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> app</span><span class="p">:</span><span class="w"> </span><span class="nv">api</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">replicas</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3</span>
+<span class="w">  </span><span class="nt">selector</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> matchLabels</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> app</span><span class="p">:</span><span class="w"> </span><span class="nv">api</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">strategy</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">rollingUpdate</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> maxUnavailable</span><span class="p">:</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="nt"> maxSurge</span><span class="p">:</span><span class="w"> </span><span class="nv">1</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">template</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">metadata</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> labels</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> app</span><span class="p">:</span><span class="w"> </span><span class="nv">api</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">spec</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">securityContext</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> runAsNonRoot</span><span class="p">:</span><span class="w"> </span><span class="nv">true</span><span class="p p-Indicator">,</span><span class="nt"> runAsUser</span><span class="p">:</span><span class="w"> </span><span class="nv">1000</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="nt">containers</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">api</span>
+<span class="w">          </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ghcr.io/ten/shop:1.4.0</span>
+<span class="w">          </span><span class="nt">ports</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt"> containerPort</span><span class="p">:</span><span class="w"> </span><span class="nv">3000</span><span class="w"> </span><span class="p p-Indicator">}]</span>
+<span class="w">          </span><span class="nt">envFrom</span><span class="p">:</span>
+<span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">configMapRef</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="nv">api-config</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">secretRef</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="nv">api-secret</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">          </span><span class="nt">readinessProbe</span><span class="p">:</span><span class="w">                    </span><span class="c1"># chưa đạt thì không nhận request</span>
+<span class="w">            </span><span class="nt">httpGet</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> path</span><span class="p">:</span><span class="w"> </span><span class="nv">/ready</span><span class="p p-Indicator">,</span><span class="nt"> port</span><span class="p">:</span><span class="w"> </span><span class="nv">3000</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">            </span><span class="nt">periodSeconds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5</span>
+<span class="w">          </span><span class="nt">livenessProbe</span><span class="p">:</span><span class="w">                     </span><span class="c1"># hỏng liên tục thì khởi động lại</span>
+<span class="w">            </span><span class="nt">httpGet</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> path</span><span class="p">:</span><span class="w"> </span><span class="nv">/health</span><span class="p p-Indicator">,</span><span class="nt"> port</span><span class="p">:</span><span class="w"> </span><span class="nv">3000</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">            </span><span class="nt">periodSeconds</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10</span>
+<span class="w">            </span><span class="nt">failureThreshold</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">6</span>
+<span class="w">          </span><span class="nt">resources</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">requests</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> cpu</span><span class="p">:</span><span class="w"> </span><span class="nv">100m</span><span class="p p-Indicator">,</span><span class="nt"> memory</span><span class="p">:</span><span class="w"> </span><span class="nv">256Mi</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">            </span><span class="nt">limits</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> memory</span><span class="p">:</span><span class="w"> </span><span class="nv">512Mi</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">          </span><span class="nt">lifecycle</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">preStop</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> sleep</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> seconds</span><span class="p">:</span><span class="w"> </span><span class="nv">5</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w">   </span><span class="c1"># chờ Service ngừng gửi request tới</span>
+<span class="nn">---</span>
+<span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Service</span>
+<span class="nt">metadata</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="nv">api</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">selector</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> app</span><span class="p">:</span><span class="w"> </span><span class="nv">api</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">ports</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt"> port</span><span class="p">:</span><span class="w"> </span><span class="nv">80</span><span class="p p-Indicator">,</span><span class="nt"> targetPort</span><span class="p">:</span><span class="w"> </span><span class="nv">3000</span><span class="w"> </span><span class="p p-Indicator">}]</span>
+<span class="nn">---</span>
+<span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">gateway.networking.k8s.io/v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">HTTPRoute</span>
+<span class="nt">metadata</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="nv">api</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">parentRefs</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="nv">cong-chung</span><span class="w"> </span><span class="p p-Indicator">}]</span>
+<span class="w">  </span><span class="nt">hostnames</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">shop.example.com</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">rules</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">matches</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt"> path</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> type</span><span class="p">:</span><span class="w"> </span><span class="nv">PathPrefix</span><span class="p p-Indicator">,</span><span class="nt"> value</span><span class="p">:</span><span class="w"> </span><span class="nv">/api</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="p p-Indicator">}]</span>
+<span class="w">      </span><span class="nt">backendRefs</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="nv">api</span><span class="p p-Indicator">,</span><span class="nt"> port</span><span class="p">:</span><span class="w"> </span><span class="nv">80</span><span class="w"> </span><span class="p p-Indicator">}]</span>
+</pre></div>
+<p><strong>Gateway API</strong> là hướng được khuyên dùng thay cho Ingress. Bộ điều khiển ingress-nginx của cộng đồng đã ngừng bảo trì từ tháng 3/2026, nên cụm mới hãy chọn một bản cài Gateway API như Envoy Gateway, Istio, Cilium hoặc của nhà cung cấp cloud.</p>
+<h2 id="s4"><span class="n">4</span> Thử trên máy bằng kind</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">kind<span class="w"> </span>create<span class="w"> </span>cluster<span class="w">                         </span><span class="c1"># cụm Kubernetes chạy trong Docker</span>
+kubectl<span class="w"> </span>create<span class="w"> </span>configmap<span class="w"> </span>api-config<span class="w"> </span>--from-literal<span class="o">=</span><span class="nv">LOG_LEVEL</span><span class="o">=</span>info
+kubectl<span class="w"> </span>create<span class="w"> </span>secret<span class="w"> </span>generic<span class="w"> </span>api-secret<span class="w"> </span>--from-literal<span class="o">=</span><span class="nv">DATABASE_URL</span><span class="o">=</span><span class="s2">"</span><span class="nv">$DATABASE_URL</span><span class="s2">"</span>
+kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>k8s/
+kubectl<span class="w"> </span>get<span class="w"> </span>pods<span class="w"> </span>-w
+kubectl<span class="w"> </span>port-forward<span class="w"> </span>svc/api<span class="w"> </span><span class="m">8080</span>:80<span class="w">        </span><span class="c1"># mở http://localhost:8080</span>
+</pre></div>
+<h2 id="s5"><span class="n">5</span> Gỡ lỗi</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">kubectl<span class="w"> </span>get<span class="w"> </span>pods
+kubectl<span class="w"> </span>describe<span class="w"> </span>pod<span class="w"> </span>api-7d9f-x2k<span class="w">           </span><span class="c1"># đọc phần Events ở cuối</span>
+kubectl<span class="w"> </span>logs<span class="w"> </span>deploy/api<span class="w"> </span>--previous<span class="w">          </span><span class="c1"># log của lần chạy trước khi chết</span>
+kubectl<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>deploy/api<span class="w"> </span>--<span class="w"> </span>sh
+kubectl<span class="w"> </span>rollout<span class="w"> </span>status<span class="w"> </span>deploy/api
+kubectl<span class="w"> </span>rollout<span class="w"> </span>undo<span class="w"> </span>deploy/api<span class="w">             </span><span class="c1"># quay về bản trước</span>
+</pre></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Trạng thái</th>
+<th>Thường do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ImagePullBackOff</code></td>
+<td>Sai tên image, thiếu quyền kéo</td>
+</tr>
+<tr>
+<td><code>CrashLoopBackOff</code></td>
+<td>Ứng dụng chết ngay: thiếu biến, lỗi kết nối</td>
+</tr>
+<tr>
+<td><code>Pending</code></td>
+<td>Không node nào đủ CPU, RAM theo <code>requests</code></td>
+</tr>
+<tr>
+<td><code>OOMKilled</code></td>
+<td>Vượt <code>limits.memory</code></td>
+</tr>
+<tr>
+<td><code>Running</code> nhưng <code>0/1</code></td>
+<td><code>readinessProbe</code> chưa đạt</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s6"><span class="n">6</span> Cập nhật không gián đoạn</h2>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Rolling update với maxUnavailable: 0" viewBox="0 0 672 221"><defs><marker id="g5" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b5" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v5" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="84.0" y1="36" x2="84.0" y2="221" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="9.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="84.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Deployment</text><line x1="252.0" y1="36" x2="252.0" y2="221" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="177.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="252.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">Pod v1</text><line x1="420.0" y1="36" x2="420.0" y2="221" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="345.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="420.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">Pod v2</text><line x1="588.0" y1="36" x2="588.0" y2="221" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="513.0" y="8" width="150" height="28" rx="6" fill="var(--amber-b)" stroke="var(--amber)" stroke-width="1.4"/><text x="588.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--amber)" text-anchor="middle">Service</text><g class="st"><text x="252.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">tạo thêm một Pod mới</text><line x1="85.0" y1="70" x2="418.0" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b5)"/></g><g class="st"><text x="252.0" y="90" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">readiness đạt</text><line x1="419.0" y1="95" x2="86.0" y2="95" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g5)"/></g><g class="st"><text x="504.0" y="115" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">bắt đầu gửi request</text><line x1="587.0" y1="120" x2="422.0" y2="120" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b5)"/></g><g class="st"><text x="168.0" y="140" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">SIGTERM một Pod cũ</text><line x1="85.0" y1="145" x2="250.0" y2="145" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b5)"/></g><g class="st"><text x="168.0" y="165" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">xử lý nốt rồi thoát</text><line x1="251.0" y1="170" x2="86.0" y2="170" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g5)"/></g><g class="st"><rect x="14" y="183" width="644" height="22" rx="5" fill="var(--amber-b)" stroke="var(--amber)" stroke-opacity=".5"/><text x="336.0" y="198" font-size="10.8" fill="var(--amber)" text-anchor="middle">Lặp lại đến khi mọi Pod là v2. Nếu v2 không đạt readiness, quá trình dừng, v1 vẫn phục vụ</text></g></svg></div><figcaption><b>Hình 5.</b> Rolling update với maxUnavailable: 0</figcaption></figure>
+
+<h2 id="s7"><span class="n">7</span> Tự co giãn</h2>
+<div class="code"><div class="cb"><span>yaml</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">autoscaling/v2</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">HorizontalPodAutoscaler</span>
+<span class="nt">metadata</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="nv">api</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">scaleTargetRef</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> apiVersion</span><span class="p">:</span><span class="w"> </span><span class="nv">apps/v1</span><span class="p p-Indicator">,</span><span class="nt"> kind</span><span class="p">:</span><span class="w"> </span><span class="nv">Deployment</span><span class="p p-Indicator">,</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="nv">api</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">minReplicas</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3</span>
+<span class="w">  </span><span class="nt">maxReplicas</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">15</span>
+<span class="w">  </span><span class="nt">metrics</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Resource</span>
+<span class="w">      </span><span class="nt">resource</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="nv">cpu</span><span class="p p-Indicator">,</span><span class="nt"> target</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> type</span><span class="p">:</span><span class="w"> </span><span class="nv">Utilization</span><span class="p p-Indicator">,</span><span class="nt"> averageUtilization</span><span class="p">:</span><span class="w"> </span><span class="nv">70</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="p p-Indicator">}</span>
+</pre></div>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li><code>livenessProbe</code> kiểm tra cả database: DB chậm một chút là mọi Pod bị khởi động lại cùng lúc. Liveness chỉ kiểm tra chính tiến trình.</li>
+<li>Secret chỉ mã hoá base64, không phải mã hoá thật. Bật mã hoá etcd, giới hạn quyền đọc, không commit vào Git.</li>
+<li>Không đặt <code>requests</code>: Scheduler xếp mù, node quá tải.</li>
+<li>Tự chạy database trong cụm khi chưa có kinh nghiệm. Dùng dịch vụ quản lý sẵn trước.</li>
+</ul>
+</div>
+<h2 id="s8"><span class="n">8</span> Làm từng bước: chạy ứng dụng đầu tiên trên kind</h2>
+<h3 id="s8.1"><span class="n">8.1</span> Tạo cụm và nạp image</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">kind<span class="w"> </span>create<span class="w"> </span>cluster<span class="w"> </span>--name<span class="w"> </span>hoc
+</pre></div>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">docker<span class="w"> </span>build<span class="w"> </span>-t<span class="w"> </span>shop:1.0<span class="w"> </span>.<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>kind<span class="w"> </span>load<span class="w"> </span>docker-image<span class="w"> </span>shop:1.0<span class="w"> </span>--name<span class="w"> </span>hoc
+</pre></div>
+<p>Cụm kind không thấy image trên máy bạn nếu thiếu bước <code>load</code>. Quên bước này sẽ gặp <code>ImagePullBackOff</code>.</p>
+<h3 id="s8.2"><span class="n">8.2</span> Viết bản khai báo nhỏ nhất</h3>
+<div class="code"><div class="cb"><span>yaml</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">apps/v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Deployment</span>
+<span class="nt">metadata</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="nv">shop</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">replicas</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+<span class="w">  </span><span class="nt">selector</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> matchLabels</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> app</span><span class="p">:</span><span class="w"> </span><span class="nv">shop</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">template</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">metadata</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> labels</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> app</span><span class="p">:</span><span class="w"> </span><span class="nv">shop</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">spec</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">containers</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">shop</span>
+<span class="w">          </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">shop:1.0</span>
+<span class="w">          </span><span class="nt">ports</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt"> containerPort</span><span class="p">:</span><span class="w"> </span><span class="nv">3000</span><span class="w"> </span><span class="p p-Indicator">}]</span>
+<span class="w">          </span><span class="nt">readinessProbe</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> httpGet</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> path</span><span class="p">:</span><span class="w"> </span><span class="nv">/health</span><span class="p p-Indicator">,</span><span class="nt"> port</span><span class="p">:</span><span class="w"> </span><span class="nv">3000</span><span class="w"> </span><span class="p p-Indicator">},</span><span class="nt"> periodSeconds</span><span class="p">:</span><span class="w"> </span><span class="nv">5</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">          </span><span class="nt">resources</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> requests</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> cpu</span><span class="p">:</span><span class="w"> </span><span class="nv">100m</span><span class="p p-Indicator">,</span><span class="nt"> memory</span><span class="p">:</span><span class="w"> </span><span class="nv">128Mi</span><span class="w"> </span><span class="p p-Indicator">},</span><span class="nt"> limits</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> memory</span><span class="p">:</span><span class="w"> </span><span class="nv">256Mi</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="nn">---</span>
+<span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Service</span>
+<span class="nt">metadata</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="nv">shop</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">selector</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> app</span><span class="p">:</span><span class="w"> </span><span class="nv">shop</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">ports</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt"> port</span><span class="p">:</span><span class="w"> </span><span class="nv">80</span><span class="p p-Indicator">,</span><span class="nt"> targetPort</span><span class="p">:</span><span class="w"> </span><span class="nv">3000</span><span class="w"> </span><span class="p p-Indicator">}]</span>
+</pre></div>
+<p>Nhãn <code>app: shop</code> là sợi dây nối: Deployment tìm Pod của mình và Service tìm nơi gửi request đều nhờ nhãn này.</p>
+<h3 id="s8.3"><span class="n">8.3</span> Áp dụng rồi phá thử</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>shop.yaml<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>kubectl<span class="w"> </span>rollout<span class="w"> </span>status<span class="w"> </span>deploy/shop
+</pre></div>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">kubectl<span class="w"> </span>delete<span class="w"> </span>pod<span class="w"> </span>-l<span class="w"> </span><span class="nv">app</span><span class="o">=</span>shop<span class="w"> </span>--wait<span class="o">=</span><span class="nb">false</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>kubectl<span class="w"> </span>get<span class="w"> </span>pods<span class="w"> </span>-w
+</pre></div>
+<p>Xoá hết Pod, vài giây sau có Pod mới. Đó là vòng điều khiển ở mục 1.</p>
+<h3 id="s8.4"><span class="n">8.4</span> Đổi cấu hình đúng cách</h3>
+<p>Sửa file YAML, commit, <code>kubectl apply</code> lại. Tránh <code>kubectl edit</code> trên cụm thật: thay đổi đó không có trong Git và sẽ bị ghi đè ở lần triển khai sau.</p>
+<h3 id="s8.5"><span class="n">8.5</span> Dọn</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">kind<span class="w"> </span>delete<span class="w"> </span>cluster<span class="w"> </span>--name<span class="w"> </span>hoc
+</pre></div>
+<h2 id="s9"><span class="n">9</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Dựng cụm kind, triển khai API 3 bản sao, xoá một Pod và quan sát.</li>
+<li>Triển khai image có lỗi, xem rolling update dừng lại, rồi <code>rollout undo</code>.</li>
+<li>Đóng gói các file YAML thành Helm chart có tham số <code>image.tag</code>.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>Vì sao không gọi thẳng IP của Pod?</strong> Pod bị thay thì IP đổi. Service giữ tên ổn định và chỉ gửi tới Pod đã sẵn sàng.</p>
+<p><strong>GitOps là gì?</strong> Git chứa cấu hình mong muốn, Argo CD hoặc Flux tự kéo về và áp dụng cho cụm.</p>
+</div>
+<h2 id="s10"><span class="n">10</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Pod ở trạng thái <code>Running</code> nhưng <code>0/1</code>. Nhìn vào đâu trước?</legend><button type="button" data-ok="1"><code>readinessProbe</code> và phần Events của <code>kubectl describe pod</code></button><button type="button" data-ok="0">Dung lượng ổ đĩa của máy bạn</button><button type="button" data-ok="0">Tên miền</button><p class="why" hidden>Container đang chạy nhưng chưa đạt kiểm tra sẵn sàng nên Service chưa gửi request tới.</p></fieldset><fieldset><legend><code>livenessProbe</code> nên kiểm tra gì?</legend><button type="button" data-ok="0">Database, Redis và API ngoài</button><button type="button" data-ok="1">Chỉ chính tiến trình còn phản hồi</button><button type="button" data-ok="0">Không cần kiểm tra</button><p class="why" hidden>Nếu phụ thuộc ngoài chậm, khởi động lại Pod không giúp gì mà còn làm sập hàng loạt.</p></fieldset><fieldset><legend>Secret mặc định được bảo vệ thế nào trong file YAML?</legend><button type="button" data-ok="0">Mã hoá AES</button><button type="button" data-ok="1">Chỉ là base64, ai đọc được file đều giải ra được</button><button type="button" data-ok="0">Băm một chiều</button><p class="why" hidden>Đừng commit Secret. Dùng External Secrets, Sealed Secrets hoặc kho bí mật của cloud.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://kubernetes.io/docs/home/">kubernetes.io/docs</a>, <a target="_blank" rel="noopener" href="https://gateway-api.sigs.k8s.io">Gateway API</a>, <a target="_blank" rel="noopener" href="https://kind.sigs.k8s.io">kind</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="40-docker-compose.html"><span>Bài trước</span><b>Docker Compose</b></a><a class="nx" href="42-ci-cd.html"><span>Bài tiếp theo</span><b>CI/CD</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Postman | Full-stack tutorial</title>
+<meta name="description" content="Gọi thử, kiểm thử và chia sẻ API: collection, biến, script và chạy trong CI">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s8" data-n="53">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">8.7 Postman</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">8. Testing, kiểm thử</p><h1>Postman</h1><p class="vi">Gọi thử, kiểm thử và chia sẻ API: collection, biến, script và chạy trong CI</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="47-unit-testing.html" data-n="47">Unit</a></li><li><a href="48-integration-testing.html" data-n="48">Integration</a></li><li><a href="49-e2e-testing.html" data-n="49">End-to-End</a></li><li><a href="50-jest-vitest.html" data-n="50">Jest, Vitest</a></li><li><a href="51-react-testing-library.html" data-n="51">RTL</a></li><li><a href="52-cypress-playwright.html" data-n="52">Cypress, Playwright</a></li><li><a href="53-postman.html" aria-current=page data-n="53">Postman</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Postman dùng khi nào</a></li><li><a href="#s2">Biến và môi trường</a></li><li><a href="#s3">Script: tự đăng nhập và nối các request</a></li><li><a href="#s4">Viết test cho phản hồi</a></li><li><a href="#s5">Đừng chỉ thử trường hợp đẹp</a></li><li><a href="#s6">Chạy trong CI</a></li><li><a href="#s7">Chuyển đổi với các công cụ khác</a></li><li><a href="#s8">Thử ngay: viết test như trong Postman</a></li><li><a href="#s9">Làm từng bước: collection kiểm tra trọn vòng đời đơn hàng</a></li><li><a href="#s10">Thực hành và ôn tập</a></li><li><a href="#s11">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Tự động</div><div class="lf"><span>Collection Runner</span><span>Postman CLI, Newman</span><span>Monitor</span></div></div><div class="br k-rose"><div class="bl">Tài liệu</div><div class="lf"><span>Example, mock server</span><span>Nhập OpenAPI</span></div></div><div class="br k-teal"><div class="bl">Thay thế</div><div class="lf"><span>Bruno, Insomnia</span><span>curl, REST Client</span></div></div></div><div class="ct">Postman</div><div class="sd r"><div class="br k-blue"><div class="bl">Gửi request</div><div class="lf"><span>Method, URL, header</span><span>Body, Auth</span><span>Xem phản hồi</span></div></div><div class="br k-green"><div class="bl">Tổ chức</div><div class="lf"><span>Workspace</span><span>Collection, folder</span><span>Environment</span></div></div><div class="br k-violet"><div class="bl">Script</div><div class="lf"><span>Pre-request</span><span>Post-response test</span><span><code>pm.expect</code></span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Postman</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Postman dùng khi nào</h2>
+<p>Frontend chưa có, bạn vẫn cần thử API. Postman giúp gửi request, lưu lại thành bộ sưu tập dùng chung cho nhóm, và viết kiểm tra tự động trên phản hồi.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>Gửi thử một request</b></div></div><div class="cl"><div class="nd k-blue" data-id="b" data-r="0"><b>Lưu vào collection</b></div></div><div class="cl"><div class="nd k-violet" data-id="c" data-r="0"><b>Thêm biến, test</b></div></div><div class="cl"><div class="nd k-amber" data-id="d" data-r="0"><b>Chạy cả bộ</b></div></div><div class="cl"><div class="nd k-green" data-id="e" data-r="0"><b>Chạy trong CI</b></div></div></div></div></div><figcaption><b>Hình 2.</b> Từ gọi thử đến kiểm thử tự động</figcaption></figure>
+
+<h2 id="s2"><span class="n">2</span> Biến và môi trường</h2>
+<p>Viết <code>{{baseUrl}}/orders</code> thay cho địa chỉ cứng, rồi tạo hai environment:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Biến</th>
+<th>Local</th>
+<th>Staging</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>baseUrl</code></td>
+<td><code>http://localhost:3000/api</code></td>
+<td><code>https://staging.example.com/api</code></td>
+</tr>
+<tr>
+<td><code>email</code></td>
+<td><code>dev@example.com</code></td>
+<td><code>qa@example.com</code></td>
+</tr>
+<tr>
+<td><code>token</code></td>
+<td>để trống, script tự điền</td>
+<td>để trống, script tự điền</td>
+</tr>
+</tbody>
+</table></div>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;g&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;l&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="g" data-r="0"><b>Global</b></div></div><div class="cl"><div class="nd k-blue" data-id="c" data-r="0"><b>Collection</b></div></div><div class="cl"><div class="nd k-green" data-id="e" data-r="0"><b>Environment</b></div></div><div class="cl"><div class="nd k-amber" data-id="d" data-r="0"><b>Data (file CSV)</b></div></div><div class="cl"><div class="nd k-rose" data-id="l" data-r="0"><b>Local (trong script)</b></div></div></div></div></div><figcaption><b>Hình 3.</b> Biến phạm vi hẹp đè biến phạm vi rộng</figcaption></figure>
+
+<p>Giá trị nhạy cảm nên đặt trong <strong>Vault</strong> hoặc để ở giá trị cục bộ, tránh đồng bộ lên workspace chung.</p>
+<h2 id="s3"><span class="n">3</span> Script: tự đăng nhập và nối các request</h2>
+<p>Ở request <code>POST /login</code>, tab <strong>Scripts, Post-response</strong>:</p>
+<div class="code"><div class="cb"><span>js</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nx">pm</span><span class="p">.</span><span class="nx">test</span><span class="p">(</span><span class="s1">'Đăng nhập thành công'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">pm</span><span class="p">.</span><span class="nx">response</span><span class="p">.</span><span class="nx">to</span><span class="p">.</span><span class="nx">have</span><span class="p">.</span><span class="nx">status</span><span class="p">(</span><span class="mf">200</span><span class="p">);</span>
+<span class="p">});</span>
+<span class="nx">pm</span><span class="p">.</span><span class="nx">environment</span><span class="p">.</span><span class="nx">set</span><span class="p">(</span><span class="s1">'token'</span><span class="p">,</span><span class="w"> </span><span class="nx">pm</span><span class="p">.</span><span class="nx">response</span><span class="p">.</span><span class="nx">json</span><span class="p">().</span><span class="nx">accessToken</span><span class="p">);</span>
+</pre></div>
+<p>Ở cấp collection, đặt Authorization là <em>Bearer Token</em> với giá trị <code>{{token}}</code>. Mọi request bên trong tự thừa hưởng.</p>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Các request dùng chung dữ liệu qua biến" viewBox="0 0 672 212"><defs><marker id="g4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="168.0" y1="36" x2="168.0" y2="212" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="93.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="168.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Postman</text><line x1="504.0" y1="36" x2="504.0" y2="212" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="429.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="504.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">API</text><g class="st"><text x="336.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">POST /login</text><line x1="169.0" y1="70" x2="502.0" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b4)"/></g><g class="st"><text x="336.0" y="90" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">accessToken, lưu vào {{token}}</text><line x1="503.0" y1="95" x2="170.0" y2="95" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g4)"/></g><g class="st"><text x="336.0" y="115" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">POST /orders, Bearer {{token}}</text><line x1="169.0" y1="120" x2="502.0" y2="120" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b4)"/></g><g class="st"><text x="336.0" y="140" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">id = 42, lưu vào {{orderId}}</text><line x1="503.0" y1="145" x2="170.0" y2="145" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g4)"/></g><g class="st"><text x="336.0" y="165" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">GET /orders/{{orderId}}</text><line x1="169.0" y1="170" x2="502.0" y2="170" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b4)"/></g><g class="st"><text x="336.0" y="190" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">DELETE /orders/{{orderId}}</text><line x1="169.0" y1="195" x2="502.0" y2="195" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b4)"/></g></svg></div><figcaption><b>Hình 4.</b> Các request dùng chung dữ liệu qua biến</figcaption></figure>
+
+<h2 id="s4"><span class="n">4</span> Viết test cho phản hồi</h2>
+<div class="code"><div class="cb"><span>js</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kd">const</span><span class="w"> </span><span class="nx">don</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">pm</span><span class="p">.</span><span class="nx">response</span><span class="p">.</span><span class="nx">json</span><span class="p">();</span>
+
+<span class="nx">pm</span><span class="p">.</span><span class="nx">test</span><span class="p">(</span><span class="s1">'Tạo đơn trả 201'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">pm</span><span class="p">.</span><span class="nx">response</span><span class="p">.</span><span class="nx">to</span><span class="p">.</span><span class="nx">have</span><span class="p">.</span><span class="nx">status</span><span class="p">(</span><span class="mf">201</span><span class="p">));</span>
+<span class="nx">pm</span><span class="p">.</span><span class="nx">test</span><span class="p">(</span><span class="s1">'Phản hồi dưới 500 ms'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">pm</span><span class="p">.</span><span class="nx">expect</span><span class="p">(</span><span class="nx">pm</span><span class="p">.</span><span class="nx">response</span><span class="p">.</span><span class="nx">responseTime</span><span class="p">).</span><span class="nx">to</span><span class="p">.</span><span class="nx">be</span><span class="p">.</span><span class="nx">below</span><span class="p">(</span><span class="mf">500</span><span class="p">));</span>
+<span class="nx">pm</span><span class="p">.</span><span class="nx">test</span><span class="p">(</span><span class="s1">'Trả JSON'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">pm</span><span class="p">.</span><span class="nx">expect</span><span class="p">(</span><span class="nx">pm</span><span class="p">.</span><span class="nx">response</span><span class="p">.</span><span class="nx">headers</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s1">'Content-Type'</span><span class="p">)).</span><span class="nx">to</span><span class="p">.</span><span class="nx">include</span><span class="p">(</span><span class="s1">'application/json'</span><span class="p">));</span>
+
+<span class="nx">pm</span><span class="p">.</span><span class="nx">test</span><span class="p">(</span><span class="s1">'Tổng tiền đúng'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">tong</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">don</span><span class="p">.</span><span class="nx">items</span><span class="p">.</span><span class="nx">reduce</span><span class="p">((</span><span class="nx">t</span><span class="p">,</span><span class="w"> </span><span class="nx">i</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">t</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">i</span><span class="p">.</span><span class="nx">gia</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">i</span><span class="p">.</span><span class="nx">sl</span><span class="p">,</span><span class="w"> </span><span class="mf">0</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">pm</span><span class="p">.</span><span class="nx">expect</span><span class="p">(</span><span class="nx">don</span><span class="p">.</span><span class="nx">tong</span><span class="p">).</span><span class="nx">to</span><span class="p">.</span><span class="nx">eql</span><span class="p">(</span><span class="nx">tong</span><span class="p">);</span>
+<span class="p">});</span>
+<span class="nx">pm</span><span class="p">.</span><span class="nx">test</span><span class="p">(</span><span class="s1">'Đúng cấu trúc'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">pm</span><span class="p">.</span><span class="nx">response</span><span class="p">.</span><span class="nx">to</span><span class="p">.</span><span class="nx">have</span><span class="p">.</span><span class="nx">jsonSchema</span><span class="p">({</span>
+<span class="w">    </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s1">'object'</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">required</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'id'</span><span class="p">,</span><span class="w"> </span><span class="s1">'items'</span><span class="p">,</span><span class="w"> </span><span class="s1">'tong'</span><span class="p">],</span>
+<span class="w">    </span><span class="nx">properties</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s1">'integer'</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">items</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s1">'array'</span><span class="p">,</span><span class="w"> </span><span class="nx">minItems</span><span class="o">:</span><span class="w"> </span><span class="mf">1</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">tong</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s1">'number'</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="p">});</span>
+<span class="nx">pm</span><span class="p">.</span><span class="nx">collectionVariables</span><span class="p">.</span><span class="nx">set</span><span class="p">(</span><span class="s1">'orderId'</span><span class="p">,</span><span class="w"> </span><span class="nx">don</span><span class="p">.</span><span class="nx">id</span><span class="p">);</span>
+</pre></div>
+<p>Pre-request script chạy <strong>trước</strong> khi gửi, hợp để tạo dữ liệu ngẫu nhiên hoặc chữ ký:</p>
+<div class="code"><div class="cb"><span>js</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nx">pm</span><span class="p">.</span><span class="nx">variables</span><span class="p">.</span><span class="nx">set</span><span class="p">(</span><span class="s1">'email'</span><span class="p">,</span><span class="w"> </span><span class="sb">`test+</span><span class="si">${</span><span class="nb">Date</span><span class="p">.</span><span class="nx">now</span><span class="p">()</span><span class="si">}</span><span class="sb">@example.com`</span><span class="p">);</span>
+<span class="nx">pm</span><span class="p">.</span><span class="nx">variables</span><span class="p">.</span><span class="nx">set</span><span class="p">(</span><span class="s1">'idempotencyKey'</span><span class="p">,</span><span class="w"> </span><span class="nx">crypto</span><span class="p">.</span><span class="nx">randomUUID</span><span class="p">());</span>
+</pre></div>
+<p>Ngoài ra có biến động như <code>{{$guid}}</code>, <code>{{$timestamp}}</code>, <code>{{$randomFullName}}</code> dùng ngay trong body.</p>
+<h2 id="s5"><span class="n">5</span> Đừng chỉ thử trường hợp đẹp</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Request</th>
+<th>Kỳ vọng</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Không gửi token</td>
+<td>401</td>
+</tr>
+<tr>
+<td>Token của người khác, đọc đơn của tôi</td>
+<td>403 hoặc 404</td>
+</tr>
+<tr>
+<td>Thiếu trường, sai kiểu</td>
+<td>400 kèm thông báo rõ</td>
+</tr>
+<tr>
+<td>Id không tồn tại</td>
+<td>404</td>
+</tr>
+<tr>
+<td>Gửi hai lần cùng Idempotency-Key</td>
+<td>Cùng một đơn</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s6"><span class="n">6</span> Chạy trong CI</h2>
+<p>Xuất collection và environment ra JSON, commit vào repo rồi chạy bằng Newman (mã nguồn mở):</p>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npx<span class="w"> </span>newman<span class="w"> </span>run<span class="w"> </span>postman/shop.collection.json<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-e<span class="w"> </span>postman/staging.environment.json<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--env-var<span class="w"> </span><span class="s2">"password=</span><span class="nv">$QA_PASSWORD</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--reporters<span class="w"> </span>cli,junit<span class="w"> </span>--reporter-junit-export<span class="w"> </span>ket-qua.xml
+</pre></div>
+<p>Postman CLI là lựa chọn khác, chạy collection thẳng từ workspace trên cloud. Mã thoát khác 0 khi có test hỏng nên CI sẽ đỏ.</p>
+<h2 id="s7"><span class="n">7</span> Chuyển đổi với các công cụ khác</h2>
+<ul>
+<li><strong>Nhập curl:</strong> trong DevTools chọn <em>Copy as cURL</em>, dán vào ô địa chỉ của Postman.</li>
+<li><strong>Xuất code:</strong> biểu tượng <code>&lt;/&gt;</code> sinh đoạn <code>fetch</code>, Python, Go.</li>
+<li><strong>Nhập OpenAPI:</strong> tạo cả collection từ file <code>openapi.yaml</code>.</li>
+</ul>
+<p>Nếu muốn lưu request dạng văn bản trong Git, không cần tài khoản, hãy xem <strong>Bruno</strong> hoặc file <code>.http</code> với tiện ích REST Client:</p>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl">### Tạo đơn
+POST {{baseUrl}}/orders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "items": [{ "productId": 1, "sl": 2 }] }
+</pre></div>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Để token production trong workspace công khai. Đã có nhiều vụ lộ khoá theo cách này.</li>
+<li>Script dùng dữ liệu còn sót từ lần chạy trước. Cho collection tự tạo và tự dọn.</li>
+<li>Coi Postman là toàn bộ chiến lược test. Test quan trọng nên nằm cạnh code để chạy cùng mỗi PR.</li>
+<li>Chạy nhầm lệnh <code>DELETE</code> trên production vì chọn sai environment. Đặt màu và tên rõ ràng.</li>
+</ul>
+</div>
+<h2 id="s8"><span class="n">8</span> Thử ngay: viết test như trong Postman</h2>
+
+<section class="play pc" data-k="js"><div class="ph"><b>Giả lập pm.response để tập viết khẳng định</b><span>Sửa rồi bấm Chạy</span></div><div class="pb"><textarea id="play28" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="19">const pm = {
+  response: {
+    code: 201, responseTime: 182,
+    json: () =&gt; ({ id: 42, items: [{ gia: 150000, sl: 2 }, { gia: 90000, sl: 1 }], tong: 390000 }),
+  },
+  bien: {},
+  environment: { set: (k, v) =&gt; { pm.bien[k] = v; }, get: (k) =&gt; pm.bien[k] },
+  test: (ten, fn) =&gt; { try { fn(); console.log(&#x27;PASS&#x27;, ten); } catch (e) { console.error(&#x27;FAIL&#x27;, ten, &#x27;-&#x27;, e.message); } },
+};
+const bang = (co, mong) =&gt; { if (co !== mong) throw new Error(`mong đợi ${mong}, nhận ${co}`); };
+
+const don = pm.response.json();
+pm.test(&#x27;Tạo đơn trả 201&#x27;, () =&gt; bang(pm.response.code, 201));
+pm.test(&#x27;Tổng tiền đúng&#x27;, () =&gt; bang(don.tong, don.items.reduce((t, i) =&gt; t + i.gia * i.sl, 0)));
+pm.test(&#x27;Dưới 100 ms&#x27;, () =&gt; { if (pm.response.responseTime &gt;= 100) throw new Error(pm.response.responseTime + &#x27; ms&#x27;); });
+
+pm.environment.set(&#x27;donId&#x27;, don.id);
+console.log(&#x27;Request sau dùng {{donId}} =&#x27;, pm.environment.get(&#x27;donId&#x27;));</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<h2 id="s9"><span class="n">9</span> Làm từng bước: collection kiểm tra trọn vòng đời đơn hàng</h2>
+<h3 id="s9.1"><span class="n">9.1</span> Tạo environment</h3>
+<p>Tạo <code>Local</code> với <code>baseUrl</code>, <code>email</code>, <code>password</code>. Đánh dấu <code>password</code> là kiểu <em>secret</em>.</p>
+<h3 id="s9.2"><span class="n">9.2</span> Xếp request theo thứ tự</h3>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl">Shop API
+├── 01 Đăng nhập              lưu {{token}}
+├── 02 Tạo sản phẩm thử       lưu {{productId}}
+├── 03 Tạo đơn                lưu {{orderId}}
+├── 04 Đọc đơn                kiểm tra tổng tiền
+├── 05 Đọc đơn, không token   mong 401
+├── 06 Huỷ đơn
+├── 07 Huỷ lần nữa            mong 409
+└── 99 Xoá sản phẩm thử       dọn dẹp
+</pre></div>
+<p>Hai request 05 và 07 là phần giá trị nhất: chúng kiểm tra điều API phải <strong>từ chối</strong>.</p>
+<h3 id="s9.3"><span class="n">9.3</span> Kiểm tra chung ở cấp collection</h3>
+<div class="code"><div class="cb"><span>js</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nx">pm</span><span class="p">.</span><span class="nx">test</span><span class="p">(</span><span class="s1">'Không lộ lỗi nội bộ'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">pm</span><span class="p">.</span><span class="nx">expect</span><span class="p">(</span><span class="nx">pm</span><span class="p">.</span><span class="nx">response</span><span class="p">.</span><span class="nx">text</span><span class="p">()).</span><span class="nx">to</span><span class="p">.</span><span class="nx">not</span><span class="p">.</span><span class="nx">match</span><span class="p">(</span><span class="sr">/at .+\.(js|ts):\d+/</span><span class="p">);</span><span class="w">   </span><span class="c1">// dấu vết stack trace</span>
+<span class="p">});</span>
+<span class="nx">pm</span><span class="p">.</span><span class="nx">test</span><span class="p">(</span><span class="s1">'Không có lỗi 5xx'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">pm</span><span class="p">.</span><span class="nx">expect</span><span class="p">(</span><span class="nx">pm</span><span class="p">.</span><span class="nx">response</span><span class="p">.</span><span class="nx">code</span><span class="p">).</span><span class="nx">to</span><span class="p">.</span><span class="nx">be</span><span class="p">.</span><span class="nx">below</span><span class="p">(</span><span class="mf">500</span><span class="p">));</span>
+</pre></div>
+<p>Script đặt ở cấp collection chạy sau <strong>mọi</strong> request.</p>
+<h3 id="s9.4"><span class="n">9.4</span> Chạy cả bộ rồi đưa vào CI</h3>
+<p>Bấm <em>Run collection</em>, sửa đến khi xanh hết. Xuất ra JSON, commit và chạy bằng Newman như mục 6. Khi API ổn định, chuyển những kiểm tra quan trọng nhất thành <a href="48-integration-testing.html">Integration Testing</a> nằm cạnh code.</p>
+<h2 id="s10"><span class="n">10</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Tạo collection CRUD đầy đủ cho API của bạn, chạy bằng Collection Runner.</li>
+<li>Dùng file CSV 10 dòng để chạy cùng một request với nhiều dữ liệu.</li>
+<li>Đưa Newman vào GitHub Actions.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Gợi ý bài 2</div>
+<p>Trong body viết <code>{{ten}}</code>, <code>{{gia}}</code>; file CSV có dòng tiêu đề <code>ten,gia,status</code>. Test dùng <code>pm.iterationData.get('status')</code> làm mã trạng thái mong đợi.</p>
+</div>
+<h2 id="s11"><span class="n">11</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Biến <code>baseUrl</code> có ở cả collection và environment đang chọn. Giá trị nào được dùng?</legend><button type="button" data-ok="0">Collection</button><button type="button" data-ok="1">Environment</button><button type="button" data-ok="0">Báo lỗi trùng tên</button><p class="why" hidden>Phạm vi hẹp hơn thắng. Environment được ưu tiên hơn collection.</p></fieldset><fieldset><legend>Collection chạy lần đầu xanh, lần hai đỏ ở bước tạo sản phẩm. Nguyên nhân thường gặp?</legend><button type="button" data-ok="1">Dữ liệu lần trước chưa dọn nên bị trùng</button><button type="button" data-ok="0">Token luôn hết hạn sau một lần</button><button type="button" data-ok="0">Newman chỉ chạy được một lần</button><p class="why" hidden>Dùng giá trị ngẫu nhiên và có request dọn dẹp ở cuối.</p></fieldset><fieldset><legend>Token production nên để ở đâu?</legend><button type="button" data-ok="0">Trong collection chia sẻ</button><button type="button" data-ok="1">Vault hoặc giá trị cục bộ, không đồng bộ</button><button type="button" data-ok="0">Trong mô tả request</button><p class="why" hidden>Workspace có thể bị chia sẻ rộng hơn bạn nghĩ.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://learning.postman.com">learning.postman.com</a>, <a target="_blank" rel="noopener" href="https://github.com/postmanlabs/newman">Newman</a>, <a target="_blank" rel="noopener" href="https://www.usebruno.com">Bruno</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="52-cypress-playwright.html"><span>Bài trước</span><b>Cypress / Playwright</b></a><a class="nx" href="54-vscode.html"><span>Bài tiếp theo</span><b>Visual Studio Code</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

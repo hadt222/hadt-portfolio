@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Content Delivery Network (CDN) | Full-stack tutorial</title>
+<meta name="description" content="Đưa nội dung tới gần người dùng: điểm hiện diện, cache key, purge và edge">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s11" data-n="77">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">11.4 Content Delivery Network (CDN)</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">11. Performance &amp; Monitoring, hiệu năng và giám sát</p><h1>Content Delivery Network (CDN)</h1><p class="vi">Đưa nội dung tới gần người dùng: điểm hiện diện, cache key, purge và edge</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="74-lighthouse.html" data-n="74">Lighthouse</a></li><li><a href="75-core-web-vitals.html" data-n="75">Web Vitals</a></li><li><a href="76-seo.html" data-n="76">SEO</a></li><li><a href="77-cdn.html" aria-current=page data-n="77">CDN</a></li><li><a href="78-sentry.html" data-n="78">Sentry</a></li><li><a href="79-prometheus.html" data-n="79">Prometheus</a></li><li><a href="80-grafana.html" data-n="80">Grafana</a></li><li><a href="81-opentelemetry.html" data-n="81">OpenTelemetry</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Khoảng cách là độ trễ</a></li><li><a href="#s2">Trúng và trượt</a></li><li><a href="#s3">Cái gì nên cache, bao lâu</a></li><li><a href="#s4">Cache key</a></li><li><a href="#s5">Làm mới nội dung</a></li><li><a href="#s6">Chạy code ở edge</a></li><li><a href="#s7">Bảo vệ origin</a></li><li><a href="#s8">Chọn nhà cung cấp</a></li><li><a href="#s9">Làm từng bước: đặt một trang sau CDN</a></li><li><a href="#s10">Thực hành và ôn tập</a></li><li><a href="#s11">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Làm mới</div><div class="lf"><span>Tên file có mã băm</span><span>Purge, tag</span><span>stale-while-revalidate</span></div></div><div class="br k-rose"><div class="bl">Thêm nữa</div><div class="lf"><span>Tối ưu ảnh</span><span>Edge function</span></div></div><div class="br k-teal"><div class="bl">Theo dõi</div><div class="lf"><span>Tỉ lệ trúng</span><span>cf-cache-status</span></div></div></div><div class="ct">CDN</div><div class="sd r"><div class="br k-blue"><div class="bl">Ý tưởng</div><div class="lf"><span>Máy chủ gần người dùng</span><span>PoP khắp thế giới</span></div></div><div class="br k-green"><div class="bl">Lợi ích</div><div class="lf"><span>Giảm độ trễ</span><span>Giảm tải origin</span><span>Chống DDoS</span></div></div><div class="br k-violet"><div class="bl">Cache</div><div class="lf"><span>Cache-Control</span><span>Cache key</span><span>Vary</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: CDN</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Khoảng cách là độ trễ</h2>
+<p>Tín hiệu trong cáp quang đi khoảng 200.000 km mỗi giây. Từ Hà Nội tới máy chủ ở Mỹ và quay về mất trên 200 ms, và mở một kết nối HTTPS cần vài lượt như vậy. CDN đặt bản sao ở nhiều nơi để người dùng lấy từ điểm gần nhất.</p>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Cùng một ảnh, đi xa và đi gần" viewBox="0 0 672 178"><g font-size="11.5" font-weight="700" text-anchor="middle"><circle cx="70" cy="50" r="26" fill="var(--blue-s)"/><text x="70" y="54" fill="#fff">Hà Nội</text><rect x="560" y="28" width="92" height="44" rx="6" fill="var(--red-s)"/><text x="606" y="54" fill="#fff">Origin, Mỹ</text><circle cx="70" cy="134" r="26" fill="var(--blue-s)"/><text x="70" y="138" fill="#fff">Hà Nội</text><rect x="168" y="112" width="104" height="44" rx="6" fill="var(--green-s)"/><text x="220" y="132" fill="#fff">CDN</text><text x="220" y="148" fill="#fff" font-size="10">Hà Nội, HCM</text><rect x="560" y="112" width="92" height="44" rx="6" fill="var(--line2)"/><text x="606" y="138" fill="var(--ink)">Origin, Mỹ</text></g><g fill="none" stroke-width="2.4"><path d="M98 50H552" stroke="var(--red)"/><path d="M98 134H160" stroke="var(--green)"/><path d="M274 134H552" stroke="var(--line2)" stroke-dasharray="5 4"/></g><g font-size="11.5"><text x="325" y="42" text-anchor="middle" fill="var(--red)" font-weight="700">khoảng 220 ms mỗi lượt</text><text x="129" y="126" text-anchor="middle" fill="var(--green)" font-weight="700">10 ms</text><text x="416" y="126" text-anchor="middle" fill="var(--gray)">chỉ khi cache trượt</text></g></svg></div><figcaption><b>Hình 2.</b> Cùng một ảnh, đi xa và đi gần</figcaption></figure>
+
+<h2 id="s2"><span class="n">2</span> Trúng và trượt</h2>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Người đầu tiên trả giá, những người sau được lợi" viewBox="0 0 672 224"><defs><marker id="g3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="84.0" y1="36" x2="84.0" y2="224" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="9.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="84.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Khách 1</text><line x1="252.0" y1="36" x2="252.0" y2="224" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="177.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="252.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">Khách 2</text><line x1="420.0" y1="36" x2="420.0" y2="224" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="345.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="420.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">CDN</text><line x1="588.0" y1="36" x2="588.0" y2="224" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="513.0" y="8" width="150" height="28" rx="6" fill="var(--amber-b)" stroke="var(--amber)" stroke-width="1.4"/><text x="588.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--amber)" text-anchor="middle">Origin</text><g class="st"><text x="252.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">GET /app-9f3a.js</text><line x1="85.0" y1="70" x2="418.0" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><text x="504.0" y="90" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">chưa có, đi lấy</text><line x1="421.0" y1="95" x2="586.0" y2="95" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><text x="504.0" y="115" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">200, Cache-Control: max-</text><text x="504.0" y="127" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">age=31536000</text><line x1="587.0" y1="132" x2="422.0" y2="132" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g3)"/></g><g class="st"><text x="252.0" y="152" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">200, MISS</text><line x1="419.0" y1="157" x2="86.0" y2="157" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g3)"/></g><g class="st"><text x="336.0" y="177" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">GET /app-9f3a.js</text><line x1="253.0" y1="182" x2="418.0" y2="182" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><text x="336.0" y="202" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">200, HIT, 10 ms</text><line x1="419.0" y1="207" x2="254.0" y2="207" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g3)"/></g></svg></div><figcaption><b>Hình 3.</b> Người đầu tiên trả giá, những người sau được lợi</figcaption></figure>
+
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">curl<span class="w"> </span>-sI<span class="w"> </span>https://example.com/app-9f3a.js<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-iE<span class="w"> </span><span class="s1">'cache|age'</span>
+<span class="c1"># cache-control: public, max-age=31536000, immutable</span>
+<span class="c1"># cf-cache-status: HIT         (CloudFront: x-cache: Hit from cloudfront)</span>
+<span class="c1"># age: 5213                    (đã nằm trong CDN bao nhiêu giây)</span>
+</pre></div>
+<h2 id="s3"><span class="n">3</span> Cái gì nên cache, bao lâu</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Nội dung</th>
+<th>Header</th>
+<th>Ghi chú</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JS, CSS, font có mã băm</td>
+<td><code>public, max-age=31536000, immutable</code></td>
+<td>Đổi nội dung thì đổi tên</td>
+</tr>
+<tr>
+<td>Ảnh sản phẩm</td>
+<td><code>public, max-age=86400, stale-while-revalidate=604800</code></td>
+<td></td>
+</tr>
+<tr>
+<td>HTML trang công khai</td>
+<td><code>public, max-age=0, s-maxage=60, stale-while-revalidate=600</code></td>
+<td><code>s-maxage</code> chỉ dành cho CDN</td>
+</tr>
+<tr>
+<td>API công khai</td>
+<td><code>public, s-maxage=30</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Trang theo người dùng</td>
+<td><code>private, no-store</code></td>
+<td>CDN tuyệt đối không giữ</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s4"><span class="n">4</span> Cache key</h2>
+<p>CDN nhận diện nội dung bằng <strong>cache key</strong>, thường là tên miền, đường dẫn và query string.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>/sp?id=1&amp;utm_source=fb</b></div></div><div class="cl"><div class="nd k-blue" data-id="b" data-r="0"><b>/sp?id=1&amp;utm_source=zalo</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-violet" data-id="c" data-r="1"><b>Bỏ utm_* khỏi key</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="d" data-r="2"><b>Một bản cache cho /sp?id=1</b></div></div></div></div></div><figcaption><b>Hình 4.</b> Key quá rộng thì trúng ít, quá hẹp thì trả nhầm</figcaption></figure>
+
+<ul>
+<li>Bỏ tham số theo dõi khỏi key, giữ tham số làm đổi nội dung.</li>
+<li>Nội dung khác nhau theo ngôn ngữ, định dạng ảnh thì đưa vào key hoặc dùng <code>Vary: Accept-Language</code>.</li>
+<li><code>Vary: Cookie</code> hoặc <code>Vary: User-Agent</code> gần như làm mất tác dụng của cache.</li>
+</ul>
+
+<section class="play pc" data-k="js"><div class="ph"><b>Cùng 1.000 lượt xem, ba cách đặt cache key</b><span>Sửa rồi bấm Chạy</span></div><div class="pb"><textarea id="play49" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="19">let hat = 7; const nn = (n) =&gt; (hat = (hat * 48271) % 2147483647) % n;
+const nguon = [&#x27;fb&#x27;, &#x27;zalo&#x27;, &#x27;google&#x27;, &#x27;email&#x27;, &#x27;&#x27;];
+const luot = Array.from({ length: 1000 }, (_, i) =&gt; ({
+  path: &#x27;/sp&#x27;, id: nn(20), utm: nguon[nn(5)], click: i, lang: nn(4) ? &#x27;vi&#x27; : &#x27;en&#x27;,
+}));
+const key = {
+  &#x27;Nguyên URL (có mã click)&#x27;: (r) =&gt; `${r.path}?id=${r.id}&amp;utm=${r.utm}&amp;fbclid=${r.click}|${r.lang}`,
+  &#x27;Bỏ tham số theo dõi&#x27;:      (r) =&gt; `${r.path}?id=${r.id}|${r.lang}`,
+  &#x27;Bỏ luôn cả ngôn ngữ&#x27;:      (r) =&gt; `${r.path}?id=${r.id}`,
+};
+for (const [ten, f] of Object.entries(key)) {
+  const kho = new Map(); let trung = 0, nham = 0;
+  for (const r of luot) {
+    const k = f(r);
+    if (kho.has(k)) { trung++; if (kho.get(k) !== r.lang) nham++; } else kho.set(k, r.lang);
+  }
+  console.log(ten.padEnd(26), `trúng ${(trung / 10).toFixed(1)}%`.padEnd(13), `sai ngôn ngữ ${nham}`);
+}</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<p>Cách thứ ba trúng nhiều nhất nhưng trả tiếng Việt cho khách nước ngoài. Khoá tốt là khoá <strong>hẹp vừa đủ để không bao giờ trả nhầm</strong>.</p>
+<h2 id="s5"><span class="n">5</span> Làm mới nội dung</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-green" data-id="a" data-r="0"><b>Đổi tên file</b><span>app-7c21.js</span></div></div><div class="cl"><div class="nd k-blue" data-id="b" data-r="0"><b>TTL ngắn + SWR</b><span>tự làm mới</span></div></div><div class="cl"><div class="nd k-violet" data-id="c" data-r="0"><b>Purge theo tag</b><span>product-42</span></div></div><div class="cl"><div class="nd k-red" data-id="d" data-r="0"><b>Purge toàn bộ</b><span>origin chịu tải lớn</span></div></div></div></div></div><figcaption><b>Hình 5.</b> Từ tốt nhất tới bất đắc dĩ</figcaption></figure>
+
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// Sau khi sửa sản phẩm: xoá mọi trang có gắn tag của nó (Cloudflare)</span>
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">xoaCacheSanPham</span><span class="p">(</span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">res</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span><span class="sb">`https://api.cloudflare.com/client/v4/zones/</span><span class="si">${</span><span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">CF_ZONE_ID</span><span class="si">}</span><span class="sb">/purge_cache`</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">method</span><span class="o">:</span><span class="w"> </span><span class="s1">'POST'</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">headers</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">authorization</span><span class="o">:</span><span class="w"> </span><span class="sb">`Bearer </span><span class="si">${</span><span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">CF_API_TOKEN</span><span class="si">}</span><span class="sb">`</span><span class="p">,</span><span class="w"> </span><span class="s1">'content-type'</span><span class="o">:</span><span class="w"> </span><span class="s1">'application/json'</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">body</span><span class="o">:</span><span class="w"> </span><span class="kt">JSON.stringify</span><span class="p">({</span><span class="w"> </span><span class="nx">tags</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="sb">`product-</span><span class="si">${</span><span class="nx">id</span><span class="si">}</span><span class="sb">`</span><span class="p">]</span><span class="w"> </span><span class="p">}),</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">res</span><span class="p">.</span><span class="nx">ok</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="sb">`Không xoá được cache: </span><span class="si">${</span><span class="nx">res</span><span class="p">.</span><span class="nx">status</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<span class="p">}</span>
+<span class="c1">// Khi trả trang sản phẩm, origin gắn header:  Cache-Tag: product-42, category-ao</span>
+</pre></div>
+
+<figure class="trf"><div class="fs"><div class="trace" data-s="[{&quot;l&quot;: [1], &quot;v&quot;: [[&quot;MISS&quot;], [&quot;dựng trang, 400 ms&quot;], [&quot;410 ms&quot;]], &quot;t&quot;: &quot;Lượt đầu tiên luôn phải trả giá.&quot;}, {&quot;l&quot;: [2], &quot;v&quot;: [[&quot;HIT, tuổi 30&quot;], [&quot;nghỉ&quot;], [&quot;10 ms&quot;]], &quot;t&quot;: &quot;Còn trong 60 giây nên trả ngay.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;bản cũ, tuổi 70&quot;], [&quot;dựng lại ở phía sau&quot;], [&quot;10 ms&quot;]], &quot;t&quot;: &quot;Quá 60 giây nhưng còn trong cửa sổ 600 giây: khách nhận bản cũ ngay, CDN tự đi lấy bản mới.&quot;}, {&quot;l&quot;: [4], &quot;v&quot;: [[&quot;HIT, bản mới&quot;], [&quot;nghỉ&quot;], [&quot;10 ms&quot;]], &quot;t&quot;: &quot;Người kế tiếp hưởng bản mới. Không ai phải chờ origin.&quot;}, {&quot;l&quot;: [5], &quot;v&quot;: [[&quot;MISS&quot;], [&quot;dựng trang, 400 ms&quot;], [&quot;410 ms&quot;]], &quot;t&quot;: &quot;Quá cả hai cửa sổ thì phải chờ như lần đầu.&quot;}]"><pre class="tc hl"><span class="ln" data-n="1"><i>1</i>Giây 0: khách A</span><span class="ln" data-n="2"><i>2</i>Giây 30: khách B</span><span class="ln" data-n="3"><i>3</i>Giây 70: khách C</span><span class="ln" data-n="4"><i>4</i>Giây 71: khách D</span><span class="ln" data-n="5"><i>5</i>Giây 900: khách E, từ giây 71 không ai vào</span></pre><div class="tg" style="--n:3"><div class="tcl k-blue"><h4>CDN trả lời</h4><div class="tv"></div></div><div class="tcl k-green"><h4>Origin làm gì</h4><div class="tv"></div></div><div class="tcl k-violet"><h4>Khách chờ</h4><div class="tv"></div></div></div><p class="tn" aria-live="polite"></p><div class="ctl"><button type="button" data-a="p">Bước trước</button><button type="button" data-a="n" class="pri">Bước tiếp</button><span class="tk"></span></div></div></div><figcaption><b>Hình 6.</b> s-maxage=60, stale-while-revalidate=600 theo thời gian</figcaption></figure>
+
+<h2 id="s6"><span class="n">6</span> Chạy code ở edge</h2>
+<p>CDN hiện đại chạy được cả code: chuyển hướng theo quốc gia, kiểm tra token, A/B test, đổi kích thước ảnh.</p>
+<div class="code"><div class="cb"><span>js</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// Cloudflare Worker: chia A/B 10% không cần đụng tới origin</span>
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">async</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span><span class="nx">request</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">url</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">URL</span><span class="p">(</span><span class="nx">request</span><span class="p">.</span><span class="nx">url</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">url</span><span class="p">.</span><span class="nx">pathname</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="s1">'/'</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span><span class="nx">request</span><span class="p">);</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">cu</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sr">/(?:^|; )nhom=(a|b)/</span><span class="p">.</span><span class="nx">exec</span><span class="p">(</span><span class="nx">request</span><span class="p">.</span><span class="nx">headers</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s1">'cookie'</span><span class="p">)</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s1">''</span><span class="p">)</span><span class="o">?</span><span class="p">.[</span><span class="mf">1</span><span class="p">];</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">nhom</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">cu</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="p">(</span><span class="nb">Math</span><span class="p">.</span><span class="nx">random</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mf">0.1</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s1">'b'</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s1">'a'</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">nhom</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s1">'b'</span><span class="p">)</span><span class="w"> </span><span class="nx">url</span><span class="p">.</span><span class="nx">pathname</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'/trang-chu-moi'</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">res</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">Response</span><span class="p">((</span><span class="k">await</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span><span class="nx">url</span><span class="p">,</span><span class="w"> </span><span class="nx">request</span><span class="p">)).</span><span class="nx">body</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">headers</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s1">'content-type'</span><span class="o">:</span><span class="w"> </span><span class="s1">'text/html; charset=utf-8'</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">cu</span><span class="p">)</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">headers</span><span class="p">.</span><span class="nx">append</span><span class="p">(</span><span class="s1">'set-cookie'</span><span class="p">,</span><span class="w"> </span><span class="sb">`nhom=</span><span class="si">${</span><span class="nx">nhom</span><span class="si">}</span><span class="sb">; Path=/; Max-Age=2592000; Secure; SameSite=Lax`</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">res</span><span class="p">.</span><span class="nx">headers</span><span class="p">.</span><span class="nx">set</span><span class="p">(</span><span class="s1">'cache-control'</span><span class="p">,</span><span class="w"> </span><span class="s1">'private, no-store'</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">res</span><span class="p">;</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">};</span>
+</pre></div>
+<p>Database vẫn ở một chỗ: function ở edge gọi về database xa nhiều lượt có thể còn chậm hơn.</p>
+<h2 id="s7"><span class="n">7</span> Bảo vệ origin</h2>
+<ul>
+<li>Chỉ cho IP của CDN (hoặc kết nối riêng như Cloudflare Tunnel) vào origin. Nếu không, kẻ tấn công tìm ra IP gốc và đi vòng qua CDN.</li>
+<li>Bật giới hạn tốc độ và WAF.</li>
+<li>Bật <strong>origin shield</strong>: các PoP hỏi chung một điểm trung gian thay vì cùng dồn về origin.</li>
+</ul>
+<h2 id="s8"><span class="n">8</span> Chọn nhà cung cấp</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th></th>
+<th>Điểm mạnh</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cloudflare</td>
+<td>Gói miễn phí tốt, có Workers, có PoP tại Việt Nam</td>
+</tr>
+<tr>
+<td>CloudFront</td>
+<td>Khớp với AWS (S3, ALB)</td>
+</tr>
+<tr>
+<td>Fastly</td>
+<td>Purge rất nhanh, cấu hình linh hoạt</td>
+</tr>
+<tr>
+<td>Bunny</td>
+<td>Giá thấp, đơn giản</td>
+</tr>
+</tbody>
+</table></div>
+<p>Dùng Vercel hoặc Netlify thì CDN đã có sẵn.</p>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Cache trang có <code>Set-Cookie</code> hoặc dữ liệu cá nhân: người lạ nhận phiên của nhau. Đây là lỗi nghiêm trọng nhất với CDN.</li>
+<li>Quên cấu hình CORS cho font và ảnh trên tên miền CDN.</li>
+<li>TTL dài cho file <strong>không</strong> có mã băm: người dùng kẹt ở bản cũ.</li>
+<li>Tỉ lệ trúng thấp mà không ai xem. Hãy theo dõi hằng tuần.</li>
+</ul>
+</div>
+<h2 id="s9"><span class="n">9</span> Làm từng bước: đặt một trang sau CDN</h2>
+<h3 id="s9.1"><span class="n">9.1</span> Chuẩn bị origin trước</h3>
+<p>Đặt đúng <code>Cache-Control</code> ở server trước khi bật CDN. CDN chỉ khuếch đại cấu hình bạn đang có, kể cả cấu hình sai.</p>
+<div class="code"><div class="cb"><span>js</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nx">app</span><span class="p">.</span><span class="nx">use</span><span class="p">(</span><span class="s1">'/assets'</span><span class="p">,</span><span class="w"> </span><span class="nx">express</span><span class="p">.</span><span class="k">static</span><span class="p">(</span><span class="s1">'dist/assets'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">immutable</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nx">maxAge</span><span class="o">:</span><span class="w"> </span><span class="s1">'1y'</span><span class="w"> </span><span class="p">}));</span>
+<span class="nx">app</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s1">'/'</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">req</span><span class="p">,</span><span class="w"> </span><span class="nx">res</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">set</span><span class="p">(</span><span class="s1">'Cache-Control'</span><span class="p">,</span><span class="w"> </span><span class="s1">'public, max-age=0, s-maxage=60, stale-while-revalidate=600'</span><span class="p">).</span><span class="nx">send</span><span class="p">(</span><span class="nx">html</span><span class="p">));</span>
+<span class="nx">app</span><span class="p">.</span><span class="nx">use</span><span class="p">(</span><span class="s1">'/tai-khoan'</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">req</span><span class="p">,</span><span class="w"> </span><span class="nx">res</span><span class="p">,</span><span class="w"> </span><span class="nx">next</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">set</span><span class="p">(</span><span class="s1">'Cache-Control'</span><span class="p">,</span><span class="w"> </span><span class="s1">'private, no-store'</span><span class="p">);</span><span class="w"> </span><span class="nx">next</span><span class="p">();</span><span class="w"> </span><span class="p">});</span>
+</pre></div>
+<h3 id="s9.2"><span class="n">9.2</span> Trỏ DNS và đo hai lần</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">2</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span>curl<span class="w"> </span>-s<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-D<span class="w"> </span>-<span class="w"> </span>-w<span class="w"> </span><span class="s1">'TTFB %{time_starttransfer}s\n'</span><span class="w"> </span>https://shoplan.vn/<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-iE<span class="w"> </span><span class="s1">'cache-status|^age|TTFB'</span>
+<span class="k">done</span>
+</pre></div>
+<p>Lần một <code>MISS</code>, lần hai phải là <code>HIT</code> với TTFB nhỏ hơn hẳn. Nhiều CDN mặc định <strong>không</strong> cache HTML; nếu thấy <code>DYNAMIC</code>, bạn cần thêm quy tắc cho đường dẫn đó.</p>
+<h3 id="s9.3"><span class="n">9.3</span> Kiểm tra trang riêng tư</h3>
+<p>Đăng nhập bằng hai tài khoản ở hai trình duyệt, mở <code>/tai-khoan</code>. Header phải là <code>no-store</code> và không bao giờ có <code>HIT</code>. Đừng bỏ qua bước này.</p>
+<h3 id="s9.4"><span class="n">9.4</span> Khoá cửa sau</h3>
+<p>Tường lửa của origin chỉ nhận kết nối từ CDN. Thử gọi thẳng vào IP gốc: phải bị từ chối.</p>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">curl<span class="w"> </span>-m<span class="w"> </span><span class="m">5</span><span class="w"> </span>-H<span class="w"> </span><span class="s1">'Host: shoplan.vn'</span><span class="w"> </span>http://203.0.113.10/<span class="w">     </span><span class="c1"># mong đợi: hết giờ</span>
+</pre></div>
+<h3 id="s9.5"><span class="n">9.5</span> Theo dõi hằng tuần</h3>
+<p>Tỉ lệ trúng theo <strong>số byte</strong> cho biết tiền băng thông, theo <strong>số request</strong> cho biết tải của origin. Xem danh sách URL trượt nhiều nhất và sửa từ trên xuống. Các tầng cache khác nằm ở bài <a href="72-caching.html">Caching</a>.</p>
+<h2 id="s10"><span class="n">10</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Kiểm tra header cache của ba trang bạn hay dùng, tìm nội dung <code>MISS</code> đáng lẽ phải <code>HIT</code>.</li>
+<li>Đặt trang tĩnh sau Cloudflare, đo TTFB trước và sau.</li>
+<li>Viết quy tắc cache cho từng loại nội dung của dự án.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>CDN có giúp API động không?</strong> Có: kết nối TLS kết thúc gần người dùng và đi trên đường mạng tốt hơn, dù không cache nội dung.</p>
+</div>
+<h2 id="s11"><span class="n">11</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Header nào cho phép CDN giữ 60 giây nhưng trình duyệt luôn hỏi lại?</legend><button type="button" data-ok="0"><code>max-age=60</code></button><button type="button" data-ok="1"><code>max-age=0, s-maxage=60</code></button><button type="button" data-ok="0"><code>no-store</code></button><p class="why" hidden><code>s-maxage</code> chỉ áp dụng cho cache dùng chung như CDN.</p></fieldset><fieldset><legend>Trang tài khoản của khách này hiện cho khách khác. Nguyên nhân dễ gặp nhất?</legend><button type="button" data-ok="1">CDN đã cache một trang theo người dùng</button><button type="button" data-ok="0">DNS trỏ sai</button><button type="button" data-ok="0">Chứng chỉ TLS hết hạn</button><p class="why" hidden>Trang có dữ liệu cá nhân phải trả <code>private, no-store</code>.</p></fieldset><fieldset><legend>Cách làm mới file JavaScript tốt nhất là?</legend><button type="button" data-ok="0">Purge toàn bộ CDN mỗi lần phát hành</button><button type="button" data-ok="1">Đổi tên file theo mã băm nội dung</button><button type="button" data-ok="0">Đặt TTL 5 phút</button><p class="why" hidden>Tên mới thì không cache nào có bản cũ, và file cũ vẫn phục vụ người đang mở trang.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://www.cloudflare.com/learning/cdn/what-is-a-cdn/">Cloudflare Learning</a>, <a target="_blank" rel="noopener" href="https://web.dev/articles/content-delivery-networks">web.dev: CDN</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="76-seo.html"><span>Bài trước</span><b>SEO</b></a><a class="nx" href="78-sentry.html"><span>Bài tiếp theo</span><b>Sentry</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

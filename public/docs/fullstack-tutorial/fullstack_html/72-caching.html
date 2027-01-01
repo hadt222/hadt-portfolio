@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caching | Full-stack tutorial</title>
+<meta name="description" content="Lưu tạm để nhanh hơn: các tầng cache, HTTP cache, chiến lược và cách làm mới">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s10" data-n="72">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">10.11 Caching</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">10. Software Architecture &amp; Engineering, kiến trúc và kỹ thuật phần mềm</p><h1>Caching</h1><p class="vi">Lưu tạm để nhanh hơn: các tầng cache, HTTP cache, chiến lược và cách làm mới</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="62-oop.html" data-n="62">OOP</a></li><li><a href="63-functional-programming.html" data-n="63">FP</a></li><li><a href="64-dsa.html" data-n="64">DSA</a></li><li><a href="65-solid.html" data-n="65">SOLID</a></li><li><a href="66-design-patterns.html" data-n="66">Patterns</a></li><li><a href="67-mvc.html" data-n="67">MVC</a></li><li><a href="68-clean-architecture.html" data-n="68">Clean</a></li><li><a href="69-microservices.html" data-n="69">Microservices</a></li><li><a href="70-system-design.html" data-n="70">System Design</a></li><li><a href="71-message-queues.html" data-n="71">Queues</a></li><li><a href="72-caching.html" aria-current=page data-n="72">Caching</a></li><li><a href="73-load-balancing.html" data-n="73">Load Balancing</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Hai câu hỏi trước khi cache</a></li><li><a href="#s2">HTTP cache</a></li><li><a href="#s3">Chiến lược ở tầng ứng dụng</a></li><li><a href="#s4">Cache có gộp request</a></li><li><a href="#s5">Làm mới cache</a></li><li><a href="#s6">Đo hiệu quả</a></li><li><a href="#s7">Mô phỏng: hai người sửa cùng lúc</a></li><li><a href="#s8">Thử ngay: stampede và cách gộp request</a></li><li><a href="#s9">Làm từng bước: thêm cache cho trang danh mục</a></li><li><a href="#s10">Thực hành và ôn tập</a></li><li><a href="#s11">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-violet"><div class="bl">Chiến lược</div><div class="lf"><span>Cache-aside</span><span>Write-through</span><span>Write-behind</span></div></div><div class="br k-amber"><div class="bl">Làm mới</div><div class="lf"><span>TTL</span><span>Xoá theo sự kiện</span><span>Khoá có phiên bản</span></div></div><div class="br k-rose"><div class="bl">Sự cố</div><div class="lf"><span>Stampede</span><span>Dữ liệu cũ</span><span>Lộ dữ liệu riêng</span></div></div></div><div class="ct">Caching</div><div class="sd r"><div class="br k-blue"><div class="bl">Các tầng</div><div class="lf"><span>Trình duyệt</span><span>CDN</span><span>Ứng dụng, Redis</span><span>Database</span></div></div><div class="br k-green"><div class="bl">HTTP cache</div><div class="lf"><span>Cache-Control</span><span>ETag, 304</span><span>stale-while-revalidate</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Caching</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Hai câu hỏi trước khi cache</h2>
+<ol>
+<li>Dữ liệu cũ một chút <strong>có chấp nhận được không?</strong> Danh mục sản phẩm thì được, số dư tài khoản thì không.</li>
+<li>Có được đọc lại nhiều lần không? Nếu mỗi khoá chỉ đọc một lần thì cache chỉ thêm việc.</li>
+</ol>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:50px" data-e="[{&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;tr\u01b0\u1ee3t&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;a&quot;, &quot;t&quot;: &quot;tr\u01b0\u1ee3t&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;r&quot;, &quot;t&quot;: &quot;tr\u01b0\u1ee3t&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;r&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;tr\u01b0\u1ee3t&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-green" data-id="b" data-r="0"><b>Trình duyệt</b><span>0 ms</span></div></div><div class="cl"><div class="nd k-blue" data-id="c" data-r="0"><b>CDN</b><span>10 đến 30 ms</span></div></div><div class="cl"><div class="nd k-violet" data-id="a" data-r="0"><b>Cache trong app</b><span>dưới 1 ms</span></div></div><div class="cl"><div class="nd k-rose" data-id="r" data-r="0"><b>Redis</b><span>1 ms</span></div></div><div class="cl"><div class="nd k-amber" data-id="d" data-r="0"><b>Database</b><span>5 đến 500 ms</span></div></div></div></div></div><figcaption><b>Hình 2.</b> Request dừng ở tầng đầu tiên có câu trả lời</figcaption></figure>
+
+<h2 id="s2"><span class="n">2</span> HTTP cache</h2>
+<p>Tầng rẻ nhất: request không hề tới máy chủ của bạn.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Header</th>
+<th>Dùng cho</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>public, max-age=31536000, immutable</code></td>
+<td>File có mã băm trong tên: <code>app-9f3a.js</code></td>
+</tr>
+<tr>
+<td><code>no-cache</code></td>
+<td>HTML: được lưu, nhưng <strong>phải hỏi lại</strong> trước khi dùng</td>
+</tr>
+<tr>
+<td><code>private, max-age=60</code></td>
+<td>Dữ liệu của riêng người dùng, CDN không được lưu</td>
+</tr>
+<tr>
+<td><code>public, s-maxage=60, stale-while-revalidate=300</code></td>
+<td>API công khai, để CDN giữ</td>
+</tr>
+<tr>
+<td><code>no-store</code></td>
+<td>Thông tin nhạy cảm, không lưu ở đâu cả</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>no-cache</code> không có nghĩa là "không cache". Muốn cấm lưu phải dùng <code>no-store</code>.</p>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="ETag: hỏi lại mà không tải lại" viewBox="0 0 672 196"><defs><marker id="g3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="168.0" y1="36" x2="168.0" y2="196" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="93.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="168.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Trình duyệt</text><line x1="504.0" y1="36" x2="504.0" y2="196" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="429.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="504.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">Máy chủ</text><g class="st"><text x="336.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">GET /products</text><line x1="169.0" y1="70" x2="502.0" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><text x="336.0" y="90" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">200, ETag: &quot;a1b2&quot;, 80 KB</text><line x1="503.0" y1="95" x2="170.0" y2="95" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g3)"/></g><g class="st"><text x="336.0" y="115" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">GET /products, If-None-Match: &quot;a1b2&quot;</text><line x1="169.0" y1="120" x2="502.0" y2="120" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><text x="336.0" y="140" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">304 Not Modified, không có body</text><line x1="503.0" y1="145" x2="170.0" y2="145" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g3)"/></g><g class="st"><rect x="14" y="158" width="644" height="22" rx="5" fill="var(--amber-b)" stroke="var(--amber)" stroke-opacity=".5"/><text x="336.0" y="173" font-size="10.8" fill="var(--amber)" text-anchor="middle">Dữ liệu đã đổi thì trả 200 kèm ETag mới</text></g></svg></div><figcaption><b>Hình 3.</b> ETag: hỏi lại mà không tải lại</figcaption></figure>
+
+<p><strong>stale-while-revalidate:</strong> trả ngay bản cũ rồi làm mới phía sau. Người dùng không bao giờ phải chờ.</p>
+<h2 id="s3"><span class="n">3</span> Chiến lược ở tầng ứng dụng</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Chiến lược</th>
+<th>Đọc</th>
+<th>Ghi</th>
+<th>Hợp với</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Cache-aside</strong></td>
+<td>App tra cache, trượt thì đọc DB rồi cất</td>
+<td>Ghi DB, xoá cache</td>
+<td>Mặc định cho đa số</td>
+</tr>
+<tr>
+<td><strong>Write-through</strong></td>
+<td>Như trên</td>
+<td>Ghi cache và DB cùng lúc</td>
+<td>Đọc ngay sau khi ghi</td>
+</tr>
+<tr>
+<td><strong>Write-behind</strong></td>
+<td>Như trên</td>
+<td>Ghi cache, DB ghi sau theo lô</td>
+<td>Đếm lượt xem; chấp nhận mất một ít</td>
+</tr>
+</tbody>
+</table></div>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>Sửa giá</b></div></div><div class="cl"><div class="nd k-green" data-id="b" data-r="0"><b>1. UPDATE database</b></div></div><div class="cl"><div class="nd k-rose" data-id="c" data-r="0"><b>2. DEL product:42</b></div></div><div class="cl"><div class="nd k-blue" data-id="d" data-r="0"><b>Lần đọc sau nạp giá mới</b></div></div></div></div></div><figcaption><b>Hình 4.</b> Khi ghi: cập nhật database trước, sau đó XOÁ cache</figcaption></figure>
+
+<p>Xoá thay vì ghi đè giúp tránh việc hai lần ghi đồng thời để lại giá trị sai trong cache.</p>
+<h2 id="s4"><span class="n">4</span> Cache có gộp request</h2>
+<p>Khi khoá "nóng" hết hạn, hàng trăm request cùng đổ vào database (<strong>stampede</strong>). Gộp chúng thành một:</p>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kr">type</span><span class="w"> </span><span class="nx">O</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">v</span><span class="o">:</span><span class="w"> </span><span class="kt">T</span><span class="p">;</span><span class="w"> </span><span class="nx">het</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="w"> </span><span class="p">};</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nx">Cache</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">#kho</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Map</span><span class="o">&lt;</span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">O</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;&gt;</span><span class="p">();</span>
+<span class="w">  </span><span class="n">#dangNap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Map</span><span class="o">&lt;</span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;&gt;</span><span class="p">();</span>
+<span class="w">  </span><span class="kr">constructor</span><span class="p">(</span><span class="k">private</span><span class="w"> </span><span class="nx">ttlMs</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">,</span><span class="w"> </span><span class="k">private</span><span class="w"> </span><span class="nx">toiDa</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1000</span><span class="p">,</span><span class="w"> </span><span class="k">private</span><span class="w"> </span><span class="nx">bayGio</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">Date</span><span class="p">.</span><span class="nx">now</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+
+<span class="w">  </span><span class="k">async</span><span class="w"> </span><span class="nx">lay</span><span class="p">(</span><span class="nx">khoa</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">nap</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">o</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="n">#kho</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="nx">khoa</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">o</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">o</span><span class="p">.</span><span class="nx">het</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">bayGio</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="k">this</span><span class="p">.</span><span class="n">#kho</span><span class="p">.</span><span class="ow">delete</span><span class="p">(</span><span class="nx">khoa</span><span class="p">);</span>
+<span class="w">      </span><span class="k">this</span><span class="p">.</span><span class="n">#kho</span><span class="p">.</span><span class="nx">set</span><span class="p">(</span><span class="nx">khoa</span><span class="p">,</span><span class="w"> </span><span class="nx">o</span><span class="p">);</span><span class="w">                          </span><span class="c1">// đưa về cuối: vừa được dùng (LRU)</span>
+<span class="w">      </span><span class="k">return</span><span class="w"> </span><span class="nx">o</span><span class="p">.</span><span class="nx">v</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">dang</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="n">#dangNap</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="nx">khoa</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">dang</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">dang</span><span class="p">;</span><span class="w">                             </span><span class="c1">// có người đang nạp thì đợi chung</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">nap</span><span class="p">()</span>
+<span class="w">      </span><span class="p">.</span><span class="nx">then</span><span class="p">((</span><span class="nx">v</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">this</span><span class="p">.</span><span class="n">#kho</span><span class="p">.</span><span class="ow">delete</span><span class="p">(</span><span class="nx">khoa</span><span class="p">);</span>
+<span class="w">        </span><span class="k">this</span><span class="p">.</span><span class="n">#kho</span><span class="p">.</span><span class="nx">set</span><span class="p">(</span><span class="nx">khoa</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">v</span><span class="p">,</span><span class="w"> </span><span class="nx">het</span><span class="o">:</span><span class="w"> </span><span class="kt">this.bayGio</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">ttlMs</span><span class="w"> </span><span class="p">});</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">this</span><span class="p">.</span><span class="n">#kho</span><span class="p">.</span><span class="nx">size</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">toiDa</span><span class="p">)</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="n">#kho</span><span class="p">.</span><span class="ow">delete</span><span class="p">(</span><span class="k">this</span><span class="p">.</span><span class="n">#kho</span><span class="p">.</span><span class="nx">keys</span><span class="p">().</span><span class="nx">next</span><span class="p">().</span><span class="nx">value</span><span class="o">!</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nx">v</span><span class="p">;</span>
+<span class="w">      </span><span class="p">})</span>
+<span class="w">      </span><span class="p">.</span><span class="k">finally</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="n">#dangNap</span><span class="p">.</span><span class="ow">delete</span><span class="p">(</span><span class="nx">khoa</span><span class="p">));</span>
+<span class="w">    </span><span class="k">this</span><span class="p">.</span><span class="n">#dangNap</span><span class="p">.</span><span class="nx">set</span><span class="p">(</span><span class="nx">khoa</span><span class="p">,</span><span class="w"> </span><span class="nx">p</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">p</span><span class="p">;</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="nx">xoa</span><span class="p">(</span><span class="nx">khoa</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="n">#kho</span><span class="p">.</span><span class="ow">delete</span><span class="p">(</span><span class="nx">khoa</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">cache</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">Cache</span><span class="o">&lt;</span><span class="kt">number</span><span class="o">&gt;</span><span class="p">(</span><span class="mf">1000</span><span class="p">);</span>
+<span class="kd">let</span><span class="w"> </span><span class="nx">soLan</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">nap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">soLan</span><span class="o">++</span><span class="p">;</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Promise</span><span class="p">((</span><span class="nx">r</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setTimeout</span><span class="p">(</span><span class="nx">r</span><span class="p">,</span><span class="w"> </span><span class="mf">20</span><span class="p">));</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mf">7</span><span class="p">;</span><span class="w"> </span><span class="p">};</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">kq</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nb">Promise</span><span class="p">.</span><span class="nx">all</span><span class="p">(</span><span class="nb">Array</span><span class="p">.</span><span class="kr">from</span><span class="p">({</span><span class="w"> </span><span class="nx">length</span><span class="o">:</span><span class="w"> </span><span class="kt">100</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">cache</span><span class="p">.</span><span class="nx">lay</span><span class="p">(</span><span class="s1">'k'</span><span class="p">,</span><span class="w"> </span><span class="nx">nap</span><span class="p">)));</span>
+<span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">kq</span><span class="p">.</span><span class="nx">length</span><span class="p">,</span><span class="w"> </span><span class="nx">soLan</span><span class="p">);</span><span class="w">                         </span><span class="c1">// 100 1</span>
+</pre></div>
+<h2 id="s5"><span class="n">5</span> Làm mới cache</h2>
+<p>"Có hai việc khó trong khoa học máy tính: làm mới cache và đặt tên."</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;a2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;b2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;c2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-green" data-id="a" data-r="0"><b>TTL</b><span>tự hết hạn, đơn giản</span></div></div><div class="cl"><div class="nd k-amber" data-id="b" data-r="0"><b>Xoá khi có thay đổi</b><span>chính xác, dễ sót</span></div></div><div class="cl"><div class="nd k-violet" data-id="c" data-r="0"><b>Khoá có phiên bản</b><span>user:7:v12</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="a2" data-r="1"><b>Dữ liệu cũ tối đa bằng TTL</b></div></div><div class="cl"><div class="nd k-green" data-id="b2" data-r="1"><b>Cần biết khoá nào bị ảnh hưởng</b></div></div><div class="cl"><div class="nd k-green" data-id="c2" data-r="1"><b>Đổi phiên bản là bỏ hết khoá cũ</b></div></div></div></div></div><figcaption><b>Hình 5.</b> Ba cách, thường kết hợp</figcaption></figure>
+
+<p>Luôn đặt TTL kể cả khi đã xoá theo sự kiện: nó là lưới an toàn khi bạn quên một chỗ.</p>
+<h2 id="s6"><span class="n">6</span> Đo hiệu quả</h2>
+<div class="code"><div class="cb"><span>js</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kd">const</span><span class="w"> </span><span class="nx">trungBinh</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">tiLeTrung</span><span class="p">,</span><span class="w"> </span><span class="nx">msTrung</span><span class="p">,</span><span class="w"> </span><span class="nx">msTruot</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">tiLeTrung</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">msTrung</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="mf">1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nx">tiLeTrung</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">msTruot</span><span class="p">;</span>
+<span class="nx">trungBinh</span><span class="p">(</span><span class="mf">0.5</span><span class="p">,</span><span class="w"> </span><span class="mf">1</span><span class="p">,</span><span class="w"> </span><span class="mf">101</span><span class="p">)</span><span class="w">                  </span><span class="c1">// -&gt; 51</span>
+<span class="nx">trungBinh</span><span class="p">(</span><span class="mf">0.95</span><span class="p">,</span><span class="w"> </span><span class="mf">1</span><span class="p">,</span><span class="w"> </span><span class="mf">101</span><span class="p">).</span><span class="nx">toFixed</span><span class="p">(</span><span class="mf">1</span><span class="p">)</span><span class="w">      </span><span class="c1">// -&gt; 6.0</span>
+</pre></div>
+<p>Theo dõi <strong>tỉ lệ trúng</strong> (hit ratio). Từ 90% lên 99% nghĩa là database nhận ít request hơn 10 lần.</p>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>CDN lưu trang có thông tin cá nhân: người này thấy đơn hàng của người kia. Trang sau đăng nhập phải là <code>private</code> hoặc <code>no-store</code>.</li>
+<li>Khoá cache thiếu thành phần: quên ngôn ngữ, quyền, loại tiền tệ.</li>
+<li>Cache cả lỗi: API hỏng 1 giây, người dùng thấy lỗi 1 giờ.</li>
+<li>Dùng cache để che truy vấn thiếu index: cache nguội là hệ thống sập.</li>
+<li>Cache trong bộ nhớ của 5 máy chủ: mỗi máy một giá trị khác nhau.</li>
+</ul>
+</div>
+<h2 id="s7"><span class="n">7</span> Mô phỏng: hai người sửa cùng lúc</h2>
+
+<figure class="trf"><div class="fs"><div class="trace" data-s="[{&quot;l&quot;: [1], &quot;v&quot;: [[&quot;100&quot;], [&quot;cũ&quot;], [&quot;giá cũ&quot;]], &quot;t&quot;: &quot;Lan ghi trước.&quot;}, {&quot;l&quot;: [2], &quot;v&quot;: [[&quot;120&quot;], [&quot;cũ&quot;], [&quot;giá cũ&quot;]], &quot;t&quot;: &quot;Minh ghi sau. Giá đúng cuối cùng là 120.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;120&quot;], [&quot;120&quot;], [&quot;120&quot;]], &quot;t&quot;: &quot;Đang đúng.&quot;}, {&quot;l&quot;: [4], &quot;v&quot;: [[&quot;120&quot;], [&quot;100&quot;], [&quot;100, sai&quot;]], &quot;t&quot;: &quot;Lệnh của Lan tới sau và đè lên. Cache sai cho tới khi hết hạn, không ai biết.&quot;}, {&quot;l&quot;: [5], &quot;v&quot;: [[&quot;120&quot;], [&quot;trống&quot;], [&quot;120, đọc lại từ DB&quot;]], &quot;t&quot;: &quot;Xoá bao nhiêu lần, theo thứ tự nào cũng ra cùng kết quả. Lượt đọc kế tiếp nạp giá đúng.&quot;}]"><pre class="tc hl"><span class="ln" data-n="1"><i>1</i>Lan ghi database: giá = 100</span><span class="ln" data-n="2"><i>2</i>Minh ghi database: giá = 120</span><span class="ln" data-n="3"><i>3</i>Minh ghi cache: 120</span><span class="ln" data-n="4"><i>4</i>Lan ghi cache: 100 (đến muộn vì mạng chậm)</span><span class="ln" data-n="5"><i>5</i>Nếu cả hai chỉ XOÁ cache</span></pre><div class="tg" style="--n:3"><div class="tcl k-blue"><h4>Database</h4><div class="tv"></div></div><div class="tcl k-green"><h4>Cache</h4><div class="tv"></div></div><div class="tcl k-violet"><h4>Khách thấy</h4><div class="tv"></div></div></div><p class="tn" aria-live="polite"></p><div class="ctl"><button type="button" data-a="p">Bước trước</button><button type="button" data-a="n" class="pri">Bước tiếp</button><span class="tk"></span></div></div></div><figcaption><b>Hình 6.</b> Vì sao nên xoá cache thay vì ghi đè</figcaption></figure>
+
+<h2 id="s8"><span class="n">8</span> Thử ngay: stampede và cách gộp request</h2>
+
+<section class="play pc" data-k="js"><div class="ph"><b>200 request ập tới lúc cache vừa hết hạn</b><span>Sửa rồi bấm Chạy</span></div><div class="pb"><textarea id="play42" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="21">const cho = (ms) =&gt; new Promise(r =&gt; setTimeout(r, ms));
+let truyVan = 0;
+const docDB = async () =&gt; { truyVan++; await cho(50); return &#x27;danh mục&#x27;; };
+
+function taoCache({ gop }) {
+  let v; const dangNap = new Map();
+  return async (k) =&gt; {
+    if (v) return v;
+    if (gop &amp;&amp; dangNap.has(k)) return dangNap.get(k);
+    const p = docDB().then(x =&gt; (v = x));
+    if (gop) { dangNap.set(k, p); p.finally(() =&gt; dangNap.delete(k)); }
+    return p;
+  };
+}
+for (const gop of [false, true]) {
+  truyVan = 0;
+  const lay = taoCache({ gop });
+  await Promise.all(Array.from({ length: 200 }, () =&gt; lay(&#x27;menu&#x27;)));
+  console.log(gop ? &#x27;Có gộp:   &#x27; : &#x27;Không gộp:&#x27;, truyVan, &#x27;truy vấn tới database&#x27;);
+}</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<h2 id="s9"><span class="n">9</span> Làm từng bước: thêm cache cho trang danh mục</h2>
+<h3 id="s9.1"><span class="n">9.1</span> Đo để biết có đáng không</h3>
+<p>Ghi lại p95 của API, số lượt gọi mỗi phút và số lần dữ liệu thay đổi mỗi ngày. Đọc 5.000 lần mỗi phút, đổi 10 lần mỗi ngày: rất đáng.</p>
+<h3 id="s9.2"><span class="n">9.2</span> Bắt đầu từ tầng ngoài cùng</h3>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nx">res</span><span class="p">.</span><span class="nx">set</span><span class="p">(</span><span class="s1">'Cache-Control'</span><span class="p">,</span><span class="w"> </span><span class="s1">'public, max-age=0, s-maxage=60, stale-while-revalidate=300'</span><span class="p">);</span>
+</pre></div>
+<p>Một dòng này đã để CDN trả lời thay bạn phần lớn request. Kiểm tra bằng <code>curl -sI</code> hai lần liên tiếp và xem header <code>age</code> tăng lên.</p>
+<h3 id="s9.3"><span class="n">9.3</span> Thêm Redis cho phần tính toán nặng</h3>
+<p>Chỉ làm khi CDN chưa đủ. Khoá cache phải chứa <strong>mọi thứ ảnh hưởng tới kết quả</strong>:</p>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl">danhmuc:v3:lang=vi:khu=hcm:trang=2
+        │  └ thiếu ngôn ngữ thì khách Anh thấy tiếng Việt
+        └ đổi cấu trúc dữ liệu thì tăng số này, khỏi phải xoá tay
+</pre></div>
+<h3 id="s9.4"><span class="n">9.4</span> Xoá khi dữ liệu đổi</h3>
+<p>Sau khi quản trị viên lưu: ghi database, xoá khoá Redis, gọi API purge của CDN. Giữ TTL 60 giây làm lưới an toàn.</p>
+<h3 id="s9.5"><span class="n">9.5</span> Theo dõi</h3>
+<p>Tỉ lệ trúng, số lượt bị xoá do đầy bộ nhớ, thời gian phản hồi khi trượt. Tỉ lệ trúng dưới 50% thì xem lại khoá: có thể nó chứa thứ thay đổi liên tục như thời gian. Chi tiết về Redis ở bài <a href="24-redis.html">Redis</a>, về CDN ở bài <a href="77-cdn.html">Content Delivery Network (CDN)</a>.</p>
+<h2 id="s10"><span class="n">10</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Thêm <code>ETag</code> và <code>Cache-Control</code> cho một API, kiểm tra bằng <code>curl -I</code>.</li>
+<li>Mô phỏng 200 request đồng thời khi cache trống, có và không có gộp request.</li>
+<li>Liệt kê mọi cache trong hệ thống của bạn: ở đâu, TTL bao lâu, xoá khi nào?</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>TTL bao lâu là hợp lý?</strong> Bằng thời gian lâu nhất mà nghiệp vụ chấp nhận dữ liệu cũ. Chỉ 5 giây cũng đã giảm tải rất nhiều cho khoá nóng.</p>
+</div>
+<h2 id="s11"><span class="n">11</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>File <code>app-9f3a.js</code> nên có header nào?</legend><button type="button" data-ok="0"><code>no-store</code></button><button type="button" data-ok="1"><code>public, max-age=31536000, immutable</code></button><button type="button" data-ok="0"><code>private, max-age=60</code></button><p class="why" hidden>Tên chứa mã băm nội dung nên file này không bao giờ thay đổi.</p></fieldset><fieldset><legend><code>Cache-Control: no-cache</code> nghĩa là gì?</legend><button type="button" data-ok="0">Cấm lưu</button><button type="button" data-ok="1">Được lưu nhưng phải hỏi lại server trước khi dùng</button><button type="button" data-ok="0">Chỉ lưu trong RAM</button><p class="why" hidden>Muốn cấm lưu hoàn toàn phải dùng <code>no-store</code>.</p></fieldset><fieldset><legend>Tỉ lệ trúng tăng từ 98% lên 99% làm tải database thay đổi thế nào?</legend><button type="button" data-ok="0">Giảm 1%</button><button type="button" data-ok="1">Giảm một nửa</button><button type="button" data-ok="0">Không đổi</button><p class="why" hidden>Số request trượt giảm từ 2% xuống 1%, tức là còn một nửa.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching">MDN HTTP Caching</a>, <a target="_blank" rel="noopener" href="https://web.dev/articles/http-cache">web.dev: HTTP cache</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="71-message-queues.html"><span>Bài trước</span><b>Message Queues (RabbitMQ / Kafka)</b></a><a class="nx" href="73-load-balancing.html"><span>Bài tiếp theo</span><b>Load Balancing</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

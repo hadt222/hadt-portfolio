@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Core Web Vitals | Full-stack tutorial</title>
+<meta name="description" content="Ba chỉ số trải nghiệm thật: LCP, INP, CLS, cách đo và cách cải thiện">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s11" data-n="75">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">11.2 Core Web Vitals</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">11. Performance &amp; Monitoring, hiệu năng và giám sát</p><h1>Core Web Vitals</h1><p class="vi">Ba chỉ số trải nghiệm thật: LCP, INP, CLS, cách đo và cách cải thiện</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="74-lighthouse.html" data-n="74">Lighthouse</a></li><li><a href="75-core-web-vitals.html" aria-current=page data-n="75">Web Vitals</a></li><li><a href="76-seo.html" data-n="76">SEO</a></li><li><a href="77-cdn.html" data-n="77">CDN</a></li><li><a href="78-sentry.html" data-n="78">Sentry</a></li><li><a href="79-prometheus.html" data-n="79">Prometheus</a></li><li><a href="80-grafana.html" data-n="80">Grafana</a></li><li><a href="81-opentelemetry.html" data-n="81">OpenTelemetry</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Ba câu hỏi của người dùng</a></li><li><a href="#s2">Đo trên người dùng thật</a></li><li><a href="#s3">LCP: nội dung chính hiện nhanh</a></li><li><a href="#s4">INP: bấm là phản hồi</a></li><li><a href="#s5">CLS: trang đứng yên</a></li><li><a href="#s6">Làm từng bước: tìm và sửa INP kém</a></li><li><a href="#s7">Thực hành và ôn tập</a></li><li><a href="#s8">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Đo</div><div class="lf"><span>web-vitals</span><span>CrUX, Search Console</span><span>Phân vị 75</span></div></div><div class="br k-rose"><div class="bl">Cải thiện</div><div class="lf"><span>Ảnh, TTFB, preload</span><span>Chia nhỏ long task</span><span>Giữ chỗ trước</span></div></div><div class="br k-teal"><div class="bl">Liên quan</div><div class="lf"><span>TTFB, FCP</span></div></div></div><div class="ct">Core Web Vitals</div><div class="sd r"><div class="br k-blue"><div class="bl">LCP</div><div class="lf"><span>Nội dung chính hiện ra</span><span>Tốt: dưới 2,5 giây</span></div></div><div class="br k-green"><div class="bl">INP</div><div class="lf"><span>Phản hồi khi bấm</span><span>Tốt: dưới 200 ms</span></div></div><div class="br k-violet"><div class="bl">CLS</div><div class="lf"><span>Trang không xô lệch</span><span>Tốt: dưới 0,1</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Core Web Vitals</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Ba câu hỏi của người dùng</h2>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Ngưỡng của từng chỉ số, tính ở phân vị 75" viewBox="0 0 672 190"><g font-size="13" font-weight="700"><text x="12" y="36">LCP</text><text x="12" y="96">INP</text><text x="12" y="156">CLS</text></g><g font-size="10.5" fill="var(--gray)"><text x="12" y="52">Hiện chưa?</text><text x="12" y="112">Có phản hồi?</text><text x="12" y="172">Có nhảy chỗ?</text></g><g><rect x="110" y="20" width="180" height="26" fill="var(--green-s)"/><rect x="290" y="20" width="180" height="26" fill="var(--amber-s)"/><rect x="470" y="20" width="180" height="26" fill="var(--red-s)"/><rect x="110" y="80" width="180" height="26" fill="var(--green-s)"/><rect x="290" y="80" width="180" height="26" fill="var(--amber-s)"/><rect x="470" y="80" width="180" height="26" fill="var(--red-s)"/><rect x="110" y="140" width="180" height="26" fill="var(--green-s)"/><rect x="290" y="140" width="180" height="26" fill="var(--amber-s)"/><rect x="470" y="140" width="180" height="26" fill="var(--red-s)"/></g><g font-size="11" font-weight="700" fill="#fff" text-anchor="middle"><text x="200" y="37">Tốt</text><text x="380" y="37">Cần cải thiện</text><text x="560" y="37">Kém</text><text x="200" y="97">Tốt</text><text x="380" y="97">Cần cải thiện</text><text x="560" y="97">Kém</text><text x="200" y="157">Tốt</text><text x="380" y="157">Cần cải thiện</text><text x="560" y="157">Kém</text></g><g font-size="11" text-anchor="middle" font-weight="700"><text x="290" y="62">2,5 giây</text><text x="470" y="62">4 giây</text><text x="290" y="122">200 ms</text><text x="470" y="122">500 ms</text><text x="290" y="182">0,1</text><text x="470" y="182">0,25</text></g></svg></div><figcaption><b>Hình 2.</b> Ngưỡng của từng chỉ số, tính ở phân vị 75</figcaption></figure>
+
+<p><strong>Phân vị 75</strong> nghĩa là 75% lượt truy cập phải đạt mức đó. Dùng trung bình sẽ che mất nhóm người dùng máy yếu, mạng chậm. Google dùng các chỉ số này như một tín hiệu xếp hạng, nhưng nội dung vẫn quan trọng hơn.</p>
+<h2 id="s2"><span class="n">2</span> Đo trên người dùng thật</h2>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">onCLS</span><span class="p">,</span><span class="w"> </span><span class="nx">onINP</span><span class="p">,</span><span class="w"> </span><span class="nx">onLCP</span><span class="p">,</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="nx">Metric</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'web-vitals'</span><span class="p">;</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">gui</span><span class="p">(</span><span class="nx">m</span><span class="o">:</span><span class="w"> </span><span class="kt">Metric</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">body</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">({</span><span class="w"> </span><span class="nx">ten</span><span class="o">:</span><span class="w"> </span><span class="kt">m.name</span><span class="p">,</span><span class="w"> </span><span class="nx">giaTri</span><span class="o">:</span><span class="w"> </span><span class="kt">m.value</span><span class="p">,</span><span class="w"> </span><span class="nx">muc</span><span class="o">:</span><span class="w"> </span><span class="kt">m.rating</span><span class="p">,</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">m.id</span><span class="p">,</span><span class="w"> </span><span class="nx">trang</span><span class="o">:</span><span class="w"> </span><span class="kt">location.pathname</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="c1">// sendBeacon vẫn gửi được khi người dùng đóng tab</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">navigator</span><span class="p">.</span><span class="nx">sendBeacon</span><span class="p">(</span><span class="s1">'/api/vitals'</span><span class="p">,</span><span class="w"> </span><span class="nx">body</span><span class="p">))</span><span class="w"> </span><span class="ow">void</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span><span class="s1">'/api/vitals'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">method</span><span class="o">:</span><span class="w"> </span><span class="s1">'POST'</span><span class="p">,</span><span class="w"> </span><span class="nx">body</span><span class="p">,</span><span class="w"> </span><span class="nx">keepalive</span><span class="o">:</span><span class="w"> </span><span class="kt">true</span><span class="w"> </span><span class="p">});</span>
+<span class="p">}</span>
+<span class="nx">onLCP</span><span class="p">(</span><span class="nx">gui</span><span class="p">);</span>
+<span class="nx">onINP</span><span class="p">(</span><span class="nx">gui</span><span class="p">);</span>
+<span class="nx">onCLS</span><span class="p">(</span><span class="nx">gui</span><span class="p">);</span>
+</pre></div>
+<p>Cần biết phần tử nào gây ra, import từ <code>web-vitals/attribution</code>: kết quả có thêm <code>attribution</code>.</p>
+<div class="code"><div class="cb"><span>sql</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">vitals</span><span class="w"> </span><span class="p">(</span><span class="n">ten</span><span class="w"> </span><span class="nb">text</span><span class="p">,</span><span class="w"> </span><span class="n">trang</span><span class="w"> </span><span class="nb">text</span><span class="p">,</span><span class="w"> </span><span class="n">gia_tri</span><span class="w"> </span><span class="n">double</span><span class="w"> </span><span class="k">precision</span><span class="p">,</span><span class="w"> </span><span class="n">luc</span><span class="w"> </span><span class="n">timestamptz</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="n">now</span><span class="p">());</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">vitals</span><span class="w"> </span><span class="p">(</span><span class="n">ten</span><span class="p">,</span><span class="w"> </span><span class="n">trang</span><span class="p">,</span><span class="w"> </span><span class="n">gia_tri</span><span class="p">)</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="s1">'LCP'</span><span class="p">,</span><span class="w"> </span><span class="s1">'/'</span><span class="p">,</span><span class="w"> </span><span class="mi">1800</span><span class="p">),</span><span class="w"> </span><span class="p">(</span><span class="s1">'LCP'</span><span class="p">,</span><span class="w"> </span><span class="s1">'/'</span><span class="p">,</span><span class="w"> </span><span class="mi">2100</span><span class="p">),</span><span class="w"> </span><span class="p">(</span><span class="s1">'LCP'</span><span class="p">,</span><span class="w"> </span><span class="s1">'/'</span><span class="p">,</span><span class="w"> </span><span class="mi">2400</span><span class="p">),</span><span class="w"> </span><span class="p">(</span><span class="s1">'LCP'</span><span class="p">,</span><span class="w"> </span><span class="s1">'/'</span><span class="p">,</span><span class="w"> </span><span class="mi">6000</span><span class="p">);</span>
+
+<span class="k">SELECT</span><span class="w"> </span><span class="n">trang</span><span class="p">,</span><span class="w"> </span><span class="n">ten</span><span class="p">,</span><span class="w"> </span><span class="k">count</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">luot</span><span class="p">,</span>
+<span class="w">       </span><span class="n">percentile_cont</span><span class="p">(</span><span class="mi">0</span><span class="p">.</span><span class="mi">75</span><span class="p">)</span><span class="w"> </span><span class="n">WITHIN</span><span class="w"> </span><span class="k">GROUP</span><span class="w"> </span><span class="p">(</span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">gia_tri</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">p75</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">vitals</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">luc</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">now</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nb">interval</span><span class="w"> </span><span class="s1">'7 days'</span>
+<span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">trang</span><span class="p">,</span><span class="w"> </span><span class="n">ten</span><span class="p">;</span>
+</pre></div>
+
+<section class="play pc" data-k="js"><div class="ph"><b>Trung bình che giấu người dùng khổ nhất</b><span>Sửa rồi bấm Chạy</span></div><div class="pb"><textarea id="play45" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">const luot = [
+  ...Array(60).fill(1500),   // mạng tốt, máy mạnh
+  ...Array(25).fill(3200),   // mạng trung bình
+  ...Array(15).fill(9000),   // máy yếu, mạng chậm
+];
+const p = (ds, q) =&gt; [...ds].sort((a, b) =&gt; a - b)[Math.ceil(ds.length * q) - 1];
+const tb = luot.reduce((a, b) =&gt; a + b) / luot.length;
+const muc = (ms) =&gt; ms &lt;= 2500 ? &#x27;Tốt&#x27; : ms &lt;= 4000 ? &#x27;Cần cải thiện&#x27; : &#x27;Kém&#x27;;
+
+for (const [ten, v] of [[&#x27;Trung vị (p50)&#x27;, p(luot, .5)], [&#x27;Trung bình&#x27;, tb], [&#x27;p75, số Google dùng&#x27;, p(luot, .75)], [&#x27;p95&#x27;, p(luot, .95)]])
+  console.log(ten.padEnd(22), Math.round(v), &#x27;ms&#x27;, muc(v));</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<h2 id="s3"><span class="n">3</span> LCP: nội dung chính hiện nhanh</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>TTFB</b><span>server trả HTML</span></div></div><div class="cl"><div class="nd k-red" data-id="b" data-r="0"><b>Chờ mới tải ảnh</b><span>trình duyệt chưa biết có ảnh</span></div></div><div class="cl"><div class="nd k-amber" data-id="c" data-r="0"><b>Tải ảnh</b><span>dung lượng</span></div></div><div class="cl"><div class="nd k-violet" data-id="d" data-r="0"><b>Chờ vẽ</b><span>JS, CSS chặn</span></div></div></div></div></div><figcaption><b>Hình 3.</b> Bốn đoạn của LCP, cắt đoạn dài nhất trước</figcaption></figure>
+
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Đoạn</th>
+<th>Cách cắt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TTFB</td>
+<td>CDN, cache HTML, bớt chuyển hướng, truy vấn nhanh hơn</td>
+</tr>
+<tr>
+<td>Chờ tải</td>
+<td>Đặt <code>&lt;img&gt;</code> ngay trong HTML, <code>fetchpriority="high"</code>, không lazy</td>
+</tr>
+<tr>
+<td>Tải</td>
+<td>AVIF hoặc WebP, <code>srcset</code> đúng kích thước</td>
+</tr>
+<tr>
+<td>Chờ vẽ</td>
+<td>Bớt CSS chặn, SSR thay vì chờ JS vẽ</td>
+</tr>
+</tbody>
+</table></div>
+<div class="code"><div class="cb"><span>html</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="cm">&lt;!-- Ảnh nền trong CSS thì trình duyệt thấy muộn: preload giúp nó --&gt;</span>
+<span class="p">&lt;</span><span class="nt">link</span> <span class="na">rel</span><span class="o">=</span><span class="s">"preload"</span> <span class="na">as</span><span class="o">=</span><span class="s">"image"</span> <span class="na">href</span><span class="o">=</span><span class="s">"/bia.avif"</span> <span class="na">fetchpriority</span><span class="o">=</span><span class="s">"high"</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">link</span> <span class="na">rel</span><span class="o">=</span><span class="s">"preconnect"</span> <span class="na">href</span><span class="o">=</span><span class="s">"https://cdn.example.com"</span><span class="p">&gt;</span>
+</pre></div>
+<h2 id="s4"><span class="n">4</span> INP: bấm là phản hồi</h2>
+<p>INP đo từ lúc người dùng bấm, chạm, gõ tới khi màn hình được vẽ lại, lấy gần như lần tệ nhất trong cả phiên.</p>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Một cú bấm gồm ba đoạn" viewBox="0 0 672 189"><defs><marker id="g4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="112.0" y1="36" x2="112.0" y2="189" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="37.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="112.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Người dùng</text><line x1="336.0" y1="36" x2="336.0" y2="189" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="261.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="336.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">Luồng chính</text><line x1="560.0" y1="36" x2="560.0" y2="189" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="485.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="560.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">Màn hình</text><g class="st"><text x="224.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">bấm nút</text><line x1="113.0" y1="70" x2="334.0" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b4)"/></g><g class="st"><path d="M336.0 83h18v14h-13" fill="none" stroke="var(--violet)" stroke-width="1.4" marker-end="url(#v4)"/><text x="361.0" y="94" font-size="10.8" fill="var(--violet)" text-anchor="start" class="h">1. chờ tác vụ khác xong (input delay)</text></g><g class="st"><path d="M336.0 109h18v14h-13" fill="none" stroke="var(--violet)" stroke-width="1.4" marker-end="url(#v4)"/><text x="361.0" y="120" font-size="10.8" fill="var(--violet)" text-anchor="start" class="h">2. chạy hàm xử lý (processing)</text></g><g class="st"><text x="448.0" y="142" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">3. tính bố cục và vẽ (presentation)</text><line x1="337.0" y1="147" x2="558.0" y2="147" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b4)"/></g><g class="st"><text x="336.0" y="167" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">thấy thay đổi</text><line x1="559.0" y1="172" x2="114.0" y2="172" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g4)"/></g></svg></div><figcaption><b>Hình 4.</b> Một cú bấm gồm ba đoạn</figcaption></figure>
+
+<div class="code"><div class="cb"><span>js</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kd">const</span><span class="w"> </span><span class="nx">nhuongLuong</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nb">globalThis</span><span class="p">.</span><span class="nx">scheduler</span><span class="o">?</span><span class="p">.</span><span class="k">yield</span><span class="o">?</span><span class="p">.()</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Promise</span><span class="p">((</span><span class="nx">r</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setTimeout</span><span class="p">(</span><span class="nx">r</span><span class="p">,</span><span class="w"> </span><span class="mf">0</span><span class="p">));</span>
+
+<span class="nx">nut</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s1">'click'</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">nut</span><span class="p">.</span><span class="nx">textContent</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'Đang lọc...'</span><span class="p">;</span><span class="w">           </span><span class="c1">// 1. phản hồi ngay</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">nhuongLuong</span><span class="p">();</span><span class="w">                       </span><span class="c1">// 2. cho trình duyệt vẽ</span>
+<span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">let</span><span class="w"> </span><span class="nx">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span><span class="w"> </span><span class="nx">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="nx">ds</span><span class="p">.</span><span class="nx">length</span><span class="p">;</span><span class="w"> </span><span class="nx">i</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mf">500</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="c1">// 3. chia việc nặng thành từng khúc</span>
+<span class="w">    </span><span class="nx">xuLy</span><span class="p">(</span><span class="nx">ds</span><span class="p">.</span><span class="nx">slice</span><span class="p">(</span><span class="nx">i</span><span class="p">,</span><span class="w"> </span><span class="nx">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">500</span><span class="p">));</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nx">nhuongLuong</span><span class="p">();</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">});</span>
+</pre></div>
+<p>Trong React: <code>useTransition</code> cho cập nhật nặng, ảo hoá danh sách dài, bớt re-render. Tính toán nặng thật sự thì đưa vào Web Worker. Đừng quên script bên thứ ba: chat, quảng cáo, phân tích thường là thủ phạm.</p>
+
+<section class="play pv" data-k="html"><div class="ph"><b>Bấm từng nút và nhìn dấu tròn đang quay</b><span>Sửa code, kết quả cập nhật ngay</span></div><div class="pb"><textarea id="play46" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="26">&lt;style&gt;
+  .quay { width: 34px; height: 34px; border: 4px solid #cbd5dd; border-top-color: #2364b8; border-radius: 50%; }
+  .hang { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  button { font: inherit; padding: 8px 12px; }
+&lt;/style&gt;
+&lt;div class=&quot;hang&quot;&gt;
+  &lt;div class=&quot;quay&quot; id=&quot;q&quot;&gt;&lt;/div&gt;
+  &lt;button id=&quot;xau&quot;&gt;Làm một mạch&lt;/button&gt;
+  &lt;button id=&quot;tot&quot;&gt;Chia nhỏ&lt;/button&gt;
+  &lt;output id=&quot;kq&quot;&gt;Chưa bấm&lt;/output&gt;
+&lt;/div&gt;
+&lt;script&gt;
+  // Quay bằng JavaScript để thấy rõ lúc luồng chính bị chặn
+  let goc = 0;
+  (function ve() { q.style.transform = `rotate(${goc += 6}deg)`; requestAnimationFrame(ve); })();
+
+  const ban = (ms) =&gt; { const t = performance.now(); while (performance.now() - t &lt; ms); };
+  const nhuong = () =&gt; new Promise(r =&gt; setTimeout(r, 0));
+  const doToiKhung = (t0, ten) =&gt; requestAnimationFrame(() =&gt; setTimeout(() =&gt;
+    kq.value = `${ten}: màn hình phản hồi sau ${Math.round(performance.now() - t0)} ms`));
+
+  xau.onclick = () =&gt; { const t = performance.now(); kq.value = &#x27;Đang làm...&#x27;; ban(800); doToiKhung(t, &#x27;Một mạch&#x27;); };
+  tot.onclick = async () =&gt; {
+    const t = performance.now(); kq.value = &#x27;Đang làm...&#x27;; doToiKhung(t, &#x27;Chia nhỏ&#x27;);
+    await new Promise(r =&gt; setTimeout(r, 50));
+    for (let i = 0; i &lt; 80; i++) { ban(10); await nhuong(); }
+  };
+&lt;/script&gt;</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<p>Cả hai nút đều làm 800 ms công việc. Nút đầu làm cả trang đứng hình; nút sau cho trình duyệt xen vào vẽ, nên người dùng vẫn thấy trang sống.</p>
+<h2 id="s5"><span class="n">5</span> CLS: trang đứng yên</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;a2&quot;, &quot;b&quot;: &quot;b2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b2&quot;, &quot;b&quot;: &quot;c2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-gray" data-id="a" data-r="0"><b>Đang đọc, sắp bấm</b></div></div><div class="cl"><div class="nd k-red" data-id="b" data-r="0"><b>Quảng cáo tải xong, chen vào</b></div></div><div class="cl"><div class="nd k-red" data-id="c" data-r="0"><b>Nút bị đẩy xuống, bấm nhầm</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="a2" data-r="1"><b>Khung có sẵn chỗ trống</b></div></div><div class="cl"><div class="nd k-green" data-id="b2" data-r="1"><b>Quảng cáo hiện đúng trong khung</b></div></div><div class="cl"><div class="nd k-green" data-id="c2" data-r="1"><b>Không gì dịch chuyển</b></div></div></div></div></div><figcaption><b>Hình 5.</b> Vì sao bạn bấm nhầm quảng cáo</figcaption></figure>
+
+<div class="code"><div class="cb"><span>css</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nt">img</span><span class="o">,</span><span class="w"> </span><span class="nt">video</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">max-width</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="kt">%</span><span class="p">;</span><span class="w"> </span><span class="k">height</span><span class="p">:</span><span class="w"> </span><span class="kc">auto</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w">     </span><span class="c">/* kèm width và height trong HTML */</span>
+<span class="p">.</span><span class="nc">quang-cao</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">min-height</span><span class="p">:</span><span class="w"> </span><span class="mi">250</span><span class="kt">px</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="p">.</span><span class="nc">video</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">aspect-ratio</span><span class="p">:</span><span class="w"> </span><span class="mi">16</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">9</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+
+<span class="p">@</span><span class="k">font-face</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nt">font-family</span><span class="o">:</span><span class="w"> </span><span class="s1">'Inter Fallback'</span><span class="o">;</span><span class="w">                  </span><span class="c">/* font tạm có kích thước gần với font thật */</span>
+<span class="w">  </span><span class="nt">src</span><span class="o">:</span><span class="w"> </span><span class="nt">local</span><span class="o">(</span><span class="s1">'Arial'</span><span class="o">);</span>
+<span class="w">  </span><span class="nt">size-adjust</span><span class="o">:</span><span class="w"> </span><span class="nt">107</span><span class="o">%;</span>
+<span class="w">  </span><span class="nt">ascent-override</span><span class="o">:</span><span class="w"> </span><span class="nt">90</span><span class="o">%;</span>
+<span class="p">}</span>
+</pre></div>
+<ul>
+<li>Animation dùng <code>transform</code> và <code>opacity</code>, không đổi <code>top</code>, <code>height</code>.</li>
+<li>Thông báo cookie nên phủ lên trên, không đẩy nội dung.</li>
+<li>Dịch chuyển trong vòng 500 ms sau khi người dùng bấm không bị tính.</li>
+</ul>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Chỉ nhìn Lighthouse: điểm 98 trong lab nhưng người dùng thật vẫn "kém" ở INP.</li>
+<li>Tối ưu xong kiểm tra Search Console ngay: dữ liệu là cửa sổ trượt 28 ngày, phải chờ.</li>
+<li>Hiệu ứng mờ dần cho ảnh chính: LCP chỉ tính khi nó hiện.</li>
+<li>SPA: chuyển trang bằng JS không được tính như một lần tải mới theo cách đo truyền thống.</li>
+</ul>
+</div>
+
+<section class="play pv" data-k="html"><div class="ph"><b>Bấm &quot;Tải ảnh&quot; rồi thử đổi sang khung có giữ chỗ</b><span>Sửa code, kết quả cập nhật ngay</span></div><div class="pb"><textarea id="play47" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="18">&lt;style&gt;
+  .anh { background: #cfe5dd; display: grid; place-items: center; border-radius: 6px; }
+  .giu { aspect-ratio: 16 / 5; }              /* giữ chỗ trước khi ảnh tới */
+  .cot { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  button { font: inherit; padding: 6px 10px; margin-bottom: 10px; }
+&lt;/style&gt;
+&lt;button id=&quot;tai&quot;&gt;Tải ảnh&lt;/button&gt;
+&lt;div class=&quot;cot&quot;&gt;
+  &lt;div&gt;&lt;b&gt;Không giữ chỗ&lt;/b&gt;&lt;div id=&quot;a&quot;&gt;&lt;/div&gt;&lt;p&gt;Đoạn văn này bị đẩy xuống.&lt;/p&gt;&lt;/div&gt;
+  &lt;div&gt;&lt;b&gt;Có giữ chỗ&lt;/b&gt;&lt;div id=&quot;b&quot; class=&quot;giu&quot;&gt;&lt;/div&gt;&lt;p&gt;Đoạn văn này đứng yên.&lt;/p&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+  tai.onclick = () =&gt; {
+    a.className = &#x27;anh giu&#x27;; b.className = &#x27;anh giu&#x27;; a.textContent = b.textContent = &#x27;Ảnh&#x27;;
+    setTimeout(() =&gt; { a.className = &#x27;&#x27;; b.className = &#x27;giu&#x27;; a.textContent = b.textContent = &#x27;&#x27;; }, 1500);
+  };
+&lt;/script&gt;</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<h2 id="s6"><span class="n">6</span> Làm từng bước: tìm và sửa INP kém</h2>
+<h3 id="s6.1"><span class="n">6.1</span> Biết tương tác nào chậm</h3>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">onINP</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'web-vitals/attribution'</span><span class="p">;</span>
+
+<span class="nx">onINP</span><span class="p">(({</span><span class="w"> </span><span class="nx">value</span><span class="p">,</span><span class="w"> </span><span class="nx">rating</span><span class="p">,</span><span class="w"> </span><span class="nx">attribution</span><span class="o">:</span><span class="w"> </span><span class="kt">a</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">rating</span><span class="p">,</span><span class="w"> </span><span class="nb">Math</span><span class="p">.</span><span class="nx">round</span><span class="p">(</span><span class="nx">value</span><span class="p">),</span><span class="w"> </span><span class="nx">a</span><span class="p">.</span><span class="nx">interactionTarget</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">cho</span><span class="o">:</span><span class="w"> </span><span class="kt">Math.round</span><span class="p">(</span><span class="nx">a</span><span class="p">.</span><span class="nx">inputDelay</span><span class="p">),</span>
+<span class="w">    </span><span class="nx">xuLy</span><span class="o">:</span><span class="w"> </span><span class="kt">Math.round</span><span class="p">(</span><span class="nx">a</span><span class="p">.</span><span class="nx">processingDuration</span><span class="p">),</span>
+<span class="w">    </span><span class="nx">ve</span><span class="o">:</span><span class="w"> </span><span class="kt">Math.round</span><span class="p">(</span><span class="nx">a</span><span class="p">.</span><span class="nx">presentationDelay</span><span class="p">),</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">reportAllChanges</span><span class="o">:</span><span class="w"> </span><span class="kt">true</span><span class="w"> </span><span class="p">});</span>
+</pre></div>
+<p>Bấm quanh trang như một người dùng bình thường rồi đọc Console.</p>
+<h3 id="s6.2"><span class="n">6.2</span> Nhìn đoạn dài nhất để chọn cách sửa</h3>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;a2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;b2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;c2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-red" data-id="a" data-r="0"><b>Chờ lâu</b><span>input delay</span></div></div><div class="cl"><div class="nd k-amber" data-id="b" data-r="0"><b>Xử lý lâu</b><span>processing</span></div></div><div class="cl"><div class="nd k-violet" data-id="c" data-r="0"><b>Vẽ lâu</b><span>presentation</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="a2" data-r="1"><b>Script khác đang chiếm luồng</b><span>hoãn, bỏ bớt bên thứ ba</span></div></div><div class="cl"><div class="nd k-green" data-id="b2" data-r="1"><b>Hàm của bạn quá nặng</b><span>chia nhỏ, Web Worker</span></div></div><div class="cl"><div class="nd k-green" data-id="c2" data-r="1"><b>DOM quá lớn</b><span>ảo hoá danh sách</span></div></div></div></div></div><figcaption><b>Hình 6.</b> Ba đoạn, ba hướng sửa khác nhau</figcaption></figure>
+
+<h3 id="s6.3"><span class="n">6.3</span> Tái hiện trong DevTools</h3>
+<p>Tab Performance, CPU chậm 4 lần, bấm ghi, thực hiện đúng tương tác đó. Đường <em>Interactions</em> chỉ ra khoảng thời gian; nhìn xuống <em>Main</em> để thấy tên hàm chiếm chỗ.</p>
+<h3 id="s6.4"><span class="n">6.4</span> Sửa và xác nhận hai lần</h3>
+<p>Đo lại trong lab ngay sau khi sửa. Sau đó theo dõi p75 từ dữ liệu tự thu thập trong vài ngày; số của Google cần tới 28 ngày mới thay hết. Cách dùng DevTools chi tiết ở bài <a href="55-chrome-devtools.html">Chrome DevTools</a>.</p>
+<h2 id="s7"><span class="n">7</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Gắn <code>web-vitals</code> vào một trang, in ra console bản attribution, tìm phần tử LCP.</li>
+<li>Tạo một nút gây INP 600 ms bằng vòng lặp nặng rồi đưa về dưới 200 ms.</li>
+<li>Tìm nguồn CLS lớn nhất bằng mục Layout Shifts trong tab Performance.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>FID đi đâu rồi?</strong> INP đã thay FID từ tháng 3/2024. FID chỉ đo độ trễ của lần bấm đầu tiên.</p>
+</div>
+<h2 id="s8"><span class="n">8</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Trang có LCP p50 là 1,8 giây và p75 là 3,4 giây. Google xếp loại gì?</legend><button type="button" data-ok="0">Tốt</button><button type="button" data-ok="1">Cần cải thiện</button><button type="button" data-ok="0">Kém</button><p class="why" hidden>Tính ở phân vị 75: 3,4 giây nằm giữa 2,5 và 4 giây.</p></fieldset><fieldset><legend>Ảnh bìa là phần tử LCP. Thuộc tính nào làm nó chậm đi?</legend><button type="button" data-ok="1"><code>loading=&quot;lazy&quot;</code></button><button type="button" data-ok="0"><code>fetchpriority=&quot;high&quot;</code></button><button type="button" data-ok="0"><code>width</code> và <code>height</code></button><p class="why" hidden>Trình duyệt phải tính bố cục xong mới biết ảnh nằm trong màn hình rồi mới tải.</p></fieldset><fieldset><legend>Hàm xử lý chạy 600 ms khi bấm lọc. Cách nào giúp INP nhiều nhất?</legend><button type="button" data-ok="0">Nén ảnh</button><button type="button" data-ok="1">Hiện phản hồi ngay, rồi chia phần nặng thành nhiều khúc</button><button type="button" data-ok="0">Thêm CDN</button><p class="why" hidden>INP kết thúc khi khung hình kế tiếp được vẽ, nên hãy để trình duyệt vẽ sớm.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://web.dev/articles/vitals">web.dev/vitals</a>, <a target="_blank" rel="noopener" href="https://web.dev/articles/optimize-lcp">Tối ưu LCP</a>, <a target="_blank" rel="noopener" href="https://web.dev/articles/optimize-inp">Tối ưu INP</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="74-lighthouse.html"><span>Bài trước</span><b>Lighthouse</b></a><a class="nx" href="76-seo.html"><span>Bài tiếp theo</span><b>SEO</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

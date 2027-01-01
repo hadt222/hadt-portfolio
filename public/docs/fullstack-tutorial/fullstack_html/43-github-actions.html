@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GitHub Actions | Full-stack tutorial</title>
+<meta name="description" content="Tự động hoá ngay trong repository: workflow, job, cache, secret và triển khai">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s7" data-n="43">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">7.7 GitHub Actions</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">7. DevOps &amp; Cloud Computing, DevOps và điện toán đám mây</p><h1>GitHub Actions</h1><p class="vi">Tự động hoá ngay trong repository: workflow, job, cache, secret và triển khai</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="37-linux.html" data-n="37">Linux</a></li><li><a href="38-bash.html" data-n="38">Bash</a></li><li><a href="39-docker.html" data-n="39">Docker</a></li><li><a href="40-docker-compose.html" data-n="40">Compose</a></li><li><a href="41-kubernetes.html" data-n="41">Kubernetes</a></li><li><a href="42-ci-cd.html" data-n="42">CI/CD</a></li><li><a href="43-github-actions.html" aria-current=page data-n="43">GitHub Actions</a></li><li><a href="44-nginx.html" data-n="44">Nginx</a></li><li><a href="45-aws.html" data-n="45">AWS</a></li><li><a href="46-vercel-netlify.html" data-n="46">Vercel, Netlify</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Cấu trúc</a></li><li><a href="#s2">Workflow CI hoàn chỉnh</a></li><li><a href="#s3">Build và đẩy image</a></li><li><a href="#s4">Matrix và chạy theo lịch</a></li><li><a href="#s5">Biểu thức hay dùng</a></li><li><a href="#s6">An toàn</a></li><li><a href="#s7">Mô phỏng: một lần chạy workflow</a></li><li><a href="#s8">Làm từng bước: workflow triển khai có người duyệt</a></li><li><a href="#s9">Thực hành và ôn tập</a></li><li><a href="#s10">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Dữ liệu</div><div class="lf"><span>outputs</span><span>Artifact</span><span>Secrets, vars</span></div></div><div class="br k-rose"><div class="bl">Triển khai</div><div class="lf"><span>environment, duyệt tay</span><span>OIDC</span></div></div><div class="br k-teal"><div class="bl">An toàn</div><div class="lf"><span>permissions tối thiểu</span><span>Ghim SHA</span></div></div></div><div class="ct">GitHub Actions</div><div class="sd r"><div class="br k-blue"><div class="bl">Cấu trúc</div><div class="lf"><span>Workflow, job, step</span><span>Action, runner</span></div></div><div class="br k-green"><div class="bl">Kích hoạt</div><div class="lf"><span>push, pull_request</span><span>schedule</span><span>workflow_dispatch</span></div></div><div class="br k-violet"><div class="bl">Tăng tốc</div><div class="lf"><span>Cache</span><span>matrix</span><span>concurrency</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: GitHub Actions</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Cấu trúc</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:52px;--g:20px" data-e="[{&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;w&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;w&quot;, &quot;b&quot;: &quot;j1&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;j1&quot;, &quot;b&quot;: &quot;j2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;j1&quot;, &quot;b&quot;: &quot;s1&quot;, &quot;t&quot;: &quot;c\u00e1c step&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;j2&quot;, &quot;b&quot;: &quot;s2&quot;, &quot;t&quot;: &quot;c\u00e1c step&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="e" data-r="0"><b>Sự kiện</b><span>push, pull_request</span></div></div><div class="cl"><div class="nd k-violet" data-id="w" data-r="0"><b>Workflow</b><span>.github/workflows/ci.yml</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-blue" data-id="j1" data-r="1"><b>Job: test</b><span>ubuntu-latest</span></div></div><div class="cl"><div class="nd k-green" data-id="j2" data-r="1"><b>Job: build</b><span>needs: test</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-blue" data-id="s1" data-r="2"><b>checkout, setup-node, npm ci, npm test</b></div></div><div class="cl"><div class="nd k-green" data-id="s2" data-r="2"><b>checkout, docker build, push</b></div></div></div></div></div><figcaption><b>Hình 2.</b> Workflow gồm nhiều job, mỗi job chạy trên một máy riêng</figcaption></figure>
+
+<p>Các <strong>step</strong> trong một job chạy lần lượt, chung ổ đĩa. Các <strong>job</strong> mặc định chạy song song trên máy khác nhau, muốn chuyển file phải dùng artifact.</p>
+<h2 id="s2"><span class="n">2</span> Workflow CI hoàn chỉnh</h2>
+<div class="code"><div class="cb"><span>yaml</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1"># .github/workflows/ci.yml</span>
+<span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">CI</span>
+<span class="nt">on</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">push</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> branches</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">main</span><span class="p p-Indicator">]</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">pull_request</span><span class="p">:</span>
+
+<span class="nt">permissions</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">contents</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">read</span><span class="w">                       </span><span class="c1"># chỉ cấp quyền đọc</span>
+
+<span class="nt">concurrency</span><span class="p">:</span><span class="w">                           </span><span class="c1"># có commit mới thì huỷ lần chạy cũ của cùng nhánh</span>
+<span class="w">  </span><span class="nt">group</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ci-${{ github.ref }}</span>
+<span class="w">  </span><span class="nt">cancel-in-progress</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ github.event_name == 'pull_request' }}</span>
+
+<span class="nt">jobs</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">test</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">runs-on</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ubuntu-latest</span>
+<span class="w">    </span><span class="nt">timeout-minutes</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">15</span>
+<span class="w">    </span><span class="nt">services</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">postgres</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">postgres:18</span>
+<span class="w">        </span><span class="nt">env</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> POSTGRES_PASSWORD</span><span class="p">:</span><span class="w"> </span><span class="nv">test</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">        </span><span class="nt">ports</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"5432:5432"</span><span class="p p-Indicator">]</span>
+<span class="w">        </span><span class="nt">options</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">&gt;-</span>
+<span class="w">          </span><span class="no">--health-cmd pg_isready --health-interval 5s</span>
+<span class="w">          </span><span class="no">--health-timeout 3s --health-retries 10</span>
+<span class="w">    </span><span class="nt">env</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">DATABASE_URL</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">postgres://postgres:test@localhost:5432/postgres</span>
+<span class="w">    </span><span class="nt">steps</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/checkout@v7</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/setup-node@v7</span>
+<span class="w">        </span><span class="nt">with</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> node-version</span><span class="p">:</span><span class="w"> </span><span class="nv">24</span><span class="p p-Indicator">,</span><span class="nt"> cache</span><span class="p">:</span><span class="w"> </span><span class="nv">npm</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">npm ci</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">npm run lint</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">npx tsc --noEmit</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">npm test -- --coverage</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/upload-artifact@v7</span>
+<span class="w">        </span><span class="nt">if</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ !cancelled() }}</span>
+<span class="w">        </span><span class="nt">with</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="nv">coverage</span><span class="p p-Indicator">,</span><span class="nt"> path</span><span class="p">:</span><span class="w"> </span><span class="nv">coverage/</span><span class="p p-Indicator">,</span><span class="nt"> retention-days</span><span class="p">:</span><span class="w"> </span><span class="nv">7</span><span class="w"> </span><span class="p p-Indicator">}</span>
+</pre></div>
+<h2 id="s3"><span class="n">3</span> Build và đẩy image</h2>
+<div class="code"><div class="cb"><span>yaml</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1"># .github/workflows/release.yml</span>
+<span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Release</span>
+<span class="nt">on</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">push</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> branches</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">main</span><span class="p p-Indicator">]</span><span class="w"> </span><span class="p p-Indicator">}</span>
+
+<span class="nt">jobs</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">image</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">runs-on</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ubuntu-latest</span>
+<span class="w">    </span><span class="nt">permissions</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> contents</span><span class="p">:</span><span class="w"> </span><span class="nv">read</span><span class="p p-Indicator">,</span><span class="nt"> packages</span><span class="p">:</span><span class="w"> </span><span class="nv">write</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">outputs</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">tag</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ steps.meta.outputs.tag }}</span>
+<span class="w">    </span><span class="nt">steps</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/checkout@v7</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">meta</span>
+<span class="w">        </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">echo "tag=ghcr.io/${GITHUB_REPOSITORY,,}:sha-${GITHUB_SHA::7}" &gt;&gt; "$GITHUB_OUTPUT"</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">docker/setup-buildx-action@v4</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">docker/login-action@v4</span>
+<span class="w">        </span><span class="nt">with</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">registry</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ghcr.io</span>
+<span class="w">          </span><span class="nt">username</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ github.actor }}</span>
+<span class="w">          </span><span class="nt">password</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ secrets.GITHUB_TOKEN }}</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">docker/build-push-action@v7</span>
+<span class="w">        </span><span class="nt">with</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">push</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">          </span><span class="nt">tags</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ steps.meta.outputs.tag }}</span>
+<span class="w">          </span><span class="nt">cache-from</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">type=gha</span>
+<span class="w">          </span><span class="nt">cache-to</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">type=gha,mode=max</span>
+
+<span class="w">  </span><span class="nt">deploy</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">needs</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">image</span>
+<span class="w">    </span><span class="nt">runs-on</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ubuntu-latest</span>
+<span class="w">    </span><span class="nt">environment</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="nv">production</span><span class="p p-Indicator">,</span><span class="nt"> url</span><span class="p">:</span><span class="w"> </span><span class="s">"https://shop.example.com"</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">permissions</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> id-token</span><span class="p">:</span><span class="w"> </span><span class="nv">write</span><span class="p p-Indicator">,</span><span class="nt"> contents</span><span class="p">:</span><span class="w"> </span><span class="nv">read</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">concurrency</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> group</span><span class="p">:</span><span class="w"> </span><span class="nv">deploy-production</span><span class="p p-Indicator">,</span><span class="nt"> cancel-in-progress</span><span class="p">:</span><span class="w"> </span><span class="nv">false</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">steps</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/checkout@v7</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">aws-actions/configure-aws-credentials@v6</span>
+<span class="w">        </span><span class="nt">with</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">role-to-assume</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">arn:aws:iam::123456789012:role/github-deploy</span>
+<span class="w">          </span><span class="nt">aws-region</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ap-southeast-1</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./scripts/deploy.sh "$IMAGE"</span>
+<span class="w">        </span><span class="nt">env</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> IMAGE</span><span class="p">:</span><span class="w"> </span><span class="s">"${{</span><span class="nv"> </span><span class="s">needs.image.outputs.tag</span><span class="nv"> </span><span class="s">}}"</span><span class="w"> </span><span class="p p-Indicator">}</span>
+</pre></div>
+<p>Trong <strong>Settings, Environments, production</strong> có thể bắt buộc người duyệt trước khi job <code>deploy</code> chạy.</p>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="OIDC: không lưu khoá AWS nào trong GitHub" viewBox="0 0 672 188"><defs><marker id="g3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="112.0" y1="36" x2="112.0" y2="188" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="37.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="112.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Job deploy</text><line x1="336.0" y1="36" x2="336.0" y2="188" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="261.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="336.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">GitHub OIDC</text><line x1="560.0" y1="36" x2="560.0" y2="188" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="485.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="560.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">AWS</text><g class="st"><text x="224.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">xin token cho lần chạy này</text><line x1="113.0" y1="70" x2="334.0" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><text x="224.0" y="90" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">JWT: repo, nhánh, environment</text><line x1="335.0" y1="95" x2="114.0" y2="95" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g3)"/></g><g class="st"><text x="336.0" y="115" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">AssumeRoleWithWebIdentity + JWT</text><line x1="113.0" y1="120" x2="558.0" y2="120" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><path d="M560.0 133h-18v14h13" fill="none" stroke="var(--violet)" stroke-width="1.4" marker-end="url(#v3)"/><text x="535.0" y="144" font-size="10.8" fill="var(--violet)" text-anchor="end" class="h">kiểm tra chữ ký và điều kiện repo, nhánh</text></g><g class="st"><text x="336.0" y="166" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">khoá tạm thời, hết hạn sau 1 giờ</text><line x1="559.0" y1="171" x2="114.0" y2="171" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g3)"/></g></svg></div><figcaption><b>Hình 3.</b> OIDC: không lưu khoá AWS nào trong GitHub</figcaption></figure>
+
+<h2 id="s4"><span class="n">4</span> Matrix và chạy theo lịch</h2>
+<div class="code"><div class="cb"><span>yaml</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Tuong thich</span>
+<span class="nt">on</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">schedule</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[{</span><span class="nt"> cron</span><span class="p">:</span><span class="w"> </span><span class="s">"0</span><span class="nv"> </span><span class="s">19</span><span class="nv"> </span><span class="s">*</span><span class="nv"> </span><span class="s">*</span><span class="nv"> </span><span class="s">0"</span><span class="w"> </span><span class="p p-Indicator">}]</span><span class="w">    </span><span class="c1"># 19:00 UTC chủ nhật = 2:00 sáng thứ hai giờ Việt Nam</span>
+<span class="w">  </span><span class="nt">workflow_dispatch</span><span class="p">:</span><span class="w">                    </span><span class="c1"># nút chạy tay</span>
+<span class="nt">jobs</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">test</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">strategy</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">fail-fast</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<span class="w">      </span><span class="nt">matrix</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">node</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">24</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">26</span><span class="p p-Indicator">]</span>
+<span class="w">        </span><span class="nt">os</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">ubuntu-latest</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">windows-latest</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">runs-on</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ matrix.os }}</span>
+<span class="w">    </span><span class="nt">steps</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/checkout@v7</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/setup-node@v7</span>
+<span class="w">        </span><span class="nt">with</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> node-version</span><span class="p">:</span><span class="w"> </span><span class="s">"${{</span><span class="nv"> </span><span class="s">matrix.node</span><span class="nv"> </span><span class="s">}}"</span><span class="p p-Indicator">,</span><span class="nt"> cache</span><span class="p">:</span><span class="w"> </span><span class="nv">npm</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">npm ci &amp;&amp; npm test</span>
+</pre></div>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;m&quot;, &quot;b&quot;: &quot;a&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;m&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;m&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;m&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-violet" data-id="m" data-r="0"><b>matrix: node × os</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="1"><b>24, ubuntu</b></div></div><div class="cl"><div class="nd k-blue" data-id="b" data-r="1"><b>26, ubuntu</b></div></div><div class="cl"><div class="nd k-green" data-id="c" data-r="1"><b>24, windows</b></div></div><div class="cl"><div class="nd k-green" data-id="d" data-r="1"><b>26, windows</b></div></div></div></div></div><figcaption><b>Hình 4.</b> Matrix 2 x 2 sinh ra bốn job song song</figcaption></figure>
+
+<h2 id="s5"><span class="n">5</span> Biểu thức hay dùng</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Biểu thức</th>
+<th>Ý nghĩa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>if: github.ref == 'refs/heads/main'</code></td>
+<td>Chỉ trên main</td>
+</tr>
+<tr>
+<td><code>if: failure()</code></td>
+<td>Khi bước trước lỗi, ví dụ gửi cảnh báo</td>
+</tr>
+<tr>
+<td><code>needs: [a, b]</code></td>
+<td>Chờ job khác</td>
+</tr>
+<tr>
+<td><code>${{ secrets.X }}</code> / <code>${{ vars.X }}</code></td>
+<td>Bí mật / biến thường</td>
+</tr>
+<tr>
+<td><code>uses: ./.github/actions/setup</code></td>
+<td>Dùng action viết trong chính repo</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s6"><span class="n">6</span> An toàn</h2>
+<div class="code"><div class="cb"><span>yaml</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nt">steps</span><span class="p">:</span>
+<span class="w">  </span><span class="c1"># SAI: tiêu đề PR do người lạ đặt được chèn thẳng vào shell</span>
+<span class="w">  </span><span class="c1"># - run: echo "${{ github.event.pull_request.title }}"</span>
+<span class="w">  </span><span class="c1"># ĐÚNG: đưa qua biến môi trường</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">echo "$TIEU_DE"</span>
+<span class="w">    </span><span class="nt">env</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> TIEU_DE</span><span class="p">:</span><span class="w"> </span><span class="s">"${{</span><span class="nv"> </span><span class="s">github.event.pull_request.title</span><span class="nv"> </span><span class="s">}}"</span><span class="w"> </span><span class="p p-Indicator">}</span>
+</pre></div>
+<ul>
+<li>Ghim action của bên thứ ba theo <strong>SHA đầy đủ</strong>, vì tag có thể bị trỏ lại sang mã độc. Dependabot cập nhật được cả SHA.</li>
+<li>Đặt <code>permissions</code> tối thiểu ở đầu file.</li>
+<li>Không dùng <code>pull_request_target</code> cùng với checkout code của PR.</li>
+</ul>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Quên <code>timeout-minutes</code>: job treo tới 6 giờ và tốn phút sử dụng.</li>
+<li><code>cancel-in-progress: true</code> cho job triển khai: có thể dừng giữa chừng.</li>
+<li>Mỗi <code>run</code> là một shell riêng: <code>cd</code> hay <code>export</code> ở bước trước không còn ở bước sau. Dùng <code>working-directory</code> và <code>$GITHUB_ENV</code>.</li>
+</ul>
+</div>
+<h2 id="s7"><span class="n">7</span> Mô phỏng: một lần chạy workflow</h2>
+
+<figure class="trf"><div class="fs"><div class="trace" data-s="[{&quot;l&quot;: [2, 3], &quot;v&quot;: [[&quot;lint (máy 1)&quot;, &quot;test (máy 2)&quot;], [], [&quot;build&quot;, &quot;deploy&quot;]], &quot;t&quot;: &quot;Mỗi job được một máy ảo sạch. File ở máy 1 không có ở máy 2.&quot;}, {&quot;l&quot;: [2, 3], &quot;v&quot;: [[&quot;test (máy 2)&quot;], [&quot;lint&quot;], [&quot;build&quot;, &quot;deploy&quot;]], &quot;t&quot;: &quot;&lt;code&gt;lint&lt;/code&gt; xong trước nhưng &lt;code&gt;build&lt;/code&gt; cần cả hai.&quot;}, {&quot;l&quot;: [4], &quot;v&quot;: [[&quot;build (máy 3)&quot;], [&quot;lint&quot;, &quot;test&quot;], [&quot;deploy&quot;]], &quot;t&quot;: &quot;Máy mới nên phải checkout và cài lại. Cache npm làm bước này nhanh.&quot;}, {&quot;l&quot;: [4], &quot;v&quot;: [[], [&quot;lint&quot;, &quot;test&quot;, &quot;build&quot;], [&quot;deploy&quot;]], &quot;t&quot;: &quot;&lt;code&gt;upload-artifact&lt;/code&gt; cất thư mục &lt;code&gt;dist&lt;/code&gt; lên GitHub.&quot;}, {&quot;l&quot;: [5], &quot;v&quot;: [[&quot;deploy (máy 4)&quot;], [&quot;lint&quot;, &quot;test&quot;, &quot;build&quot;], []], &quot;t&quot;: &quot;Chỉ chạy trên &lt;code&gt;main&lt;/code&gt;. Tải &lt;code&gt;dist&lt;/code&gt; về và triển khai, không build lại.&quot;}]"><pre class="tc hl"><span class="ln" data-n="1"><i>1</i><span class="nt">jobs</span><span class="p">:</span></span><span class="ln" data-n="2"><i>2</i><span class="w">  </span><span class="nt">lint</span><span class="p">:</span><span class="w">   </span><span class="p p-Indicator">{</span><span class="nt"> steps</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">checkout</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">setup-node</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">npm ci</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">eslint</span><span class="p p-Indicator">]</span><span class="w"> </span><span class="p p-Indicator">}</span></span><span class="ln" data-n="3"><i>3</i><span class="w">  </span><span class="nt">test</span><span class="p">:</span><span class="w">   </span><span class="p p-Indicator">{</span><span class="nt"> steps</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">checkout</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">setup-node</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">npm ci</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">vitest</span><span class="p p-Indicator">]</span><span class="w"> </span><span class="p p-Indicator">}</span></span><span class="ln" data-n="4"><i>4</i><span class="w">  </span><span class="nt">build</span><span class="p">:</span><span class="w">  </span><span class="p p-Indicator">{</span><span class="nt"> needs</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">lint</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">test</span><span class="p p-Indicator">],</span><span class="nt"> steps</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">checkout</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">npm ci</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">build</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">upload-artifact</span><span class="p p-Indicator">]</span><span class="w"> </span><span class="p p-Indicator">}</span></span><span class="ln" data-n="5"><i>5</i><span class="w">  </span><span class="nt">deploy</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> needs</span><span class="p">:</span><span class="w"> </span><span class="nv">build</span><span class="p p-Indicator">,</span><span class="nt"> if</span><span class="p">:</span><span class="w"> </span><span class="nv">main</span><span class="p p-Indicator">,</span><span class="nt"> steps</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">download-artifact</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">deploy</span><span class="p p-Indicator">]</span><span class="w"> </span><span class="p p-Indicator">}</span></span></pre><div class="tg" style="--n:3"><div class="tcl k-blue"><h4>Đang chạy</h4><div class="tv"></div></div><div class="tcl k-green"><h4>Đã xong</h4><div class="tv"></div></div><div class="tcl k-violet"><h4>Đang chờ</h4><div class="tv"></div></div></div><p class="tn" aria-live="polite"></p><div class="ctl"><button type="button" data-a="p">Bước trước</button><button type="button" data-a="n" class="pri">Bước tiếp</button><span class="tk"></span></div></div></div><figcaption><b>Hình 5.</b> Job độc lập chạy song song, needs tạo thứ tự</figcaption></figure>
+
+<h2 id="s8"><span class="n">8</span> Làm từng bước: workflow triển khai có người duyệt</h2>
+<h3 id="s8.1"><span class="n">8.1</span> Tạo environment</h3>
+<p>Vào Settings, Environments, tạo <code>production</code>. Bật <em>Required reviewers</em> và giới hạn chỉ nhánh <code>main</code>.</p>
+<h3 id="s8.2"><span class="n">8.2</span> Lưu cấu hình đúng chỗ</h3>
+<p>Giá trị bí mật để ở <em>Environment secrets</em>, chỉ job khai báo environment đó mới đọc được. Giá trị thường như địa chỉ máy chủ để ở <em>Variables</em>.</p>
+<h3 id="s8.3"><span class="n">8.3</span> Viết job</h3>
+<div class="code"><div class="cb"><span>yaml</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nt">deploy</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">needs</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">build</span>
+<span class="w">  </span><span class="nt">if</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">github.ref == 'refs/heads/main'</span>
+<span class="w">  </span><span class="nt">runs-on</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ubuntu-latest</span>
+<span class="w">  </span><span class="nt">timeout-minutes</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10</span>
+<span class="w">  </span><span class="nt">environment</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="nv">production</span><span class="p p-Indicator">,</span><span class="nt"> url</span><span class="p">:</span><span class="w"> </span><span class="s">"https://shop.example.com"</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">concurrency</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> group</span><span class="p">:</span><span class="w"> </span><span class="nv">deploy-production</span><span class="p p-Indicator">,</span><span class="nt"> cancel-in-progress</span><span class="p">:</span><span class="w"> </span><span class="nv">false</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">steps</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/download-artifact@v7</span>
+<span class="w">      </span><span class="nt">with</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="nv">dist</span><span class="p p-Indicator">,</span><span class="nt"> path</span><span class="p">:</span><span class="w"> </span><span class="nv">dist</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Triển khai</span>
+<span class="w">      </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./deploy.sh dist</span>
+<span class="w">      </span><span class="nt">env</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> DEPLOY_TOKEN</span><span class="p">:</span><span class="w"> </span><span class="s">"${{</span><span class="nv"> </span><span class="s">secrets.DEPLOY_TOKEN</span><span class="nv"> </span><span class="s">}}"</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Smoke test</span>
+<span class="w">      </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">curl -fsS --retry 5 --retry-delay 3 --retry-all-errors https://shop.example.com/health</span>
+</pre></div>
+<p>Kiểm tra phiên bản mới nhất của từng action trên trang của nó trước khi dùng, và ghim theo SHA với action của bên thứ ba.</p>
+<h3 id="s8.4"><span class="n">8.4</span> Quan sát và gỡ lỗi</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">gh<span class="w"> </span>run<span class="w"> </span>watch
+</pre></div>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">gh<span class="w"> </span>run<span class="w"> </span>view<span class="w"> </span>--log-failed
+</pre></div>
+<p>Lỗi chỉ xảy ra trên CI? Thêm bước <code>run: env | sort</code> (GitHub tự che secret), hoặc bật log chi tiết bằng cách chạy lại với <em>Enable debug logging</em>.</p>
+<h3 id="s8.5"><span class="n">8.5</span> Đo và rút ngắn</h3>
+<p>Tab Actions cho biết thời gian từng bước. Ba cách hiệu quả nhất: cache thư viện, chia test thành nhiều phần bằng matrix, bỏ những bước chạy trùng ở cả PR lẫn <code>main</code>.</p>
+<h2 id="s9"><span class="n">9</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Thêm workflow CI cho một repo, bắt buộc xanh mới được merge.</li>
+<li>Đo thời gian trước và sau khi bật cache.</li>
+<li>Chạy <code>actionlint</code> để kiểm tra cú pháp workflow.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong><code>npm ci</code> khác <code>npm install</code>?</strong> <code>npm ci</code> cài đúng theo lockfile, xoá <code>node_modules</code> cũ, và báo lỗi nếu lockfile lệch. Luôn dùng nó trong CI.</p>
+<p><strong>Dùng lại workflow giữa nhiều repo?</strong> Dùng reusable workflow với <code>on: workflow_call</code>.</p>
+</div>
+<h2 id="s10"><span class="n">10</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>File tạo ở job <code>build</code> không có ở job <code>deploy</code>. Vì sao?</legend><button type="button" data-ok="1">Mỗi job chạy trên một máy riêng, phải truyền bằng artifact</button><button type="button" data-ok="0">GitHub xoá file để tiết kiệm</button><button type="button" data-ok="0">Thiếu quyền ghi</button><p class="why" hidden>Dùng <code>upload-artifact</code> và <code>download-artifact</code> để chuyển kết quả giữa các job.</p></fieldset><fieldset><legend>Cách an toàn nhất để GitHub Actions triển khai lên AWS?</legend><button type="button" data-ok="0">Lưu access key trong secret</button><button type="button" data-ok="1">OIDC đổi lấy quyền tạm thời</button><button type="button" data-ok="0">Ghi key vào file workflow</button><p class="why" hidden>Không có khoá lâu dài nào tồn tại để bị lộ, và có thể giới hạn theo repo, nhánh.</p></fieldset><fieldset><legend><code>run: echo &quot;${{ github.event.issue.title }}&quot;</code> nguy hiểm ở chỗ nào?</legend><button type="button" data-ok="0">Tiêu đề quá dài</button><button type="button" data-ok="1">Tiêu đề được chèn vào lệnh shell nên có thể chứa lệnh</button><button type="button" data-ok="0">Không nguy hiểm</button><p class="why" hidden>Đưa qua biến môi trường để shell coi nó là dữ liệu.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://docs.github.com/en/actions">docs.github.com/actions</a>, <a target="_blank" rel="noopener" href="https://docs.github.com/en/actions/reference/security/secure-use">Security hardening</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="42-ci-cd.html"><span>Bài trước</span><b>CI/CD</b></a><a class="nx" href="44-nginx.html"><span>Bài tiếp theo</span><b>Nginx</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

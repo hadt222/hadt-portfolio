@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FastAPI | Full-stack tutorial</title>
+<meta name="description" content="API Python hiện đại: kiểu dữ liệu thành kiểm tra tự động và tài liệu OpenAPI">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s3" data-n="18">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">3.6 FastAPI</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">3. Backend Development, phát triển máy chủ</p><h1>FastAPI</h1><p class="vi">API Python hiện đại: kiểu dữ liệu thành kiểm tra tự động và tài liệu OpenAPI</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="13-nodejs.html" data-n="13">Node.js</a></li><li><a href="14-expressjs.html" data-n="14">Express</a></li><li><a href="15-nestjs.html" data-n="15">NestJS</a></li><li><a href="16-flask.html" data-n="16">Flask</a></li><li><a href="17-django.html" data-n="17">Django</a></li><li><a href="18-fastapi.html" aria-current=page data-n="18">FastAPI</a></li><li><a href="19-restful-api.html" data-n="19">REST</a></li><li><a href="20-graphql.html" data-n="20">GraphQL</a></li><li><a href="21-websocket.html" data-n="21">WebSocket</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Điểm đặc biệt</a></li><li><a href="#s2">API đầu tiên</a></li><li><a href="#s3">Dependency Injection</a></li><li><a href="#s4"><code>def</code> hay <code>async def</code></a></li><li><a href="#s5">Khởi động, dọn dẹp và chia router</a></li><li><a href="#s6">Kiểm thử</a></li><li><a href="#s7">Mô phỏng: request đi qua các lớp kiểm tra</a></li><li><a href="#s8">Thử ngay: Pydantic trong trình duyệt</a></li><li><a href="#s9">Làm từng bước: đưa API sách lên PostgreSQL</a></li><li><a href="#s10">Thực hành và ôn tập</a></li><li><a href="#s11">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Bất đồng bộ</div><div class="lf"><span><code>async def</code> khi await</span><span><code>def</code> chạy threadpool</span></div></div><div class="br k-rose"><div class="bl">Tài liệu</div><div class="lf"><span><code>/docs</code> Swagger UI</span><span><code>/openapi.json</code></span></div></div><div class="br k-teal"><div class="bl">Tổ chức</div><div class="lf"><span>APIRouter</span><span>lifespan</span></div></div></div><div class="ct">FastAPI</div><div class="sd r"><div class="br k-blue"><div class="bl">Nền tảng</div><div class="lf"><span>Starlette: ASGI</span><span>Pydantic: dữ liệu</span><span>Uvicorn chạy app</span></div></div><div class="br k-green"><div class="bl">Khai báo bằng kiểu</div><div class="lf"><span>Path, query, body</span><span>Response model</span><span>Lỗi 422 tự động</span></div></div><div class="br k-violet"><div class="bl">Dependency</div><div class="lf"><span><code>Depends</code></span><span><code>Annotated</code></span><span><code>yield</code> để dọn dẹp</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: FastAPI</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Điểm đặc biệt</h2>
+<p>Bạn viết kiểu Python bình thường, FastAPI dùng chính các kiểu đó để đọc request, kiểm tra, chuyển đổi, và sinh tài liệu API tương tác. Một lần khai báo, nhiều công dụng.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;k&quot;, &quot;b&quot;: &quot;a&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;k&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;k&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;k&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="k" data-r="0"><b>class TaoSach(BaseModel)</b><span>ten: str, gia: int &gt; 0</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="a" data-r="1"><b>Đọc JSON</b></div></div><div class="cl"><div class="nd k-green" data-id="b" data-r="1"><b>Kiểm tra, trả 422</b></div></div><div class="cl"><div class="nd k-green" data-id="c" data-r="1"><b>Gợi ý trong editor</b></div></div><div class="cl"><div class="nd k-green" data-id="d" data-r="1"><b>Tài liệu /docs</b></div></div></div></div></div><figcaption><b>Hình 2.</b> Một khai báo kiểu, bốn kết quả</figcaption></figure>
+
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">uv<span class="w"> </span>init<span class="w"> </span>api-sach<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>api-sach
+uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"fastapi[standard]"</span>
+uv<span class="w"> </span>run<span class="w"> </span>fastapi<span class="w"> </span>dev<span class="w"> </span>main.py<span class="w">     </span><span class="c1"># mở http://127.0.0.1:8000/docs</span>
+</pre></div>
+<h2 id="s2"><span class="n">2</span> API đầu tiên</h2>
+<div class="code"><div class="cb"><span>python</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotated</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">FastAPI</span><span class="p">,</span> <span class="n">HTTPException</span><span class="p">,</span> <span class="n">Path</span><span class="p">,</span> <span class="n">Query</span><span class="p">,</span> <span class="n">status</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pydantic</span><span class="w"> </span><span class="kn">import</span> <span class="n">BaseModel</span><span class="p">,</span> <span class="n">Field</span>
+
+<span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Hiệu sách"</span><span class="p">)</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">TaoSach</span><span class="p">(</span><span class="n">BaseModel</span><span class="p">):</span>
+    <span class="n">ten</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span><span class="n">min_length</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">max_length</span><span class="o">=</span><span class="mi">200</span><span class="p">)</span>
+    <span class="n">gia</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="n">Field</span><span class="p">(</span><span class="n">gt</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">"Đồng"</span><span class="p">)</span>
+    <span class="n">the_loai</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Sach</span><span class="p">(</span><span class="n">TaoSach</span><span class="p">):</span>
+    <span class="nb">id</span><span class="p">:</span> <span class="nb">int</span>
+
+<span class="n">KHO</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Sach</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/sach"</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">danh_sach</span><span class="p">(</span>
+    <span class="n">q</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">limit</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Query</span><span class="p">(</span><span class="n">ge</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">le</span><span class="o">=</span><span class="mi">100</span><span class="p">)]</span> <span class="o">=</span> <span class="mi">20</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">Sach</span><span class="p">]:</span>
+    <span class="n">kq</span> <span class="o">=</span> <span class="p">[</span><span class="n">s</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">KHO</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">if</span> <span class="n">q</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">q</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">in</span> <span class="n">s</span><span class="o">.</span><span class="n">ten</span><span class="o">.</span><span class="n">lower</span><span class="p">()]</span>
+    <span class="k">return</span> <span class="n">kq</span><span class="p">[:</span><span class="n">limit</span><span class="p">]</span>
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/sach"</span><span class="p">,</span> <span class="n">status_code</span><span class="o">=</span><span class="n">status</span><span class="o">.</span><span class="n">HTTP_201_CREATED</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">tao</span><span class="p">(</span><span class="n">dl</span><span class="p">:</span> <span class="n">TaoSach</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Sach</span><span class="p">:</span>
+    <span class="n">sach</span> <span class="o">=</span> <span class="n">Sach</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">KHO</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="o">**</span><span class="n">dl</span><span class="o">.</span><span class="n">model_dump</span><span class="p">())</span>
+    <span class="n">KHO</span><span class="p">[</span><span class="n">sach</span><span class="o">.</span><span class="n">id</span><span class="p">]</span> <span class="o">=</span> <span class="n">sach</span>
+    <span class="k">return</span> <span class="n">sach</span>
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/sach/</span><span class="si">{sach_id}</span><span class="s2">"</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">chi_tiet</span><span class="p">(</span><span class="n">sach_id</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Path</span><span class="p">(</span><span class="n">ge</span><span class="o">=</span><span class="mi">1</span><span class="p">)])</span> <span class="o">-&gt;</span> <span class="n">Sach</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">sach_id</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">KHO</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span><span class="n">status_code</span><span class="o">=</span><span class="mi">404</span><span class="p">,</span> <span class="n">detail</span><span class="o">=</span><span class="s2">"Không có sách này"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">KHO</span><span class="p">[</span><span class="n">sach_id</span><span class="p">]</span>
+</pre></div>
+<p>FastAPI phân biệt nguồn dữ liệu theo quy tắc: tên có trong đường dẫn là path, kiểu đơn giản là query, model Pydantic là body.</p>
+<p>Kiểu trả về cũng là bộ lọc: nếu hàm khai báo <code>-&gt; NguoiDungCongKhai</code> mà object có thêm <code>mat_khau_hash</code>, trường đó sẽ không lọt ra ngoài.</p>
+<h2 id="s3"><span class="n">3</span> Dependency Injection</h2>
+<div class="code"><div class="cb"><span>python</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncIterator</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Annotated</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">Depends</span><span class="p">,</span> <span class="n">FastAPI</span><span class="p">,</span> <span class="n">HTTPException</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fastapi.security</span><span class="w"> </span><span class="kn">import</span> <span class="n">HTTPAuthorizationCredentials</span><span class="p">,</span> <span class="n">HTTPBearer</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy</span><span class="w"> </span><span class="kn">import</span> <span class="n">select</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy.ext.asyncio</span><span class="w"> </span><span class="kn">import</span> <span class="n">AsyncSession</span><span class="p">,</span> <span class="n">async_sessionmaker</span><span class="p">,</span> <span class="n">create_async_engine</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">models</span><span class="w"> </span><span class="kn">import</span> <span class="n">NguoiDung</span><span class="p">,</span> <span class="n">giai_ma_token</span>
+
+<span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">()</span>
+<span class="n">engine</span> <span class="o">=</span> <span class="n">create_async_engine</span><span class="p">(</span><span class="s2">"postgresql+asyncpg://app:app@localhost/app"</span><span class="p">)</span>
+<span class="n">tao_phien</span> <span class="o">=</span> <span class="n">async_sessionmaker</span><span class="p">(</span><span class="n">engine</span><span class="p">,</span> <span class="n">expire_on_commit</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">lay_db</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">AsyncIterator</span><span class="p">[</span><span class="n">AsyncSession</span><span class="p">]:</span>
+    <span class="k">async</span> <span class="k">with</span> <span class="n">tao_phien</span><span class="p">()</span> <span class="k">as</span> <span class="n">phien</span><span class="p">:</span>
+        <span class="k">yield</span> <span class="n">phien</span>                       <span class="c1"># phần sau yield chạy khi request kết thúc</span>
+
+<span class="n">DB</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">AsyncSession</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">lay_db</span><span class="p">)]</span>
+
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">nguoi_dung</span><span class="p">(</span>
+    <span class="n">db</span><span class="p">:</span> <span class="n">DB</span><span class="p">,</span> <span class="n">cred</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">HTTPAuthorizationCredentials</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">HTTPBearer</span><span class="p">())]</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NguoiDung</span><span class="p">:</span>
+    <span class="n">uid</span> <span class="o">=</span> <span class="n">giai_ma_token</span><span class="p">(</span><span class="n">cred</span><span class="o">.</span><span class="n">credentials</span><span class="p">)</span>
+    <span class="n">nd</span> <span class="o">=</span> <span class="k">await</span> <span class="n">db</span><span class="o">.</span><span class="n">scalar</span><span class="p">(</span><span class="n">select</span><span class="p">(</span><span class="n">NguoiDung</span><span class="p">)</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">NguoiDung</span><span class="o">.</span><span class="n">id</span> <span class="o">==</span> <span class="n">uid</span><span class="p">))</span> <span class="k">if</span> <span class="n">uid</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">nd</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">HTTPException</span><span class="p">(</span><span class="mi">401</span><span class="p">,</span> <span class="s2">"Phiên đăng nhập không hợp lệ"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">nd</span>
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/toi"</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">toi</span><span class="p">(</span><span class="n">nd</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">NguoiDung</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">nguoi_dung</span><span class="p">)]):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="n">nd</span><span class="o">.</span><span class="n">id</span><span class="p">,</span> <span class="s2">"email"</span><span class="p">:</span> <span class="n">nd</span><span class="o">.</span><span class="n">email</span><span class="p">}</span>
+</pre></div>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:52px;--g:20px" data-e="[{&quot;a&quot;: &quot;n&quot;, &quot;b&quot;: &quot;h&quot;, &quot;t&quot;: &quot;NguoiDung&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;n&quot;, &quot;t&quot;: &quot;token&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;n&quot;, &quot;t&quot;: &quot;session&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="h" data-r="0"><b>GET /toi</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="n" data-r="1"><b>nguoi_dung()</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-violet" data-id="b" data-r="2"><b>HTTPBearer</b><span>đọc header</span></div></div><div class="cl"><div class="nd k-amber" data-id="d" data-r="2"><b>lay_db()</b><span>mở phiên DB</span></div></div></div></div></div><figcaption><b>Hình 3.</b> FastAPI giải cây phụ thuộc trước khi gọi hàm; mỗi dependency chỉ chạy một lần trên một request</figcaption></figure>
+
+<h2 id="s4"><span class="n">4</span> <code>def</code> hay <code>async def</code></h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Trong hàm bạn gọi</th>
+<th>Khai báo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Thư viện hỗ trợ <code>await</code> (httpx, asyncpg)</td>
+<td><code>async def</code></td>
+</tr>
+<tr>
+<td>Thư viện đồng bộ (requests, psycopg2)</td>
+<td><code>def</code>, FastAPI tự đưa sang threadpool</td>
+</tr>
+<tr>
+<td>Tính toán nặng</td>
+<td>Đưa sang hàng đợi hoặc tiến trình khác</td>
+</tr>
+</tbody>
+</table></div>
+<div class="box bay">
+<div class="bt">Lỗi đắt giá nhất</div>
+<p>Gọi <code>requests.get(...)</code> hay <code>time.sleep(...)</code> bên trong <code>async def</code> sẽ <strong>đứng cả event loop</strong>: mọi request khác phải chờ. Hoặc dùng thư viện bất đồng bộ, hoặc bỏ chữ <code>async</code>.</p>
+</div>
+<h2 id="s5"><span class="n">5</span> Khởi động, dọn dẹp và chia router</h2>
+<div class="code"><div class="cb"><span>python</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kn">from</span><span class="w"> </span><span class="nn">contextlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">asynccontextmanager</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">fastapi</span><span class="w"> </span><span class="kn">import</span> <span class="n">APIRouter</span><span class="p">,</span> <span class="n">FastAPI</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">httpx</span>
+
+<span class="nd">@asynccontextmanager</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">lifespan</span><span class="p">(</span><span class="n">app</span><span class="p">:</span> <span class="n">FastAPI</span><span class="p">):</span>
+    <span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">http</span> <span class="o">=</span> <span class="n">httpx</span><span class="o">.</span><span class="n">AsyncClient</span><span class="p">(</span><span class="n">timeout</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>   <span class="c1"># chạy một lần khi khởi động</span>
+    <span class="k">yield</span>
+    <span class="k">await</span> <span class="n">app</span><span class="o">.</span><span class="n">state</span><span class="o">.</span><span class="n">http</span><span class="o">.</span><span class="n">aclose</span><span class="p">()</span>                    <span class="c1"># chạy khi tắt</span>
+
+<span class="n">router</span> <span class="o">=</span> <span class="n">APIRouter</span><span class="p">(</span><span class="n">prefix</span><span class="o">=</span><span class="s2">"/don-hang"</span><span class="p">,</span> <span class="n">tags</span><span class="o">=</span><span class="p">[</span><span class="s2">"Đơn hàng"</span><span class="p">])</span>
+
+<span class="nd">@router</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">danh_sach</span><span class="p">():</span>
+    <span class="k">return</span> <span class="p">[]</span>
+
+<span class="n">app</span> <span class="o">=</span> <span class="n">FastAPI</span><span class="p">(</span><span class="n">lifespan</span><span class="o">=</span><span class="n">lifespan</span><span class="p">)</span>
+<span class="n">app</span><span class="o">.</span><span class="n">include_router</span><span class="p">(</span><span class="n">router</span><span class="p">)</span>
+</pre></div>
+<h2 id="s6"><span class="n">6</span> Kiểm thử</h2>
+<div class="code"><div class="cb"><span>python</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kn">from</span><span class="w"> </span><span class="nn">fastapi.testclient</span><span class="w"> </span><span class="kn">import</span> <span class="n">TestClient</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">main</span><span class="w"> </span><span class="kn">import</span> <span class="n">app</span>
+
+<span class="n">client</span> <span class="o">=</span> <span class="n">TestClient</span><span class="p">(</span><span class="n">app</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">test_tao_va_doc</span><span class="p">():</span>
+    <span class="n">r</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/sach"</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="p">{</span><span class="s2">"ten"</span><span class="p">:</span> <span class="s2">"Dế Mèn"</span><span class="p">,</span> <span class="s2">"gia"</span><span class="p">:</span> <span class="mi">45000</span><span class="p">})</span>
+    <span class="k">assert</span> <span class="n">r</span><span class="o">.</span><span class="n">status_code</span> <span class="o">==</span> <span class="mi">201</span>
+    <span class="k">assert</span> <span class="n">client</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="sa">f</span><span class="s2">"/sach/</span><span class="si">{</span><span class="n">r</span><span class="o">.</span><span class="n">json</span><span class="p">()[</span><span class="s1">'id'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span><span class="o">.</span><span class="n">json</span><span class="p">()[</span><span class="s2">"ten"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"Dế Mèn"</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">test_gia_am_bi_tu_choi</span><span class="p">():</span>
+    <span class="n">r</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/sach"</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="p">{</span><span class="s2">"ten"</span><span class="p">:</span> <span class="s2">"X"</span><span class="p">,</span> <span class="s2">"gia"</span><span class="p">:</span> <span class="o">-</span><span class="mi">1</span><span class="p">})</span>
+    <span class="k">assert</span> <span class="n">r</span><span class="o">.</span><span class="n">status_code</span> <span class="o">==</span> <span class="mi">422</span>
+</pre></div>
+<p>Trong test, thay dependency bằng <code>app.dependency_overrides[lay_db] = lay_db_gia</code>.</p>
+<h2 id="s7"><span class="n">7</span> Mô phỏng: request đi qua các lớp kiểm tra</h2>
+
+<figure class="trf"><div class="fs"><div class="trace" data-s="[{&quot;l&quot;: [2], &quot;v&quot;: [[&quot;Dependency nguoi_dung&quot;], [&quot;Authorization: Bearer ...&quot;], [&quot;User(id=3)&quot;]], &quot;t&quot;: &quot;Dependency chạy trước. Thiếu token thì dừng ở đây với 401.&quot;}, {&quot;l&quot;: [2], &quot;v&quot;: [[&quot;Pydantic đọc body&quot;], [&quot;ten = &amp;quot;&amp;quot;&quot;, &quot;gia = &amp;quot;45000&amp;quot;&quot;], [&quot;gia đổi thành 45000&quot;]], &quot;t&quot;: &quot;Chuỗi số được chuyển thành &lt;code&gt;int&lt;/code&gt; vì chế độ mặc định cho phép.&quot;}, {&quot;l&quot;: [2], &quot;v&quot;: [[&quot;Pydantic kiểm tra ràng buộc&quot;], [&quot;ten = &amp;quot;&amp;quot;&quot;], [&quot;string_too_short&quot;]], &quot;t&quot;: &quot;&lt;code&gt;min_length=1&lt;/code&gt; không thoả. Pydantic gom &lt;b&gt;mọi&lt;/b&gt; lỗi rồi mới dừng.&quot;}, {&quot;l&quot;: [1], &quot;v&quot;: [[&quot;Trả lời&quot;], [&quot;loc: body, ten&quot;], [&quot;HTTP 422&quot;]], &quot;t&quot;: &quot;Hàm &lt;code&gt;tao&lt;/code&gt; chưa hề chạy. Bên trong hàm bạn luôn nhận dữ liệu đã hợp lệ.&quot;}]"><pre class="tc hl"><span class="ln" data-n="1"><i>1</i><span class="nd">@app</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/sach"</span><span class="p">,</span> <span class="n">status_code</span><span class="o">=</span><span class="mi">201</span><span class="p">)</span></span><span class="ln" data-n="2"><i>2</i><span class="k">def</span><span class="w"> </span><span class="nf">tao</span><span class="p">(</span><span class="n">sach</span><span class="p">:</span> <span class="n">TaoSach</span><span class="p">,</span> <span class="n">user</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">User</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">nguoi_dung</span><span class="p">)])</span> <span class="o">-&gt;</span> <span class="n">Sach</span><span class="p">:</span></span><span class="ln" data-n="3"><i>3</i>    <span class="n">kho</span><span class="o">.</span><span class="n">them</span><span class="p">(</span><span class="n">sach</span><span class="p">)</span></span><span class="ln" data-n="4"><i>4</i>    <span class="k">return</span> <span class="o">...</span></span></pre><div class="tg" style="--n:3"><div class="tcl k-blue"><h4>Bước</h4><div class="tv"></div></div><div class="tcl k-green"><h4>Dữ liệu</h4><div class="tv"></div></div><div class="tcl k-violet"><h4>Kết quả</h4><div class="tv"></div></div></div><p class="tn" aria-live="polite"></p><div class="ctl"><button type="button" data-a="p">Bước trước</button><button type="button" data-a="n" class="pri">Bước tiếp</button><span class="tk"></span></div></div></div><figcaption><b>Hình 4.</b> POST /sach với body {&quot;ten&quot;: &quot;&quot;, &quot;gia&quot;: &quot;45000&quot;}</figcaption></figure>
+
+<h2 id="s8"><span class="n">8</span> Thử ngay: Pydantic trong trình duyệt</h2>
+
+<section class="play pc" data-k="python"><div class="ph"><b>Lần đầu sẽ tải thêm gói pydantic</b><span>Lần chạy đầu tải Python (khoảng 10 MB), cần có mạng</span></div><div class="pb"><textarea id="play13" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="19">from pydantic import BaseModel, Field, ValidationError, field_validator
+
+class TaoSach(BaseModel):
+    ten: str = Field(min_length=1, max_length=200)
+    gia: int = Field(gt=0)
+    the_loai: list[str] = []
+
+    @field_validator(&quot;ten&quot;)
+    @classmethod
+    def gon(cls, v: str) -&gt; str:
+        return &quot; &quot;.join(v.split())
+
+print(TaoSach(ten=&quot;  Dế   Mèn &quot;, gia=&quot;45000&quot;))
+try:
+    TaoSach(ten=&quot;&quot;, gia=-1)
+except ValidationError as e:
+    for loi in e.errors():
+        print(loi[&quot;loc&quot;], loi[&quot;msg&quot;])</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<h2 id="s9"><span class="n">9</span> Làm từng bước: đưa API sách lên PostgreSQL</h2>
+<h3 id="s9.1"><span class="n">9.1</span> Chia thư mục</h3>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl">app/
+├── main.py            tạo FastAPI, gắn router
+├── db.py              engine, dependency lay_db
+├── models.py          bảng SQLAlchemy
+├── schemas.py         model Pydantic vào và ra
+└── routers/sach.py
+</pre></div>
+<p>Tách <code>models</code> (bảng) khỏi <code>schemas</code> (hợp đồng API) để đổi cột trong database không vô tình đổi API.</p>
+<h3 id="s9.2"><span class="n">9.2</span> Khai báo bảng</h3>
+<div class="code"><div class="cb"><span>python</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1"># app/models.py</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy</span><span class="w"> </span><span class="kn">import</span> <span class="n">CheckConstraint</span><span class="p">,</span> <span class="n">String</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy.orm</span><span class="w"> </span><span class="kn">import</span> <span class="n">DeclarativeBase</span><span class="p">,</span> <span class="n">Mapped</span><span class="p">,</span> <span class="n">mapped_column</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Base</span><span class="p">(</span><span class="n">DeclarativeBase</span><span class="p">):</span> <span class="o">...</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Sach</span><span class="p">(</span><span class="n">Base</span><span class="p">):</span>
+    <span class="n">__tablename__</span> <span class="o">=</span> <span class="s2">"sach"</span>
+    <span class="n">__table_args__</span> <span class="o">=</span> <span class="p">(</span><span class="n">CheckConstraint</span><span class="p">(</span><span class="s2">"gia &gt; 0"</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"gia_duong"</span><span class="p">),)</span>
+    <span class="nb">id</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">primary_key</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">ten</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">String</span><span class="p">(</span><span class="mi">200</span><span class="p">),</span> <span class="n">index</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">gia</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span>
+</pre></div>
+<h3 id="s9.3"><span class="n">9.3</span> Router dùng phiên bất đồng bộ</h3>
+<div class="code"><div class="cb"><span>python</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1"># app/routers/sach.py</span>
+<span class="n">DB</span> <span class="o">=</span> <span class="n">Annotated</span><span class="p">[</span><span class="n">AsyncSession</span><span class="p">,</span> <span class="n">Depends</span><span class="p">(</span><span class="n">lay_db</span><span class="p">)]</span>
+<span class="n">router</span> <span class="o">=</span> <span class="n">APIRouter</span><span class="p">(</span><span class="n">prefix</span><span class="o">=</span><span class="s2">"/sach"</span><span class="p">,</span> <span class="n">tags</span><span class="o">=</span><span class="p">[</span><span class="s2">"Sách"</span><span class="p">])</span>
+
+<span class="nd">@router</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/"</span><span class="p">,</span> <span class="n">response_model</span><span class="o">=</span><span class="nb">list</span><span class="p">[</span><span class="n">SachRa</span><span class="p">])</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">danh_sach</span><span class="p">(</span><span class="n">db</span><span class="p">:</span> <span class="n">DB</span><span class="p">,</span> <span class="n">q</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span><span class="p">,</span> <span class="n">limit</span><span class="p">:</span> <span class="n">Annotated</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="n">Query</span><span class="p">(</span><span class="n">le</span><span class="o">=</span><span class="mi">100</span><span class="p">)]</span> <span class="o">=</span> <span class="mi">20</span><span class="p">,</span> <span class="n">sau</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">):</span>
+    <span class="n">lenh</span> <span class="o">=</span> <span class="n">select</span><span class="p">(</span><span class="n">Sach</span><span class="p">)</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">Sach</span><span class="o">.</span><span class="n">id</span> <span class="o">&gt;</span> <span class="n">sau</span><span class="p">,</span> <span class="n">Sach</span><span class="o">.</span><span class="n">ten</span><span class="o">.</span><span class="n">ilike</span><span class="p">(</span><span class="sa">f</span><span class="s2">"%</span><span class="si">{</span><span class="n">q</span><span class="si">}</span><span class="s2">%"</span><span class="p">))</span><span class="o">.</span><span class="n">order_by</span><span class="p">(</span><span class="n">Sach</span><span class="o">.</span><span class="n">id</span><span class="p">)</span><span class="o">.</span><span class="n">limit</span><span class="p">(</span><span class="n">limit</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">(</span><span class="k">await</span> <span class="n">db</span><span class="o">.</span><span class="n">scalars</span><span class="p">(</span><span class="n">lenh</span><span class="p">))</span><span class="o">.</span><span class="n">all</span><span class="p">()</span>
+
+<span class="nd">@router</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/"</span><span class="p">,</span> <span class="n">response_model</span><span class="o">=</span><span class="n">SachRa</span><span class="p">,</span> <span class="n">status_code</span><span class="o">=</span><span class="mi">201</span><span class="p">)</span>
+<span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">tao</span><span class="p">(</span><span class="n">du_lieu</span><span class="p">:</span> <span class="n">TaoSach</span><span class="p">,</span> <span class="n">db</span><span class="p">:</span> <span class="n">DB</span><span class="p">):</span>
+    <span class="n">sach</span> <span class="o">=</span> <span class="n">Sach</span><span class="p">(</span><span class="o">**</span><span class="n">du_lieu</span><span class="o">.</span><span class="n">model_dump</span><span class="p">())</span>
+    <span class="n">db</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">sach</span><span class="p">)</span>
+    <span class="k">await</span> <span class="n">db</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">sach</span>
+</pre></div>
+<p><code>SachRa</code> cần <code>model_config = ConfigDict(from_attributes=True)</code> để đọc từ object SQLAlchemy.</p>
+<h3 id="s9.4"><span class="n">9.4</span> Migration và chạy</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">uv<span class="w"> </span>add<span class="w"> </span>sqlalchemy<span class="w"> </span>asyncpg<span class="w"> </span>alembic
+uv<span class="w"> </span>run<span class="w"> </span>alembic<span class="w"> </span>init<span class="w"> </span>-t<span class="w"> </span>async<span class="w"> </span>migrations
+uv<span class="w"> </span>run<span class="w"> </span>alembic<span class="w"> </span>revision<span class="w"> </span>--autogenerate<span class="w"> </span>-m<span class="w"> </span><span class="s2">"tao bang sach"</span>
+uv<span class="w"> </span>run<span class="w"> </span>alembic<span class="w"> </span>upgrade<span class="w"> </span>head
+</pre></div>
+<p>Mở <code>/docs</code>, thử tạo và tìm sách. Phần thiết kế đường dẫn và mã lỗi xem bài <a href="19-restful-api.html">RESTful API</a>.</p>
+<h2 id="s10"><span class="n">10</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Thêm <code>PATCH /sach/{id}</code> dùng model có mọi trường tuỳ chọn và <code>model_dump(exclude_unset=True)</code>.</li>
+<li>Viết dependency phân trang dùng chung cho mọi danh sách.</li>
+<li>Chuyển <code>KHO</code> sang PostgreSQL với SQLAlchemy và Alembic.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>Vì sao lỗi dữ liệu là 422 chứ không phải 400?</strong> JSON đọc được nhưng nội dung không thoả schema; FastAPI chọn 422 cho trường hợp này và kèm vị trí lỗi.</p>
+<p><strong><code>BackgroundTasks</code> có thay được hàng đợi?</strong> Chỉ cho việc nhỏ như gửi email. Tiến trình tắt là mất việc, nên việc quan trọng cần Celery hoặc tương tự.</p>
+</div>
+<h2 id="s11"><span class="n">11</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Hàm dùng thư viện đồng bộ <code>psycopg2</code> nên khai báo thế nào?</legend><button type="button" data-ok="0"><code>async def</code></button><button type="button" data-ok="1"><code>def</code></button><button type="button" data-ok="0">Không viết được trong FastAPI</button><p class="why" hidden>FastAPI chạy hàm <code>def</code> trong threadpool nên không chặn event loop.</p></fieldset><fieldset><legend>Trường <code>mat_khau_hash</code> không được lọt ra ngoài. Cách chắc chắn nhất?</legend><button type="button" data-ok="0">Nhớ xoá trước khi trả về</button><button type="button" data-ok="1">Khai báo model trả về không có trường đó</button><button type="button" data-ok="0">Đổi tên trường</button><p class="why" hidden>Kiểu trả về đóng vai trò bộ lọc cho mọi nhánh của hàm, kể cả nhánh bạn quên.</p></fieldset><fieldset><legend>Một dependency được dùng ở ba chỗ trong cùng một request chạy mấy lần?</legend><button type="button" data-ok="1">1</button><button type="button" data-ok="0">3</button><button type="button" data-ok="0">Tuỳ thứ tự khai báo</button><p class="why" hidden>Kết quả được nhớ trong phạm vi một request. Muốn chạy lại dùng <code>Depends(f, use_cache=False)</code>.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://fastapi.tiangolo.com">fastapi.tiangolo.com</a>, <a target="_blank" rel="noopener" href="https://docs.pydantic.dev">Pydantic</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="17-django.html"><span>Bài trước</span><b>Django</b></a><a class="nx" href="19-restful-api.html"><span>Bài tiếp theo</span><b>RESTful API</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

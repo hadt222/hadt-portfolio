@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redux Toolkit / Zustand | Full-stack tutorial</title>
+<meta name="description" content="Quản lý state dùng chung: khi nào cần, dùng cái nào, viết ra sao">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s2" data-n="10">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">2.5 Redux Toolkit / Zustand</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">2. Frontend Development, phát triển giao diện</p><h1>Redux Toolkit / Zustand</h1><p class="vi">Quản lý state dùng chung: khi nào cần, dùng cái nào, viết ra sao</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="06-react.html" data-n="6">React</a></li><li><a href="07-nextjs.html" data-n="7">Next.js</a></li><li><a href="08-tailwind-css.html" data-n="8">Tailwind</a></li><li><a href="09-bootstrap.html" data-n="9">Bootstrap</a></li><li><a href="10-redux-zustand.html" aria-current=page data-n="10">Redux, Zustand</a></li><li><a href="11-responsive-web-design.html" data-n="11">Responsive</a></li><li><a href="12-web-accessibility.html" data-n="12">a11y</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Có thật sự cần store không</a></li><li><a href="#s2">Redux Toolkit</a></li><li><a href="#s3">Zustand</a></li><li><a href="#s4">So sánh và lựa chọn</a></li><li><a href="#s5">Thử ngay: tự viết một store tí hon</a></li><li><a href="#s6">Làm từng bước: chuyển state về đúng chỗ</a></li><li><a href="#s7">Thực hành và ôn tập</a></li><li><a href="#s8">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-violet"><div class="bl">Redux: đọc và ghi</div><div class="lf"><span><code>useSelector</code></span><span><code>dispatch(action)</code></span><span>Thunk cho bất đồng bộ</span></div></div><div class="br k-amber"><div class="bl">Zustand</div><div class="lf"><span><code>create()</code> trả về hook</span><span>Selector chọn phần cần</span><span>middleware persist</span></div></div><div class="br k-rose"><div class="bl">Gỡ lỗi</div><div class="lf"><span>Redux DevTools</span><span>Time travel</span></div></div></div><div class="ct">Quản lý state</div><div class="sd r"><div class="br k-blue"><div class="bl">Phân loại state</div><div class="lf"><span>Cục bộ: useState</span><span>Server: RTK Query, TanStack</span><span>URL: bộ lọc, trang</span><span>Toàn cục: giỏ hàng, theme</span></div></div><div class="br k-green"><div class="bl">Redux Toolkit</div><div class="lf"><span><code>configureStore</code></span><span><code>createSlice</code></span><span>Immer: &quot;sửa&quot; an toàn</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Quản lý state</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Có thật sự cần store không</h2>
+<p>Phần lớn "state toàn cục" thực ra thuộc loại khác. Hỏi theo thứ tự này trước khi thêm thư viện:</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:29px;--g:67px" data-e="[{&quot;a&quot;: &quot;q1&quot;, &quot;b&quot;: &quot;a1&quot;, &quot;t&quot;: &quot;c\u00f3&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;q2&quot;, &quot;b&quot;: &quot;a2&quot;, &quot;t&quot;: &quot;c\u00f3&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;q3&quot;, &quot;b&quot;: &quot;a3&quot;, &quot;t&quot;: &quot;c\u00f3&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;q4&quot;, &quot;b&quot;: &quot;a4&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;q1&quot;, &quot;b&quot;: &quot;q2&quot;, &quot;t&quot;: &quot;kh\u00f4ng&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;q2&quot;, &quot;b&quot;: &quot;q3&quot;, &quot;t&quot;: &quot;kh\u00f4ng&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;q3&quot;, &quot;b&quot;: &quot;q4&quot;, &quot;t&quot;: &quot;kh\u00f4ng&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="q1" data-r="0"><b>Dữ liệu từ server?</b></div></div><div class="cl"><div class="nd k-green" data-id="a1" data-r="0"><b>TanStack Query / RTK Query</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-blue" data-id="q2" data-r="1"><b>Nên chia sẻ được qua link?</b></div></div><div class="cl"><div class="nd k-green" data-id="a2" data-r="1"><b>Query string trên URL</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-blue" data-id="q3" data-r="2"><b>Chỉ một nhánh component dùng?</b></div></div><div class="cl"><div class="nd k-green" data-id="a3" data-r="2"><b>useState, nâng lên cha</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-blue" data-id="q4" data-r="3"><b>Nhiều nơi xa nhau, đổi thường xuyên</b></div></div><div class="cl"><div class="nd k-violet" data-id="a4" data-r="3"><b>Zustand / Redux Toolkit</b></div></div></div></div></div><figcaption><b>Hình 2.</b> Chọn chỗ ở cho state</figcaption></figure>
+
+<h2 id="s2"><span class="n">2</span> Redux Toolkit</h2>
+<p>Redux gom state vào một <strong>store</strong>. Muốn đổi, bạn gửi (<strong>dispatch</strong>) một <strong>action</strong> mô tả chuyện gì đã xảy ra; <strong>reducer</strong> tính ra state mới. Redux Toolkit (RTK) là cách viết chính thức, bỏ phần lớn code lặp.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:87px" data-e="[{&quot;a&quot;: &quot;v&quot;, &quot;b&quot;: &quot;a&quot;, &quot;t&quot;: &quot;dispatch&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;r&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;r&quot;, &quot;b&quot;: &quot;s&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;s&quot;, &quot;b&quot;: &quot;v&quot;, &quot;t&quot;: &quot;useSelector&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="v" data-r="0"><b>Component</b><span>bấm &quot;Thêm&quot;</span></div></div><div class="cl"><div class="nd k-amber" data-id="a" data-r="0"><b>Action</b><span>gio/them</span></div></div><div class="cl"><div class="nd k-violet" data-id="r" data-r="0"><b>Reducer</b><span>tính state mới</span></div></div><div class="cl"><div class="nd k-green" data-id="s" data-r="0"><b>Store</b><span>nguồn duy nhất</span></div></div></div></div></div><figcaption><b>Hình 3.</b> Luồng một chiều của Redux</figcaption></figure>
+
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// store.ts</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">configureStore</span><span class="p">,</span><span class="w"> </span><span class="nx">createSlice</span><span class="p">,</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="nx">PayloadAction</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@reduxjs/toolkit'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useDispatch</span><span class="p">,</span><span class="w"> </span><span class="nx">useSelector</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'react-redux'</span><span class="p">;</span>
+
+<span class="kr">type</span><span class="w"> </span><span class="nx">Dong</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">ten</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">gia</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span><span class="w"> </span><span class="nx">sl</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="w"> </span><span class="p">};</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">gioSlice</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createSlice</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">'gio'</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">initialState</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">dong</span><span class="o">:</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">Dong</span><span class="p">[]</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">reducers</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">them</span><span class="p">(</span><span class="nx">state</span><span class="p">,</span><span class="w"> </span><span class="nx">action</span><span class="o">:</span><span class="w"> </span><span class="kt">PayloadAction</span><span class="o">&lt;</span><span class="nx">Omit</span><span class="o">&lt;</span><span class="nx">Dong</span><span class="p">,</span><span class="w"> </span><span class="s1">'sl'</span><span class="o">&gt;&gt;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="kd">const</span><span class="w"> </span><span class="nx">co</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">state</span><span class="p">.</span><span class="nx">dong</span><span class="p">.</span><span class="nx">find</span><span class="p">((</span><span class="nx">d</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">d</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">action</span><span class="p">.</span><span class="nx">payload</span><span class="p">.</span><span class="nx">id</span><span class="p">);</span>
+<span class="w">      </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">co</span><span class="p">)</span><span class="w"> </span><span class="nx">co</span><span class="p">.</span><span class="nx">sl</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mf">1</span><span class="p">;</span><span class="w">                        </span><span class="c1">// Immer biến việc "sửa" này thành bản sao mới</span>
+<span class="w">      </span><span class="k">else</span><span class="w"> </span><span class="nx">state</span><span class="p">.</span><span class="nx">dong</span><span class="p">.</span><span class="nx">push</span><span class="p">({</span><span class="w"> </span><span class="p">...</span><span class="nx">action</span><span class="p">.</span><span class="nx">payload</span><span class="p">,</span><span class="w"> </span><span class="nx">sl</span><span class="o">:</span><span class="w"> </span><span class="kt">1</span><span class="w"> </span><span class="p">});</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">xoa</span><span class="p">(</span><span class="nx">state</span><span class="p">,</span><span class="w"> </span><span class="nx">action</span><span class="o">:</span><span class="w"> </span><span class="kt">PayloadAction</span><span class="o">&lt;</span><span class="kt">string</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">state</span><span class="p">.</span><span class="nx">dong</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">state</span><span class="p">.</span><span class="nx">dong</span><span class="p">.</span><span class="nx">filter</span><span class="p">((</span><span class="nx">d</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">d</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="nx">action</span><span class="p">.</span><span class="nx">payload</span><span class="p">);</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">selectors</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">chonTong</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">state</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">state</span><span class="p">.</span><span class="nx">dong</span><span class="p">.</span><span class="nx">reduce</span><span class="p">((</span><span class="nx">t</span><span class="p">,</span><span class="w"> </span><span class="nx">d</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">t</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">d</span><span class="p">.</span><span class="nx">gia</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">d</span><span class="p">.</span><span class="nx">sl</span><span class="p">,</span><span class="w"> </span><span class="mf">0</span><span class="p">),</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">});</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">them</span><span class="p">,</span><span class="w"> </span><span class="nx">xoa</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">gioSlice</span><span class="p">.</span><span class="nx">actions</span><span class="p">;</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">chonTong</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">gioSlice</span><span class="p">.</span><span class="nx">selectors</span><span class="p">;</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">store</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">configureStore</span><span class="p">({</span><span class="w"> </span><span class="nx">reducer</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">gio</span><span class="o">:</span><span class="w"> </span><span class="kt">gioSlice.reducer</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="nx">RootState</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ReturnType</span><span class="o">&lt;</span><span class="ow">typeof</span><span class="w"> </span><span class="nx">store</span><span class="p">.</span><span class="nx">getState</span><span class="o">&gt;</span><span class="p">;</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">useAppDispatch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useDispatch</span><span class="p">.</span><span class="nx">withTypes</span><span class="o">&lt;</span><span class="ow">typeof</span><span class="w"> </span><span class="nx">store</span><span class="p">.</span><span class="nx">dispatch</span><span class="o">&gt;</span><span class="p">();</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">useAppSelector</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useSelector</span><span class="p">.</span><span class="nx">withTypes</span><span class="o">&lt;</span><span class="nx">RootState</span><span class="o">&gt;</span><span class="p">();</span>
+</pre></div>
+<div class="code"><div class="cb"><span>tsx</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">chonTong</span><span class="p">,</span><span class="w"> </span><span class="nx">them</span><span class="p">,</span><span class="w"> </span><span class="nx">useAppDispatch</span><span class="p">,</span><span class="w"> </span><span class="nx">useAppSelector</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./store'</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">GioHang</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">tong</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useAppSelector</span><span class="p">(</span><span class="nx">chonTong</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">dispatch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useAppDispatch</span><span class="p">();</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">dispatch</span><span class="p">(</span><span class="nx">them</span><span class="p">({</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="s1">'pho'</span><span class="p">,</span><span class="w"> </span><span class="nx">ten</span><span class="o">:</span><span class="w"> </span><span class="s1">'Phở'</span><span class="p">,</span><span class="w"> </span><span class="nx">gia</span><span class="o">:</span><span class="w"> </span><span class="kt">60000</span><span class="w"> </span><span class="p">}))}&gt;</span>
+<span class="w">      </span><span class="nx">Thêm</span><span class="w"> </span><span class="nx">phở</span><span class="p">,</span><span class="w"> </span><span class="nx">tổng</span><span class="w"> </span><span class="p">{</span><span class="nx">tong</span><span class="p">.</span><span class="nx">toLocaleString</span><span class="p">(</span><span class="s1">'vi-VN'</span><span class="p">)}</span><span class="w"> </span><span class="nx">đ</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</pre></div>
+<p>Bọc ứng dụng bằng <code>&lt;Provider store={store}&gt;</code> ở gốc.</p>
+<h3 id="s2.1"><span class="n">2.1</span> RTK Query cho dữ liệu server</h3>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createApi</span><span class="p">,</span><span class="w"> </span><span class="nx">fetchBaseQuery</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@reduxjs/toolkit/query/react'</span><span class="p">;</span>
+
+<span class="kr">type</span><span class="w"> </span><span class="nx">Mon</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">ten</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">gia</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="w"> </span><span class="p">};</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">api</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createApi</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">baseQuery</span><span class="o">:</span><span class="w"> </span><span class="kt">fetchBaseQuery</span><span class="p">({</span><span class="w"> </span><span class="nx">baseUrl</span><span class="o">:</span><span class="w"> </span><span class="s1">'/api'</span><span class="w"> </span><span class="p">}),</span>
+<span class="w">  </span><span class="nx">tagTypes</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'Mon'</span><span class="p">],</span>
+<span class="w">  </span><span class="nx">endpoints</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">b</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span>
+<span class="w">    </span><span class="nx">layMon</span><span class="o">:</span><span class="w"> </span><span class="kt">b.query</span><span class="o">&lt;</span><span class="nx">Mon</span><span class="p">[],</span><span class="w"> </span><span class="ow">void</span><span class="o">&gt;</span><span class="p">({</span><span class="w"> </span><span class="nx">query</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="s1">'mon'</span><span class="p">,</span><span class="w"> </span><span class="nx">providesTags</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'Mon'</span><span class="p">]</span><span class="w"> </span><span class="p">}),</span>
+<span class="w">    </span><span class="nx">taoMon</span><span class="o">:</span><span class="w"> </span><span class="kt">b.mutation</span><span class="o">&lt;</span><span class="nx">Mon</span><span class="p">,</span><span class="w"> </span><span class="nx">Omit</span><span class="o">&lt;</span><span class="nx">Mon</span><span class="p">,</span><span class="w"> </span><span class="s1">'id'</span><span class="o">&gt;&gt;</span><span class="p">({</span>
+<span class="w">      </span><span class="nx">query</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">body</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">url</span><span class="o">:</span><span class="w"> </span><span class="s1">'mon'</span><span class="p">,</span><span class="w"> </span><span class="nx">method</span><span class="o">:</span><span class="w"> </span><span class="s1">'POST'</span><span class="p">,</span><span class="w"> </span><span class="nx">body</span><span class="w"> </span><span class="p">}),</span>
+<span class="w">      </span><span class="nx">invalidatesTags</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'Mon'</span><span class="p">],</span><span class="w">          </span><span class="c1">// tạo xong thì danh sách tự tải lại</span>
+<span class="w">    </span><span class="p">}),</span>
+<span class="w">  </span><span class="p">}),</span>
+<span class="p">});</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useLayMonQuery</span><span class="p">,</span><span class="w"> </span><span class="nx">useTaoMonMutation</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">api</span><span class="p">;</span>
+</pre></div>
+
+<figure class="trf"><div class="fs"><div class="trace" data-s="[{&quot;l&quot;: [1], &quot;v&quot;: [[], [&quot;dong: rỗng&quot;], []], &quot;t&quot;: &quot;Trạng thái ban đầu.&quot;}, {&quot;l&quot;: [4], &quot;v&quot;: [[&quot;gio/them pho&quot;], [&quot;phở × 1&quot;], [&quot;NutGio&quot;, &quot;TongTien&quot;]], &quot;t&quot;: &quot;Chưa có phở nên thêm dòng mới. Selector &lt;code&gt;chonTong&lt;/code&gt; đổi từ 0 sang 60.000.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;gio/them pho&quot;], [&quot;phở × 2&quot;], [&quot;NutGio&quot;, &quot;TongTien&quot;]], &quot;t&quot;: &quot;Đã có phở, tăng số lượng. Immer tạo object mới, object cũ còn nguyên nên DevTools tua lại được.&quot;}, {&quot;l&quot;: [1], &quot;v&quot;: [[&quot;user/doiTen&quot;], [&quot;phở × 2&quot;], [&quot;TenNguoiDung&quot;]], &quot;t&quot;: &quot;Action của slice khác. &lt;code&gt;TongTien&lt;/code&gt; không render lại vì giá trị nó chọn không đổi.&quot;}]"><pre class="tc hl"><span class="ln" data-n="1"><i>1</i><span class="nx">them</span><span class="p">(</span><span class="nx">state</span><span class="p">,</span><span class="w"> </span><span class="nx">action</span><span class="p">)</span><span class="w"> </span><span class="p">{</span></span><span class="ln" data-n="2"><i>2</i><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">co</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">state</span><span class="p">.</span><span class="nx">dong</span><span class="p">.</span><span class="nx">find</span><span class="p">((</span><span class="nx">d</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">d</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">action</span><span class="p">.</span><span class="nx">payload</span><span class="p">.</span><span class="nx">id</span><span class="p">);</span></span><span class="ln" data-n="3"><i>3</i><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">co</span><span class="p">)</span><span class="w"> </span><span class="nx">co</span><span class="p">.</span><span class="nx">sl</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mf">1</span><span class="p">;</span></span><span class="ln" data-n="4"><i>4</i><span class="w">  </span><span class="k">else</span><span class="w"> </span><span class="nx">state</span><span class="p">.</span><span class="nx">dong</span><span class="p">.</span><span class="nx">push</span><span class="p">({</span><span class="w"> </span><span class="p">...</span><span class="nx">action</span><span class="p">.</span><span class="nx">payload</span><span class="p">,</span><span class="w"> </span><span class="nx">sl</span><span class="o">:</span><span class="w"> </span><span class="kt">1</span><span class="w"> </span><span class="p">});</span></span><span class="ln" data-n="5"><i>5</i><span class="p">}</span></span></pre><div class="tg" style="--n:3"><div class="tcl k-blue"><h4>Action gửi đi</h4><div class="tv"></div></div><div class="tcl k-green"><h4>Store sau reducer</h4><div class="tv"></div></div><div class="tcl k-violet"><h4>Component render lại</h4><div class="tv"></div></div></div><p class="tn" aria-live="polite"></p><div class="ctl"><button type="button" data-a="p">Bước trước</button><button type="button" data-a="n" class="pri">Bước tiếp</button><span class="tk"></span></div></div></div><figcaption><b>Hình 4.</b> Bấm &quot;Thêm phở&quot; hai lần</figcaption></figure>
+
+<h2 id="s3"><span class="n">3</span> Zustand</h2>
+<p>Zustand chỉ khoảng một KB, không cần Provider, không có khái niệm action riêng. Store chính là một hook.</p>
+<div class="code"><div class="cb"><span>tsx</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">create</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'zustand'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">persist</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'zustand/middleware'</span><span class="p">;</span>
+
+<span class="kr">type</span><span class="w"> </span><span class="nx">Dong</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">ten</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">gia</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span><span class="w"> </span><span class="nx">sl</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="w"> </span><span class="p">};</span>
+<span class="kr">type</span><span class="w"> </span><span class="nx">Gio</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">dong</span><span class="o">:</span><span class="w"> </span><span class="kt">Dong</span><span class="p">[];</span>
+<span class="w">  </span><span class="nx">them</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">m</span><span class="o">:</span><span class="w"> </span><span class="kt">Omit</span><span class="p">&lt;</span><span class="nt">Dong</span><span class="err">,</span><span class="w"> </span><span class="err">'</span><span class="na">sl</span><span class="err">'</span><span class="p">&gt;)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ow">void</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">xoa</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ow">void</span><span class="p">;</span>
+<span class="p">};</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">useGio</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">create</span><span class="p">&lt;</span><span class="nt">Gio</span><span class="p">&gt;()(</span>
+<span class="w">  </span><span class="nx">persist</span><span class="p">(</span>
+<span class="w">    </span><span class="p">(</span><span class="nx">set</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span>
+<span class="w">      </span><span class="nx">dong</span><span class="o">:</span><span class="w"> </span><span class="p">[],</span>
+<span class="w">      </span><span class="nx">them</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">m</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">set</span><span class="p">((</span><span class="nx">s</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span>
+<span class="w">        </span><span class="nx">dong</span><span class="o">:</span><span class="w"> </span><span class="kt">s.dong.some</span><span class="p">((</span><span class="nx">d</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">d</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">m</span><span class="p">.</span><span class="nx">id</span><span class="p">)</span>
+<span class="w">          </span><span class="o">?</span><span class="w"> </span><span class="nx">s</span><span class="p">.</span><span class="nx">dong</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">d</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="nx">d</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">m</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="nx">d</span><span class="p">,</span><span class="w"> </span><span class="nx">sl</span><span class="o">:</span><span class="w"> </span><span class="kt">d.sl</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="nx">d</span><span class="p">))</span>
+<span class="w">          </span><span class="o">:</span><span class="w"> </span><span class="p">[...</span><span class="nx">s</span><span class="p">.</span><span class="nx">dong</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="nx">m</span><span class="p">,</span><span class="w"> </span><span class="nx">sl</span><span class="o">:</span><span class="w"> </span><span class="kt">1</span><span class="w"> </span><span class="p">}],</span>
+<span class="w">      </span><span class="p">})),</span>
+<span class="w">      </span><span class="nx">xoa</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">id</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">set</span><span class="p">((</span><span class="nx">s</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">dong</span><span class="o">:</span><span class="w"> </span><span class="kt">s.dong.filter</span><span class="p">((</span><span class="nx">d</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">d</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="nx">id</span><span class="p">)</span><span class="w"> </span><span class="p">})),</span>
+<span class="w">    </span><span class="p">}),</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">'gio-hang'</span><span class="w"> </span><span class="p">},</span><span class="w">                 </span><span class="c1">// tự lưu vào localStorage</span>
+<span class="w">  </span><span class="p">),</span>
+<span class="p">);</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">BieuTuongGio</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">soMon</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useGio</span><span class="p">((</span><span class="nx">s</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">s</span><span class="p">.</span><span class="nx">dong</span><span class="p">.</span><span class="nx">length</span><span class="p">);</span><span class="w">   </span><span class="c1">// chỉ render lại khi số món đổi</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">span</span><span class="p">&gt;</span><span class="nx">Giỏ</span><span class="w"> </span><span class="p">({</span><span class="nx">soMon</span><span class="p">})&lt;/</span><span class="nt">span</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+</pre></div>
+<div class="box bay">
+<div class="bt">Selector trả về object mới</div>
+<p><code>useGio((s) =&gt; ({ a: s.a, b: s.b }))</code> tạo object mới mỗi lần, gây render vô hạn hoặc render thừa. Lấy từng giá trị một, hoặc bọc bằng <code>useShallow</code> từ <code>zustand/react/shallow</code>.</p>
+</div>
+<h2 id="s4"><span class="n">4</span> So sánh và lựa chọn</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th></th>
+<th>Redux Toolkit</th>
+<th>Zustand</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Khởi động</td>
+<td>Store, slice, Provider</td>
+<td>Một hàm <code>create</code></td>
+</tr>
+<tr>
+<td>Quy ước</td>
+<td>Chặt, dễ đồng bộ trong nhóm lớn</td>
+<td>Tự do</td>
+</tr>
+<tr>
+<td>Gỡ lỗi</td>
+<td>DevTools xem lại từng action</td>
+<td>Có middleware <code>devtools</code></td>
+</tr>
+<tr>
+<td>Dữ liệu server</td>
+<td>RTK Query đi kèm</td>
+<td>Kết hợp TanStack Query</td>
+</tr>
+<tr>
+<td>Hợp với</td>
+<td>Ứng dụng lớn, nhiều luồng nghiệp vụ</td>
+<td>Đa số ứng dụng vừa và nhỏ</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s5"><span class="n">5</span> Thử ngay: tự viết một store tí hon</h2>
+<p>Zustand về bản chất chỉ là vài dòng dưới đây cộng thêm một hook. Hiểu đoạn này thì không còn gì bí ẩn.</p>
+
+<section class="play pc" data-k="js"><div class="ph"><b>createStore trong 15 dòng</b><span>Sửa rồi bấm Chạy</span></div><div class="pb"><textarea id="play8" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="26">function createStore(khoiTao) {
+  let state;
+  const nghe = new Set();
+  const get = () =&gt; state;
+  const set = (doi) =&gt; {
+    const moi = typeof doi === &#x27;function&#x27; ? doi(state) : doi;
+    if (Object.is(moi, state)) return;
+    state = { ...state, ...moi };
+    nghe.forEach(fn =&gt; fn(state));
+  };
+  state = khoiTao(set, get);
+  return { get, subscribe: (fn) =&gt; (nghe.add(fn), () =&gt; nghe.delete(fn)) };
+}
+
+const gio = createStore((set, get) =&gt; ({
+  dong: [],
+  them: (ten, gia) =&gt; set(s =&gt; ({ dong: [...s.dong, { ten, gia }] })),
+  tong: () =&gt; get().dong.reduce((t, d) =&gt; t + d.gia, 0),
+}));
+
+// &quot;Component&quot; chỉ chạy lại khi phần nó chọn thay đổi
+let cu;
+gio.subscribe(s =&gt; {
+  const n = s.dong.length;
+  if (n !== cu) { cu = n; console.log(`Vẽ lại: ${n} món, ${gio.get().tong()} đ`); }
+});
+gio.get().them(&#x27;Phở&#x27;, 60000);
+gio.get().them(&#x27;Trà đá&#x27;, 5000);</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<h2 id="s6"><span class="n">6</span> Làm từng bước: chuyển state về đúng chỗ</h2>
+<p>Lấy một ứng dụng đang nhét mọi thứ vào store và dọn theo bốn bước.</p>
+<h3 id="s6.1"><span class="n">6.1</span> Kiểm kê</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Dữ liệu trong store</th>
+<th>Nên chuyển về</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Danh sách sản phẩm tải từ API</td>
+<td>RTK Query hoặc TanStack Query</td>
+</tr>
+<tr>
+<td>Trang hiện tại, bộ lọc, từ khoá</td>
+<td>Query string trên URL</td>
+</tr>
+<tr>
+<td>Hộp thoại đang mở hay đóng</td>
+<td><code>useState</code> của component</td>
+</tr>
+<tr>
+<td>Giá trị form đang gõ</td>
+<td>Form cục bộ</td>
+</tr>
+<tr>
+<td>Giỏ hàng, giao diện sáng tối</td>
+<td>Giữ lại trong store</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="s6.2"><span class="n">6.2</span> Chuyển dữ liệu server trước</h3>
+<p>Đây là phần lớn nhất. Sau bước này, code tự viết cho <code>isLoading</code>, <code>error</code>, tải lại thường biến mất gần hết.</p>
+<h3 id="s6.3"><span class="n">6.3</span> Đưa bộ lọc lên URL</h3>
+<p>Người dùng gửi được đường dẫn cho nhau, nút Back hoạt động đúng, tải lại trang không mất lựa chọn.</p>
+<h3 id="s6.4"><span class="n">6.4</span> Đo lại</h3>
+<p>Mở React DevTools, bật "Highlight updates", gõ vào ô tìm kiếm. Chỉ ô nhập và danh sách được nháy. Nếu cả trang nháy, có selector đang trả về object mới.</p>
+<h2 id="s7"><span class="n">7</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Viết giỏ hàng bằng cả hai thư viện, đo số dòng code.</li>
+<li>Chuyển bộ lọc sản phẩm từ store sang query string. Điều gì tốt lên khi bấm nút Back?</li>
+<li>Thêm chức năng hoàn tác (undo) cho giỏ hàng.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>Vì sao không lưu tổng tiền trong store?</strong> Vì tính ra được từ các dòng. Lưu cả hai sẽ có lúc lệch nhau.</p>
+<p><strong>Context có thay được store?</strong> Được với dữ liệu ít đổi. Mọi component đọc Context đều render lại khi giá trị đổi, vì Context không có selector.</p>
+</div>
+<h2 id="s8"><span class="n">8</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Danh sách bài viết tải từ API nên để ở đâu?</legend><button type="button" data-ok="0">Một slice Redux tự viết <code>fetch</code></button><button type="button" data-ok="1">Thư viện quản lý dữ liệu server như RTK Query, TanStack Query</button><button type="button" data-ok="0"><code>localStorage</code></button><p class="why" hidden>Dữ liệu server cần cache, làm mới, chống tải trùng. Đó là việc các thư viện này sinh ra để làm.</p></fieldset><fieldset><legend>Trong reducer của RTK viết <code>state.dong.push(x)</code> có sai không?</legend><button type="button" data-ok="0">Sai, phải trả về mảng mới bằng tay</button><button type="button" data-ok="1">Không, Immer biến thành cập nhật bất biến</button><button type="button" data-ok="0">Chỉ đúng với Zustand</button><p class="why" hidden>RTK bọc reducer bằng Immer. Ngoài reducer thì vẫn không được sửa trực tiếp.</p></fieldset><fieldset><legend><code>useGio(s =&gt; s.dong.filter(d =&gt; d.sl &gt; 0))</code> có vấn đề gì?</legend><button type="button" data-ok="1">Luôn trả về mảng mới nên render thừa hoặc lặp vô hạn</button><button type="button" data-ok="0">Không có vấn đề</button><button type="button" data-ok="0">Sai cú pháp</button><p class="why" hidden>Chọn <code>s.dong</code> rồi lọc khi render, hoặc bọc bằng <code>useShallow</code>.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://redux-toolkit.js.org">redux-toolkit.js.org</a>, <a target="_blank" rel="noopener" href="https://zustand.docs.pmnd.rs">zustand.docs.pmnd.rs</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="09-bootstrap.html"><span>Bài trước</span><b>Bootstrap</b></a><a class="nx" href="11-responsive-web-design.html"><span>Bài tiếp theo</span><b>Responsive Web Design</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

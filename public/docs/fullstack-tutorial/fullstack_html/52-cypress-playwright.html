@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cypress / Playwright | Full-stack tutorial</title>
+<meta name="description" content="Hai công cụ E2E hàng đầu: kiến trúc, viết test, giả lập mạng và gỡ lỗi">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s8" data-n="52">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">8.6 Cypress / Playwright</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">8. Testing, kiểm thử</p><h1>Cypress / Playwright</h1><p class="vi">Hai công cụ E2E hàng đầu: kiến trúc, viết test, giả lập mạng và gỡ lỗi</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="47-unit-testing.html" data-n="47">Unit</a></li><li><a href="48-integration-testing.html" data-n="48">Integration</a></li><li><a href="49-e2e-testing.html" data-n="49">End-to-End</a></li><li><a href="50-jest-vitest.html" data-n="50">Jest, Vitest</a></li><li><a href="51-react-testing-library.html" data-n="51">RTL</a></li><li><a href="52-cypress-playwright.html" aria-current=page data-n="52">Cypress, Playwright</a></li><li><a href="53-postman.html" data-n="53">Postman</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Hai kiến trúc khác nhau</a></li><li><a href="#s2">Playwright</a></li><li><a href="#s3">Cypress</a></li><li><a href="#s4">Tự chờ hoạt động thế nào</a></li><li><a href="#s5">Gỡ lỗi khi CI hỏng</a></li><li><a href="#s6">Mô phỏng: Cypress xếp hàng lệnh</a></li><li><a href="#s7">Làm từng bước: từ ghi thao tác đến test bền</a></li><li><a href="#s8">Thực hành và ôn tập</a></li><li><a href="#s9">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Mạng</div><div class="lf"><span>page.route</span><span>cy.intercept</span></div></div><div class="br k-rose"><div class="bl">Đăng nhập</div><div class="lf"><span>storageState</span><span>cy.session</span></div></div><div class="br k-teal"><div class="bl">Gỡ lỗi</div><div class="lf"><span>UI mode, trace</span><span>Time travel</span></div></div></div><div class="ct">Cypress và Playwright</div><div class="sd r"><div class="br k-blue"><div class="bl">Playwright</div><div class="lf"><span>Chromium, Firefox, WebKit</span><span>Song song miễn phí</span><span>Nhiều tab, nhiều người</span></div></div><div class="br k-green"><div class="bl">Cypress</div><div class="lf"><span>Chạy trong trình duyệt</span><span>Giao diện trực quan</span><span>Component testing</span></div></div><div class="br k-violet"><div class="bl">Viết test</div><div class="lf"><span>Locator tự chờ</span><span>Assertion thử lại</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Cypress và Playwright</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Hai kiến trúc khác nhau</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;p&quot;, &quot;b&quot;: &quot;p2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;p2&quot;, &quot;b&quot;: &quot;p3&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;n&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: true, &quot;n&quot;: false}]" data-g="[{&quot;t&quot;: &quot;Playwright&quot;, &quot;n&quot;: [&quot;p&quot;, &quot;p2&quot;, &quot;p3&quot;]}, {&quot;t&quot;: &quot;Cypress&quot;, &quot;n&quot;: [&quot;n&quot;, &quot;c&quot;]}]"><div class="rw"><div class="cl"><div class="nd k-green" data-id="p" data-r="0"><b>Test (Node.js)</b></div></div><div class="cl"></div><div class="cl"><div class="nd k-blue" data-id="n" data-r="0"><b>Node.js</b><span>proxy, task</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-violet" data-id="p2" data-r="1"><b>Giao thức điều khiển</b><span>WebSocket</span></div></div><div class="cl"></div><div class="cl"><div class="nd k-blue" data-id="c" data-r="1"><b>Trình duyệt</b><span>test + ứng dụng cùng chạy</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="p3" data-r="2"><b>Chromium, Firefox, WebKit</b><span>nhiều tab, nhiều context</span></div></div><div class="cl"></div><div class="cl"></div></div></div></div><figcaption><b>Hình 2.</b> Playwright điều khiển từ ngoài, Cypress chạy bên trong trình duyệt</figcaption></figure>
+
+<div class="tw"><table>
+<thead>
+<tr>
+<th></th>
+<th>Playwright</th>
+<th>Cypress</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ngôn ngữ</td>
+<td>TS/JS, Python, Java, .NET</td>
+<td>TS/JS</td>
+</tr>
+<tr>
+<td>Trình duyệt</td>
+<td>Chromium, Firefox, WebKit</td>
+<td>Chromium, Firefox, WebKit (thử nghiệm)</td>
+</tr>
+<tr>
+<td>Cú pháp</td>
+<td><code>async/await</code> thường</td>
+<td>Chuỗi lệnh <code>cy.</code> tự xếp hàng</td>
+</tr>
+<tr>
+<td>Chạy song song</td>
+<td>Có sẵn, nhiều worker</td>
+<td>Trên CI nhiều máy, thường qua Cypress Cloud</td>
+</tr>
+<tr>
+<td>Nhiều tab, nhiều người dùng</td>
+<td>Tốt</td>
+<td>Hạn chế</td>
+</tr>
+<tr>
+<td>Điểm mạnh</td>
+<td>Nhanh, trace viewer, đa ngôn ngữ</td>
+<td>Dễ học, xem từng bước trực quan</td>
+</tr>
+</tbody>
+</table></div>
+<p>Dự án mới thường chọn Playwright. Nhóm đang dùng Cypress hiệu quả không cần chuyển chỉ vì phong trào.</p>
+<h2 id="s2"><span class="n">2</span> Playwright</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npm<span class="w"> </span>init<span class="w"> </span>playwright@latest
+npx<span class="w"> </span>playwright<span class="w"> </span><span class="nb">test</span><span class="w">                 </span><span class="c1"># chạy tất cả</span>
+npx<span class="w"> </span>playwright<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--ui<span class="w">            </span><span class="c1"># giao diện, xem từng bước</span>
+npx<span class="w"> </span>playwright<span class="w"> </span>codegen<span class="w"> </span>localhost:5173<span class="w">   </span><span class="c1"># bấm trên trang, sinh ra code</span>
+npx<span class="w"> </span>playwright<span class="w"> </span>show-report
+</pre></div>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// playwright.config.ts</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineConfig</span><span class="p">,</span><span class="w"> </span><span class="nx">devices</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@playwright/test'</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="nx">defineConfig</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">testDir</span><span class="o">:</span><span class="w"> </span><span class="s1">'./e2e'</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">fullyParallel</span><span class="o">:</span><span class="w"> </span><span class="kt">true</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">forbidOnly</span><span class="o">:</span><span class="w"> </span><span class="o">!!</span><span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">CI</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">retries</span><span class="o">:</span><span class="w"> </span><span class="kt">process.env.CI</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">1</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kt">0</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">use</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">baseURL</span><span class="o">:</span><span class="w"> </span><span class="s1">'http://localhost:4173'</span><span class="p">,</span><span class="w"> </span><span class="nx">trace</span><span class="o">:</span><span class="w"> </span><span class="s1">'on-first-retry'</span><span class="p">,</span><span class="w"> </span><span class="nx">locale</span><span class="o">:</span><span class="w"> </span><span class="s1">'vi-VN'</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">projects</span><span class="o">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">'setup'</span><span class="p">,</span><span class="w"> </span><span class="nx">testMatch</span><span class="o">:</span><span class="w"> </span><span class="sr">/auth\.setup\.ts/</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">'desktop'</span><span class="p">,</span><span class="w"> </span><span class="nx">use</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="nx">devices</span><span class="p">[</span><span class="s1">'Desktop Chrome'</span><span class="p">],</span><span class="w"> </span><span class="nx">storageState</span><span class="o">:</span><span class="w"> </span><span class="s1">'.auth/user.json'</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">dependencies</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'setup'</span><span class="p">]</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">'iphone'</span><span class="p">,</span><span class="w"> </span><span class="nx">use</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="nx">devices</span><span class="p">[</span><span class="s1">'iPhone 15'</span><span class="p">],</span><span class="w"> </span><span class="nx">storageState</span><span class="o">:</span><span class="w"> </span><span class="s1">'.auth/user.json'</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">dependencies</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'setup'</span><span class="p">]</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">],</span>
+<span class="w">  </span><span class="nx">webServer</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">command</span><span class="o">:</span><span class="w"> </span><span class="s1">'npm run build &amp;&amp; npm run preview'</span><span class="p">,</span><span class="w"> </span><span class="nx">port</span><span class="o">:</span><span class="w"> </span><span class="kt">4173</span><span class="p">,</span><span class="w"> </span><span class="nx">reuseExistingServer</span><span class="o">:</span><span class="w"> </span><span class="o">!</span><span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">CI</span><span class="w"> </span><span class="p">},</span>
+<span class="p">});</span>
+</pre></div>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// auth.setup.ts: đăng nhập một lần, mọi test dùng lại</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">expect</span><span class="p">,</span><span class="w"> </span><span class="nx">test</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">setup</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@playwright/test'</span><span class="p">;</span>
+
+<span class="nx">setup</span><span class="p">(</span><span class="s1">'đăng nhập'</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">page</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="kr">goto</span><span class="p">(</span><span class="s1">'/login'</span><span class="p">);</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="nx">getByLabel</span><span class="p">(</span><span class="s1">'Email'</span><span class="p">).</span><span class="nx">fill</span><span class="p">(</span><span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">E2E_EMAIL</span><span class="o">!</span><span class="p">);</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="nx">getByLabel</span><span class="p">(</span><span class="s1">'Mật khẩu'</span><span class="p">).</span><span class="nx">fill</span><span class="p">(</span><span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">E2E_PASSWORD</span><span class="o">!</span><span class="p">);</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="nx">getByRole</span><span class="p">(</span><span class="s1">'button'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">'Đăng nhập'</span><span class="w"> </span><span class="p">}).</span><span class="nx">click</span><span class="p">();</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">expect</span><span class="p">(</span><span class="nx">page</span><span class="p">.</span><span class="nx">getByRole</span><span class="p">(</span><span class="s1">'button'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">'Tài khoản'</span><span class="w"> </span><span class="p">})).</span><span class="nx">toBeVisible</span><span class="p">();</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="nx">context</span><span class="p">().</span><span class="nx">storageState</span><span class="p">({</span><span class="w"> </span><span class="nx">path</span><span class="o">:</span><span class="w"> </span><span class="s1">'.auth/user.json'</span><span class="w"> </span><span class="p">});</span><span class="w">      </span><span class="c1">// nhớ thêm .auth vào .gitignore</span>
+<span class="p">});</span>
+</pre></div>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">expect</span><span class="p">,</span><span class="w"> </span><span class="nx">test</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@playwright/test'</span><span class="p">;</span>
+
+<span class="nx">test</span><span class="p">(</span><span class="s1">'hiện thông báo khi API giỏ hàng hỏng'</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">page</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="nx">route</span><span class="p">(</span><span class="s1">'**/api/cart'</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">route</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">route</span><span class="p">.</span><span class="nx">fulfill</span><span class="p">({</span><span class="w"> </span><span class="nx">status</span><span class="o">:</span><span class="w"> </span><span class="kt">500</span><span class="w"> </span><span class="p">}));</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="kr">goto</span><span class="p">(</span><span class="s1">'/cart'</span><span class="p">);</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">expect</span><span class="p">(</span><span class="nx">page</span><span class="p">.</span><span class="nx">getByRole</span><span class="p">(</span><span class="s1">'alert'</span><span class="p">)).</span><span class="nx">toContainText</span><span class="p">(</span><span class="s1">'Thử lại'</span><span class="p">);</span>
+<span class="p">});</span>
+
+<span class="nx">test</span><span class="p">(</span><span class="s1">'hai người chat với nhau'</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">browser</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">lan</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="nx">browser</span><span class="p">.</span><span class="nx">newContext</span><span class="p">()).</span><span class="nx">newPage</span><span class="p">();</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">minh</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="nx">browser</span><span class="p">.</span><span class="nx">newContext</span><span class="p">()).</span><span class="nx">newPage</span><span class="p">();</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nb">Promise</span><span class="p">.</span><span class="nx">all</span><span class="p">([</span><span class="nx">lan</span><span class="p">.</span><span class="kr">goto</span><span class="p">(</span><span class="s1">'/chat/1'</span><span class="p">),</span><span class="w"> </span><span class="nx">minh</span><span class="p">.</span><span class="kr">goto</span><span class="p">(</span><span class="s1">'/chat/1'</span><span class="p">)]);</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">lan</span><span class="p">.</span><span class="nx">getByLabel</span><span class="p">(</span><span class="s1">'Tin nhắn'</span><span class="p">).</span><span class="nx">fill</span><span class="p">(</span><span class="s1">'Chào Minh'</span><span class="p">);</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">lan</span><span class="p">.</span><span class="nx">getByLabel</span><span class="p">(</span><span class="s1">'Tin nhắn'</span><span class="p">).</span><span class="nx">press</span><span class="p">(</span><span class="s1">'Enter'</span><span class="p">);</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">expect</span><span class="p">(</span><span class="nx">minh</span><span class="p">.</span><span class="nx">getByText</span><span class="p">(</span><span class="s1">'Chào Minh'</span><span class="p">)).</span><span class="nx">toBeVisible</span><span class="p">();</span>
+<span class="p">});</span>
+</pre></div>
+<h2 id="s3"><span class="n">3</span> Cypress</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npm<span class="w"> </span>install<span class="w"> </span>-D<span class="w"> </span>cypress
+npx<span class="w"> </span>cypress<span class="w"> </span>open<span class="w">                    </span><span class="c1"># giao diện</span>
+npx<span class="w"> </span>cypress<span class="w"> </span>run<span class="w"> </span>--browser<span class="w"> </span>chrome<span class="w">    </span><span class="c1"># dùng trong CI</span>
+</pre></div>
+<div class="code"><div class="cb"><span>js</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// cypress/e2e/gio-hang.cy.js</span>
+<span class="nx">describe</span><span class="p">(</span><span class="s1">'Giỏ hàng'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">beforeEach</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">cy</span><span class="p">.</span><span class="nx">session</span><span class="p">(</span><span class="s1">'khach'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w">                      </span><span class="c1">// lưu lại phiên giữa các test</span>
+<span class="w">      </span><span class="nx">cy</span><span class="p">.</span><span class="nx">request</span><span class="p">(</span><span class="s1">'POST'</span><span class="p">,</span><span class="w"> </span><span class="s1">'/api/login'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">email</span><span class="o">:</span><span class="w"> </span><span class="s1">'khach@example.com'</span><span class="p">,</span><span class="w"> </span><span class="nx">password</span><span class="o">:</span><span class="w"> </span><span class="s1">'dev-only'</span><span class="w"> </span><span class="p">});</span>
+<span class="w">    </span><span class="p">});</span>
+<span class="w">    </span><span class="nx">cy</span><span class="p">.</span><span class="nx">intercept</span><span class="p">(</span><span class="s1">'GET'</span><span class="p">,</span><span class="w"> </span><span class="s1">'/api/products*'</span><span class="p">).</span><span class="kr">as</span><span class="p">(</span><span class="s1">'sanPham'</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">cy</span><span class="p">.</span><span class="nx">visit</span><span class="p">(</span><span class="s1">'/products'</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">cy</span><span class="p">.</span><span class="nx">wait</span><span class="p">(</span><span class="s1">'@sanPham'</span><span class="p">);</span><span class="w">                             </span><span class="c1">// chờ đúng request, không chờ theo giây</span>
+<span class="w">  </span><span class="p">});</span>
+
+<span class="w">  </span><span class="nx">it</span><span class="p">(</span><span class="s1">'thêm món vào giỏ'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">cy</span><span class="p">.</span><span class="nx">contains</span><span class="p">(</span><span class="s1">'article'</span><span class="p">,</span><span class="w"> </span><span class="s1">'Áo thun'</span><span class="p">).</span><span class="nx">within</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">cy</span><span class="p">.</span><span class="nx">contains</span><span class="p">(</span><span class="s1">'button'</span><span class="p">,</span><span class="w"> </span><span class="s1">'Thêm vào giỏ'</span><span class="p">).</span><span class="nx">click</span><span class="p">();</span>
+<span class="w">    </span><span class="p">});</span>
+<span class="w">    </span><span class="nx">cy</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s1">'[data-cy=so-mon]'</span><span class="p">).</span><span class="nx">should</span><span class="p">(</span><span class="s1">'have.text'</span><span class="p">,</span><span class="w"> </span><span class="s1">'1'</span><span class="p">);</span>
+<span class="w">  </span><span class="p">});</span>
+
+<span class="w">  </span><span class="nx">it</span><span class="p">(</span><span class="s1">'báo lỗi khi API hỏng'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">cy</span><span class="p">.</span><span class="nx">intercept</span><span class="p">(</span><span class="s1">'POST'</span><span class="p">,</span><span class="w"> </span><span class="s1">'/api/cart'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">statusCode</span><span class="o">:</span><span class="w"> </span><span class="mf">500</span><span class="w"> </span><span class="p">}).</span><span class="kr">as</span><span class="p">(</span><span class="s1">'themLoi'</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">cy</span><span class="p">.</span><span class="nx">contains</span><span class="p">(</span><span class="s1">'button'</span><span class="p">,</span><span class="w"> </span><span class="s1">'Thêm vào giỏ'</span><span class="p">).</span><span class="nx">first</span><span class="p">().</span><span class="nx">click</span><span class="p">();</span>
+<span class="w">    </span><span class="nx">cy</span><span class="p">.</span><span class="nx">wait</span><span class="p">(</span><span class="s1">'@themLoi'</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">cy</span><span class="p">.</span><span class="nx">contains</span><span class="p">(</span><span class="s1">'[role=alert]'</span><span class="p">,</span><span class="w"> </span><span class="s1">'Thử lại'</span><span class="p">).</span><span class="nx">should</span><span class="p">(</span><span class="s1">'be.visible'</span><span class="p">);</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="p">});</span>
+</pre></div>
+<p>Lệnh <code>cy.</code> không trả về giá trị ngay mà được <strong>xếp hàng</strong> để chạy sau. <code>const n = cy.get(...)</code> không cho bạn phần tử; dùng <code>.then()</code> hoặc <code>.should()</code>.</p>
+<h2 id="s4"><span class="n">4</span> Tự chờ hoạt động thế nào</h2>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Trước khi click, Playwright kiểm tra phần tử đã sẵn sàng" viewBox="0 0 672 212"><defs><marker id="g3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="112.0" y1="36" x2="112.0" y2="212" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="37.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="112.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Test</text><line x1="336.0" y1="36" x2="336.0" y2="212" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="261.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="336.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">Playwright</text><line x1="560.0" y1="36" x2="560.0" y2="212" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="485.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="560.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">Trang</text><g class="st"><text x="224.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">getByRole(&#x27;button&#x27;).click()</text><line x1="113.0" y1="70" x2="334.0" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><text x="448.0" y="90" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">có đúng một phần tử?</text><line x1="337.0" y1="95" x2="558.0" y2="95" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><text x="448.0" y="115" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">hiển thị? đứng yên? bật? không bị che?</text><line x1="337.0" y1="120" x2="558.0" y2="120" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><text x="448.0" y="140" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">đang disabled, thử lại</text><line x1="559.0" y1="145" x2="338.0" y2="145" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g3)"/></g><g class="st"><text x="448.0" y="165" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">đủ điều kiện</text><line x1="559.0" y1="170" x2="338.0" y2="170" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g3)"/></g><g class="st"><text x="448.0" y="190" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">click</text><line x1="337.0" y1="195" x2="558.0" y2="195" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g></svg></div><figcaption><b>Hình 3.</b> Trước khi click, Playwright kiểm tra phần tử đã sẵn sàng</figcaption></figure>
+
+<p>Vì vậy không cần <code>waitForTimeout</code>. Với assertion hãy dùng dạng có <code>await expect(locator)</code>, vì <code>expect(await locator.isVisible())</code> chỉ kiểm tra <strong>một lần</strong>.</p>
+<h2 id="s5"><span class="n">5</span> Gỡ lỗi khi CI hỏng</h2>
+<ol>
+<li>Tải báo cáo từ artifact của CI.</li>
+<li>Mở trace: <code>npx playwright show-trace trace.zip</code>. Xem ảnh DOM trước và sau mỗi bước, request mạng, console.</li>
+<li>Tái hiện: <code>npx playwright test -g "tên test" --repeat-each=20</code>.</li>
+</ol>
+<div class="code"><div class="cb"><span>yaml</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nt">steps</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">npx playwright install --with-deps chromium</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">npx playwright test</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">uses</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">actions/upload-artifact@v7</span>
+<span class="w">    </span><span class="nt">if</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">${{ !cancelled() }}</span>
+<span class="w">    </span><span class="nt">with</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="nv">playwright-report</span><span class="p p-Indicator">,</span><span class="nt"> path</span><span class="p">:</span><span class="w"> </span><span class="nv">playwright-report/</span><span class="p p-Indicator">,</span><span class="nt"> retention-days</span><span class="p">:</span><span class="w"> </span><span class="nv">7</span><span class="w"> </span><span class="p p-Indicator">}</span>
+</pre></div>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Trộn <code>async/await</code> với lệnh <code>cy.</code>.</li>
+<li>Đặt <code>retries</code> cao để che test chập chờn.</li>
+<li>Giả lập toàn bộ API trong E2E: khi đó không còn kiểm tra hệ thống thật. Giữ ít nhất vài kịch bản chạy thật.</li>
+<li>Commit file <code>.auth/user.json</code> chứa cookie đăng nhập.</li>
+</ul>
+</div>
+<h2 id="s6"><span class="n">6</span> Mô phỏng: Cypress xếp hàng lệnh</h2>
+
+<figure class="trf"><div class="fs"><div class="trace" data-s="[{&quot;l&quot;: [2], &quot;v&quot;: [[&quot;dòng 2&quot;], [&quot;get li&quot;], []], &quot;t&quot;: &quot;Lệnh chưa chạy, chỉ được đưa vào hàng đợi.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;dòng 3&quot;], [&quot;get li&quot;], [&quot;A undefined&quot;]], &quot;t&quot;: &quot;&lt;code&gt;o&lt;/code&gt; là đối tượng Chainable, không phải danh sách phần tử.&quot;}, {&quot;l&quot;: [4], &quot;v&quot;: [[&quot;dòng 4&quot;], [&quot;get li&quot;, &quot;get li&quot;, &quot;then&quot;], [&quot;A undefined&quot;]], &quot;t&quot;: &quot;Hàm trong &lt;code&gt;then&lt;/code&gt; cũng chỉ được xếp hàng.&quot;}, {&quot;l&quot;: [5], &quot;v&quot;: [[&quot;dòng 5&quot;], [&quot;get li&quot;, &quot;get li&quot;, &quot;then&quot;], [&quot;A undefined&quot;, &quot;C&quot;]], &quot;t&quot;: &quot;Hàm test kết thúc trước khi bất kỳ lệnh nào chạy.&quot;}, {&quot;l&quot;: [4], &quot;v&quot;: [[&quot;đã xong&quot;], [], [&quot;A undefined&quot;, &quot;C&quot;, &quot;B 3&quot;]], &quot;t&quot;: &quot;Bây giờ Cypress mới lần lượt chạy hàng đợi, có tự chờ phần tử xuất hiện.&quot;}]"><pre class="tc hl"><span class="ln" data-n="1"><i>1</i><span class="nx">it</span><span class="p">(</span><span class="s1">'đếm món'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span></span><span class="ln" data-n="2"><i>2</i><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">o</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">cy</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s1">'li'</span><span class="p">);</span></span><span class="ln" data-n="3"><i>3</i><span class="w">  </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="s1">'A'</span><span class="p">,</span><span class="w"> </span><span class="nx">o</span><span class="p">.</span><span class="nx">length</span><span class="p">);</span></span><span class="ln" data-n="4"><i>4</i><span class="w">  </span><span class="nx">cy</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s1">'li'</span><span class="p">).</span><span class="nx">then</span><span class="p">((</span><span class="nx">$li</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="s1">'B'</span><span class="p">,</span><span class="w"> </span><span class="nx">$li</span><span class="p">.</span><span class="nx">length</span><span class="p">));</span></span><span class="ln" data-n="5"><i>5</i><span class="w">  </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="s1">'C'</span><span class="p">);</span></span><span class="ln" data-n="6"><i>6</i><span class="p">});</span></span></pre><div class="tg" style="--n:3"><div class="tcl k-blue"><h4>Hàm test đang chạy</h4><div class="tv"></div></div><div class="tcl k-green"><h4>Hàng đợi lệnh Cypress</h4><div class="tv"></div></div><div class="tcl k-violet"><h4>Console</h4><div class="tv"></div></div></div><p class="tn" aria-live="polite"></p><div class="ctl"><button type="button" data-a="p">Bước trước</button><button type="button" data-a="n" class="pri">Bước tiếp</button><span class="tk"></span></div></div></div><figcaption><b>Hình 4.</b> Vì sao gán kết quả của cy.get vào biến lại không như ý</figcaption></figure>
+
+<p>Playwright dùng <code>await</code> nên chạy đúng thứ tự bạn đọc. Đây là khác biệt lớn nhất khi chuyển giữa hai công cụ.</p>
+<h2 id="s7"><span class="n">7</span> Làm từng bước: từ ghi thao tác đến test bền</h2>
+<h3 id="s7.1"><span class="n">7.1</span> Ghi nháp bằng codegen</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npx<span class="w"> </span>playwright<span class="w"> </span>codegen<span class="w"> </span>http://localhost:5173
+</pre></div>
+<p>Bấm qua luồng thêm vào giỏ. Công cụ sinh code và ưu tiên locator theo vai trò.</p>
+<h3 id="s7.2"><span class="n">7.2</span> Dọn bản nháp</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Bản ghi thường có</th>
+<th>Sửa thành</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.click()</code> vào ô rồi mới <code>.fill()</code></td>
+<td>Chỉ cần <code>.fill()</code></td>
+</tr>
+<tr>
+<td><code>nth(2)</code></td>
+<td>Lọc theo nội dung: <code>.filter({ hasText: 'Áo thun' })</code></td>
+</tr>
+<tr>
+<td>Không có <code>expect</code> nào</td>
+<td>Thêm khẳng định sau mỗi bước quan trọng</td>
+</tr>
+<tr>
+<td>Dữ liệu cố định</td>
+<td>Tạo qua API với tên ngẫu nhiên</td>
+</tr>
+</tbody>
+</table></div>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kd">const</span><span class="w"> </span><span class="nx">the</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="nx">getByRole</span><span class="p">(</span><span class="s1">'article'</span><span class="p">).</span><span class="nx">filter</span><span class="p">({</span><span class="w"> </span><span class="nx">hasText</span><span class="o">:</span><span class="w"> </span><span class="kt">ten</span><span class="w"> </span><span class="p">});</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">the</span><span class="p">.</span><span class="nx">getByRole</span><span class="p">(</span><span class="s1">'button'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">'Thêm vào giỏ'</span><span class="w"> </span><span class="p">}).</span><span class="nx">click</span><span class="p">();</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">expect</span><span class="p">(</span><span class="nx">page</span><span class="p">.</span><span class="nx">getByRole</span><span class="p">(</span><span class="s1">'status'</span><span class="p">)).</span><span class="nx">toHaveText</span><span class="p">(</span><span class="sb">`Đã thêm </span><span class="si">${</span><span class="nx">ten</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+</pre></div>
+<h3 id="s7.3"><span class="n">7.3</span> Thử mạng xấu</h3>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="nx">route</span><span class="p">(</span><span class="s1">'**/api/cart'</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">route</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Promise</span><span class="p">((</span><span class="nx">r</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setTimeout</span><span class="p">(</span><span class="nx">r</span><span class="p">,</span><span class="w"> </span><span class="mf">1500</span><span class="p">));</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">route</span><span class="p">.</span><span class="k">continue</span><span class="p">();</span>
+<span class="p">});</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">expect</span><span class="p">(</span><span class="nx">nut</span><span class="p">).</span><span class="nx">toBeDisabled</span><span class="p">();</span><span class="w">        </span><span class="c1">// nút phải khoá trong lúc chờ, tránh bấm hai lần</span>
+</pre></div>
+<h3 id="s7.4"><span class="n">7.4</span> Đọc trace khi CI đỏ</h3>
+<p>Tải <code>playwright-report</code>, mở bằng <code>npx playwright show-report</code>. Trong trace, kéo thanh thời gian tới bước lỗi và xem ba thứ: ảnh trang ngay trước đó, request nào vừa trả lỗi, Console có gì đỏ.</p>
+<h2 id="s8"><span class="n">8</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Dùng <code>codegen</code> ghi một kịch bản, sau đó tự tay dọn lại locator.</li>
+<li>Viết test kiểm tra giao diện di động bằng <code>devices['iPhone 15']</code>.</li>
+<li>Thêm kiểm tra tiếp cận với <code>@axe-core/playwright</code>.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>WebKit của Playwright có phải Safari?</strong> Cùng nhân nhưng không phải bản Safari thật. Đủ để bắt phần lớn lỗi; lỗi riêng của iOS vẫn cần thử trên máy thật.</p>
+</div>
+<h2 id="s9"><span class="n">9</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend><code>expect(await nut.isVisible()).toBe(true)</code> khác <code>await expect(nut).toBeVisible()</code> ở đâu?</legend><button type="button" data-ok="0">Giống nhau</button><button type="button" data-ok="1">Cách đầu chỉ kiểm tra một lần, cách sau tự thử lại</button><button type="button" data-ok="0">Cách đầu nhanh và ổn định hơn</button><p class="why" hidden>Trang web luôn có độ trễ, nên cần khẳng định biết chờ.</p></fieldset><fieldset><legend>Cần kiểm tra hai người chat với nhau trong cùng một test. Công cụ nào hợp hơn?</legend><button type="button" data-ok="1">Playwright, vì mở được nhiều context độc lập</button><button type="button" data-ok="0">Cypress</button><button type="button" data-ok="0">Cả hai đều không làm được</button><p class="why" hidden>Mỗi context như một trình duyệt ẩn danh riêng, có cookie riêng.</p></fieldset><fieldset><legend>Trạng thái đăng nhập lưu ở <code>.auth/user.json</code> cần chú ý gì?</legend><button type="button" data-ok="0">Commit để mọi người dùng chung</button><button type="button" data-ok="1">Đưa vào <code>.gitignore</code> vì chứa cookie thật</button><button type="button" data-ok="0">Mã hoá bằng base64</button><p class="why" hidden>Ai có file này là có phiên đăng nhập.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://playwright.dev">playwright.dev</a>, <a target="_blank" rel="noopener" href="https://docs.cypress.io">docs.cypress.io</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="51-react-testing-library.html"><span>Bài trước</span><b>React Testing Library</b></a><a class="nx" href="53-postman.html"><span>Bài tiếp theo</span><b>Postman</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Message Queues (RabbitMQ / Kafka) | Full-stack tutorial</title>
+<meta name="description" content="Xử lý bất đồng bộ bằng hàng đợi: ack, thử lại, chống trùng, partition và outbox">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s10" data-n="71">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">10.10 Message Queues (RabbitMQ / Kafka)</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">10. Software Architecture &amp; Engineering, kiến trúc và kỹ thuật phần mềm</p><h1>Message Queues (RabbitMQ / Kafka)</h1><p class="vi">Xử lý bất đồng bộ bằng hàng đợi: ack, thử lại, chống trùng, partition và outbox</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="62-oop.html" data-n="62">OOP</a></li><li><a href="63-functional-programming.html" data-n="63">FP</a></li><li><a href="64-dsa.html" data-n="64">DSA</a></li><li><a href="65-solid.html" data-n="65">SOLID</a></li><li><a href="66-design-patterns.html" data-n="66">Patterns</a></li><li><a href="67-mvc.html" data-n="67">MVC</a></li><li><a href="68-clean-architecture.html" data-n="68">Clean</a></li><li><a href="69-microservices.html" data-n="69">Microservices</a></li><li><a href="70-system-design.html" data-n="70">System Design</a></li><li><a href="71-message-queues.html" aria-current=page data-n="71">Queues</a></li><li><a href="72-caching.html" data-n="72">Caching</a></li><li><a href="73-load-balancing.html" data-n="73">Load Balancing</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Vì sao cần hàng đợi</a></li><li><a href="#s2">Hai triết lý</a></li><li><a href="#s3">RabbitMQ</a></li><li><a href="#s4">Kafka</a></li><li><a href="#s5">Tin có thể đến hai lần</a></li><li><a href="#s6">Outbox: ghi DB và gửi tin không lệch nhau</a></li><li><a href="#s7">Mô phỏng: consumer chết giữa chừng trong Kafka</a></li><li><a href="#s8">Thử ngay: thứ tự chỉ được giữ trong một partition</a></li><li><a href="#s9">Làm từng bước: chuyển việc gửi email ra khỏi request</a></li><li><a href="#s10">Thực hành và ôn tập</a></li><li><a href="#s11">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-violet"><div class="bl">Kafka</div><div class="lf"><span>Topic, partition</span><span>Offset, consumer group</span><span>Đọc lại được</span></div></div><div class="br k-amber"><div class="bl">Bảo đảm</div><div class="lf"><span>Ít nhất một lần</span><span>Idempotent consumer</span><span>Thứ tự theo khoá</span></div></div><div class="br k-rose"><div class="bl">Mẫu</div><div class="lf"><span>Outbox</span><span>Thử lại có trễ</span></div></div></div><div class="ct">Message Queue</div><div class="sd r"><div class="br k-blue"><div class="bl">Vì sao</div><div class="lf"><span>Tách rời hệ thống</span><span>San phẳng tải</span><span>Thử lại khi lỗi</span></div></div><div class="br k-green"><div class="bl">RabbitMQ</div><div class="lf"><span>Exchange, queue</span><span>ack, prefetch</span><span>Dead letter</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Message Queue</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Vì sao cần hàng đợi</h2>
+<p>Khi khách đặt hàng, API phải gửi email, xuất hoá đơn, báo kho. Làm hết trong request thì khách chờ 3 giây, và máy chủ email hỏng là đơn hỏng theo. Đưa việc phụ vào <strong>hàng đợi</strong>: API trả lời ngay, worker làm sau và tự thử lại.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;p&quot;, &quot;b&quot;: &quot;q&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;q&quot;, &quot;b&quot;: &quot;w&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;q&quot;, &quot;b&quot;: &quot;w2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="p" data-r="0"><b>API đặt hàng</b><span>trả lời sau 50 ms</span></div></div><div class="cl"><div class="nd k-amber" data-id="q" data-r="0"><b>Hàng đợi</b><span>giữ tin khi worker bận, chết</span></div></div><div class="cl"><div class="nd k-green" data-id="w" data-r="0"><b>Worker email</b></div></div></div><div class="rw"><div class="cl"></div><div class="cl"></div><div class="cl"><div class="nd k-green" data-id="w2" data-r="1"><b>Worker hoá đơn</b></div></div></div></div></div><figcaption><b>Hình 2.</b> Producer không chờ consumer</figcaption></figure>
+
+<h2 id="s2"><span class="n">2</span> Hai triết lý</h2>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="RabbitMQ: tin được xử lý xong thì xoá. Kafka: nhật ký giữ lại, mỗi nhóm có con trỏ riêng" viewBox="0 0 672 194"><g font-size="12" font-weight="700"><text x="14" y="18" fill="var(--amber)">RabbitMQ: hàng đợi công việc</text><text x="14" y="104" fill="var(--violet)">Kafka: nhật ký sự kiện (một partition)</text></g><g fill="var(--amber-b)" stroke="var(--amber)"><rect x="150" y="32" width="44" height="30" rx="4"/><rect x="200" y="32" width="44" height="30" rx="4"/><rect x="250" y="32" width="44" height="30" rx="4"/></g><rect x="14" y="32" width="84" height="30" rx="5" fill="var(--blue-b)" stroke="var(--blue)"/><rect x="380" y="28" width="104" height="38" rx="5" fill="var(--green-b)" stroke="var(--green)"/><g stroke="var(--gray)" stroke-width="1.8" fill="none"><path d="M98 47H142M298 47H372"/></g><g font-size="11" text-anchor="middle"><text x="56" y="51">Producer</text><text x="172" y="51">tin 3</text><text x="222" y="51">tin 2</text><text x="272" y="51">tin 1</text><text x="432" y="51">Worker</text></g><text x="500" y="51" font-size="11">ack xong thì tin biến mất</text><g fill="var(--violet-b)" stroke="var(--violet)"><rect x="110" y="118" width="54" height="30"/><rect x="164" y="118" width="54" height="30"/><rect x="218" y="118" width="54" height="30"/><rect x="272" y="118" width="54" height="30"/><rect x="326" y="118" width="54" height="30"/><rect x="380" y="118" width="54" height="30"/></g><g font-size="11" text-anchor="middle"><text x="137" y="137">0</text><text x="191" y="137">1</text><text x="245" y="137">2</text><text x="299" y="137">3</text><text x="353" y="137">4</text><text x="407" y="137">5</text><text x="56" y="137">offset</text><text x="245" y="178" fill="var(--green)" font-weight="700">nhóm Báo cáo đọc tới 2</text><text x="420" y="178" fill="var(--blue)" font-weight="700">nhóm Email đọc tới 5</text></g><path d="M245 164V152" stroke="var(--green)" stroke-width="2"/><path d="M407 164V152" stroke="var(--blue)" stroke-width="2"/><text x="450" y="137" font-size="11">giữ theo thời gian, đọc lại được</text></svg></div><figcaption><b>Hình 3.</b> RabbitMQ: tin được xử lý xong thì xoá. Kafka: nhật ký giữ lại, mỗi nhóm có con trỏ riêng</figcaption></figure>
+
+<div class="tw"><table>
+<thead>
+<tr>
+<th></th>
+<th>RabbitMQ</th>
+<th>Kafka</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mô hình</td>
+<td>Hàng đợi, định tuyến linh hoạt</td>
+<td>Nhật ký phân vùng</td>
+</tr>
+<tr>
+<td>Sau khi xử lý</td>
+<td>Xoá</td>
+<td>Giữ (ví dụ 7 ngày)</td>
+</tr>
+<tr>
+<td>Thứ tự</td>
+<td>Trong một queue, một consumer</td>
+<td>Trong một partition</td>
+</tr>
+<tr>
+<td>Thế mạnh</td>
+<td>Công việc nền, ưu tiên, trễ</td>
+<td>Lưu lượng rất lớn, nhiều nơi cùng đọc, phân tích</td>
+</tr>
+<tr>
+<td>Độ phức tạp</td>
+<td>Vừa</td>
+<td>Cao hơn</td>
+</tr>
+</tbody>
+</table></div>
+<p>Chỉ cần chạy việc nền cho một ứng dụng Node.js? <strong>BullMQ</strong> trên Redis hoặc hàng đợi ngay trong PostgreSQL thường đủ và đơn giản hơn. Trên cloud có SQS, Pub/Sub.</p>
+<h2 id="s3"><span class="n">3</span> RabbitMQ</h2>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="nx">amqp</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'amqplib'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">conn</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">amqp</span><span class="p">.</span><span class="nx">connect</span><span class="p">(</span><span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">AMQP_URL</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s1">'amqp://localhost'</span><span class="p">);</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">ch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">conn</span><span class="p">.</span><span class="nx">createConfirmChannel</span><span class="p">();</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">ch</span><span class="p">.</span><span class="nx">assertExchange</span><span class="p">(</span><span class="s1">'loi'</span><span class="p">,</span><span class="w"> </span><span class="s1">'fanout'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">durable</span><span class="o">:</span><span class="w"> </span><span class="kt">true</span><span class="w"> </span><span class="p">});</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">ch</span><span class="p">.</span><span class="nx">assertQueue</span><span class="p">(</span><span class="s1">'email.loi'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">durable</span><span class="o">:</span><span class="w"> </span><span class="kt">true</span><span class="w"> </span><span class="p">});</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">ch</span><span class="p">.</span><span class="nx">bindQueue</span><span class="p">(</span><span class="s1">'email.loi'</span><span class="p">,</span><span class="w"> </span><span class="s1">'loi'</span><span class="p">,</span><span class="w"> </span><span class="s1">''</span><span class="p">);</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">ch</span><span class="p">.</span><span class="nx">assertQueue</span><span class="p">(</span><span class="s1">'email'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">durable</span><span class="o">:</span><span class="w"> </span><span class="kt">true</span><span class="p">,</span>
+<span class="w">  </span><span class="nb">arguments</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s1">'x-queue-type'</span><span class="o">:</span><span class="w"> </span><span class="s1">'quorum'</span><span class="p">,</span><span class="w"> </span><span class="s1">'x-delivery-limit'</span><span class="o">:</span><span class="w"> </span><span class="mf">5</span><span class="p">,</span><span class="w"> </span><span class="s1">'x-dead-letter-exchange'</span><span class="o">:</span><span class="w"> </span><span class="s1">'loi'</span><span class="w"> </span><span class="p">},</span>
+<span class="p">});</span>
+
+<span class="c1">// Producer</span>
+<span class="nx">ch</span><span class="p">.</span><span class="nx">sendToQueue</span><span class="p">(</span><span class="s1">'email'</span><span class="p">,</span><span class="w"> </span><span class="nx">Buffer</span><span class="p">.</span><span class="kr">from</span><span class="p">(</span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">({</span><span class="w"> </span><span class="nx">donId</span><span class="o">:</span><span class="w"> </span><span class="kt">42</span><span class="w"> </span><span class="p">})),</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">persistent</span><span class="o">:</span><span class="w"> </span><span class="kt">true</span><span class="p">,</span><span class="w"> </span><span class="nx">messageId</span><span class="o">:</span><span class="w"> </span><span class="s1">'don-42-xac-nhan'</span><span class="p">,</span><span class="w"> </span><span class="nx">contentType</span><span class="o">:</span><span class="w"> </span><span class="s1">'application/json'</span><span class="p">,</span>
+<span class="p">});</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">ch</span><span class="p">.</span><span class="nx">waitForConfirms</span><span class="p">();</span><span class="w">                    </span><span class="c1">// chắc chắn broker đã nhận</span>
+
+<span class="c1">// Consumer</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">ch</span><span class="p">.</span><span class="nx">prefetch</span><span class="p">(</span><span class="mf">10</span><span class="p">);</span><span class="w">                         </span><span class="c1">// giữ tối đa 10 tin chưa xong</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">ch</span><span class="p">.</span><span class="nx">consume</span><span class="p">(</span><span class="s1">'email'</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">msg</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">msg</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span>
+<span class="w">  </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nx">guiEmail</span><span class="p">(</span><span class="nb">JSON</span><span class="p">.</span><span class="nx">parse</span><span class="p">(</span><span class="nx">msg</span><span class="p">.</span><span class="nx">content</span><span class="p">.</span><span class="nx">toString</span><span class="p">()));</span>
+<span class="w">    </span><span class="nx">ch</span><span class="p">.</span><span class="nx">ack</span><span class="p">(</span><span class="nx">msg</span><span class="p">);</span><span class="w">                               </span><span class="c1">// xong mới xác nhận</span>
+<span class="w">  </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">console</span><span class="p">.</span><span class="nx">error</span><span class="p">(</span><span class="s1">'Lỗi gửi email'</span><span class="p">,</span><span class="w"> </span><span class="nx">e</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">ch</span><span class="p">.</span><span class="nx">nack</span><span class="p">(</span><span class="nx">msg</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">);</span><span class="w">                 </span><span class="c1">// trả lại; quá 5 lần thì vào queue email.loi</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">});</span>
+
+<span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">guiEmail</span><span class="p">(</span><span class="nx">d</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">donId</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="s1">'Gửi email đơn'</span><span class="p">,</span><span class="w"> </span><span class="nx">d</span><span class="p">.</span><span class="nx">donId</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+</pre></div>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Worker chết giữa chừng thì tin không mất" viewBox="0 0 672 189"><defs><marker id="g4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="112.0" y1="36" x2="112.0" y2="189" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="37.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="112.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">RabbitMQ</text><line x1="336.0" y1="36" x2="336.0" y2="189" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="261.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="336.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">Worker 1</text><line x1="560.0" y1="36" x2="560.0" y2="189" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="485.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="560.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">Worker 2</text><g class="st"><text x="224.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">tin 42 (chưa ack)</text><line x1="113.0" y1="70" x2="334.0" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b4)"/></g><g class="st"><path d="M336.0 83h18v14h-13" fill="none" stroke="var(--violet)" stroke-width="1.4" marker-end="url(#v4)"/><text x="361.0" y="94" font-size="10.8" fill="var(--violet)" text-anchor="start" class="h">đang xử lý thì bị tắt</text></g><g class="st"><path d="M112.0 109h18v14h-13" fill="none" stroke="var(--violet)" stroke-width="1.4" marker-end="url(#v4)"/><text x="137.0" y="120" font-size="10.8" fill="var(--violet)" text-anchor="start" class="h">mất kết nối, đưa tin về hàng đợi</text></g><g class="st"><text x="336.0" y="142" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">tin 42, redelivered = true</text><line x1="113.0" y1="147" x2="558.0" y2="147" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b4)"/></g><g class="st"><text x="336.0" y="167" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">ack</text><line x1="559.0" y1="172" x2="114.0" y2="172" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g4)"/></g></svg></div><figcaption><b>Hình 4.</b> Worker chết giữa chừng thì tin không mất</figcaption></figure>
+
+<h2 id="s4"><span class="n">4</span> Kafka</h2>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Kafka</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'kafkajs'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">kafka</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">Kafka</span><span class="p">({</span><span class="w"> </span><span class="nx">clientId</span><span class="o">:</span><span class="w"> </span><span class="s1">'shop'</span><span class="p">,</span><span class="w"> </span><span class="nx">brokers</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'localhost:9092'</span><span class="p">]</span><span class="w"> </span><span class="p">});</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">producer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">kafka</span><span class="p">.</span><span class="nx">producer</span><span class="p">({</span><span class="w"> </span><span class="nx">idempotent</span><span class="o">:</span><span class="w"> </span><span class="kt">true</span><span class="w"> </span><span class="p">});</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">producer</span><span class="p">.</span><span class="nx">connect</span><span class="p">();</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">producer</span><span class="p">.</span><span class="nx">send</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">topic</span><span class="o">:</span><span class="w"> </span><span class="s1">'don-hang'</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">messages</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">key</span><span class="o">:</span><span class="w"> </span><span class="s1">'khach-7'</span><span class="p">,</span><span class="w"> </span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="kt">JSON.stringify</span><span class="p">({</span><span class="w"> </span><span class="nx">loai</span><span class="o">:</span><span class="w"> </span><span class="s1">'DonDaTao'</span><span class="p">,</span><span class="w"> </span><span class="nx">donId</span><span class="o">:</span><span class="w"> </span><span class="kt">42</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">}],</span>
+<span class="p">});</span><span class="w">                                            </span><span class="c1">// cùng key thì cùng partition, giữ đúng thứ tự</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">consumer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">kafka</span><span class="p">.</span><span class="nx">consumer</span><span class="p">({</span><span class="w"> </span><span class="nx">groupId</span><span class="o">:</span><span class="w"> </span><span class="s1">'bao-cao'</span><span class="w"> </span><span class="p">});</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">consumer</span><span class="p">.</span><span class="nx">connect</span><span class="p">();</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">consumer</span><span class="p">.</span><span class="nx">subscribe</span><span class="p">({</span><span class="w"> </span><span class="nx">topics</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'don-hang'</span><span class="p">],</span><span class="w"> </span><span class="nx">fromBeginning</span><span class="o">:</span><span class="w"> </span><span class="kt">true</span><span class="w"> </span><span class="p">});</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">consumer</span><span class="p">.</span><span class="nx">run</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">eachMessage</span><span class="o">:</span><span class="w"> </span><span class="kt">async</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">partition</span><span class="p">,</span><span class="w"> </span><span class="nx">message</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">partition</span><span class="p">,</span><span class="w"> </span><span class="nx">message</span><span class="p">.</span><span class="nx">offset</span><span class="p">,</span><span class="w"> </span><span class="nx">message</span><span class="p">.</span><span class="nx">value</span><span class="o">?</span><span class="p">.</span><span class="nx">toString</span><span class="p">());</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">});</span>
+</pre></div>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;p0&quot;, &quot;b&quot;: &quot;c1&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;p1&quot;, &quot;b&quot;: &quot;c2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;p2&quot;, &quot;b&quot;: &quot;c3&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[{&quot;t&quot;: &quot;Nh\u00f3m bao-cao&quot;, &quot;n&quot;: [&quot;c1&quot;, &quot;c2&quot;, &quot;c3&quot;]}]"><div class="rw"><div class="cl"><div class="nd k-violet" data-id="p0" data-r="0"><b>Partition 0</b></div></div><div class="cl"><div class="nd k-violet" data-id="p1" data-r="0"><b>Partition 1</b></div></div><div class="cl"><div class="nd k-violet" data-id="p2" data-r="0"><b>Partition 2</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="c1" data-r="1"><b>Consumer A</b></div></div><div class="cl"><div class="nd k-green" data-id="c2" data-r="1"><b>Consumer B</b></div></div><div class="cl"><div class="nd k-green" data-id="c3" data-r="1"><b>Consumer C</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-blue" data-id="x" data-r="2"><b>Nhóm khác: Phân tích</b><span>đọc cả 3, độc lập</span></div></div></div></div></div><figcaption><b>Hình 5.</b> Trong một nhóm, mỗi partition chỉ thuộc về một consumer</figcaption></figure>
+
+<p>Số partition là giới hạn trên của mức song song: 3 partition thì consumer thứ tư trong nhóm ngồi chơi. Kafka 4 dùng KRaft, không còn cần ZooKeeper.</p>
+<h2 id="s5"><span class="n">5</span> Tin có thể đến hai lần</h2>
+<p>Bảo đảm thực tế là <strong>ít nhất một lần</strong>. Worker xử lý xong nhưng chết trước khi ack thì tin sẽ được gửi lại. Vì vậy consumer phải <strong>idempotent</strong>.</p>
+<div class="code"><div class="cb"><span>sql</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">tin_da_xu_ly</span><span class="w"> </span><span class="p">(</span><span class="n">tin_id</span><span class="w"> </span><span class="nb">text</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span><span class="w"> </span><span class="n">luc</span><span class="w"> </span><span class="n">timestamptz</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="n">now</span><span class="p">());</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">diem</span><span class="w"> </span><span class="p">(</span><span class="n">khach_id</span><span class="w"> </span><span class="nb">int</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span><span class="w"> </span><span class="n">so</span><span class="w"> </span><span class="nb">int</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">);</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">diem</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+
+<span class="c1">-- Cùng một transaction: tin trùng thì phần UPDATE không chạy</span>
+<span class="k">WITH</span><span class="w"> </span><span class="n">moi</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="p">(</span>
+<span class="w">  </span><span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">tin_da_xu_ly</span><span class="w"> </span><span class="p">(</span><span class="n">tin_id</span><span class="p">)</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="s1">'don-42-cong-diem'</span><span class="p">)</span>
+<span class="w">  </span><span class="k">ON</span><span class="w"> </span><span class="n">CONFLICT</span><span class="w"> </span><span class="k">DO</span><span class="w"> </span><span class="k">NOTHING</span><span class="w"> </span><span class="n">RETURNING</span><span class="w"> </span><span class="n">tin_id</span>
+<span class="p">)</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">diem</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">so</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">so</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">10</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">khach_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">7</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="p">(</span><span class="k">SELECT</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">moi</span><span class="p">);</span>
+</pre></div>
+<h2 id="s6"><span class="n">6</span> Outbox: ghi DB và gửi tin không lệch nhau</h2>
+<p>Lưu đơn xong rồi mới gửi tin: nếu chết ở giữa thì mất tin. Gửi tin trước thì có thể báo một đơn không tồn tại. Cách giải: ghi tin vào bảng <code>outbox</code> <strong>trong cùng transaction</strong> với đơn.</p>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Hoặc cả hai được ghi, hoặc không cái nào" viewBox="0 0 672 233"><defs><marker id="g6" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b6" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v6" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="84.0" y1="36" x2="84.0" y2="233" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="9.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="84.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">API</text><line x1="252.0" y1="36" x2="252.0" y2="233" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="177.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="252.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">PostgreSQL</text><line x1="420.0" y1="36" x2="420.0" y2="233" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="345.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="420.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">Relay</text><line x1="588.0" y1="36" x2="588.0" y2="233" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="513.0" y="8" width="150" height="28" rx="6" fill="var(--amber-b)" stroke="var(--amber)" stroke-width="1.4"/><text x="588.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--amber)" text-anchor="middle">Kafka</text><g class="st"><text x="168.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">BEGIN, INSERT don_hang,</text><text x="168.0" y="77" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">INSERT outbox, COMMIT</text><line x1="85.0" y1="82" x2="250.0" y2="82" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b6)"/></g><g class="st"><text x="336.0" y="102" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">đọc outbox chưa gửi</text><line x1="419.0" y1="107" x2="254.0" y2="107" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b6)"/></g><g class="st"><text x="504.0" y="127" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">gửi</text><line x1="421.0" y1="132" x2="586.0" y2="132" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b6)"/></g><g class="st"><text x="504.0" y="152" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">đã nhận</text><line x1="587.0" y1="157" x2="422.0" y2="157" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g6)"/></g><g class="st"><text x="336.0" y="177" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">đánh dấu đã gửi</text><line x1="419.0" y1="182" x2="254.0" y2="182" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b6)"/></g><g class="st"><rect x="14" y="195" width="644" height="22" rx="5" fill="var(--amber-b)" stroke="var(--amber)" stroke-opacity=".5"/><text x="336.0" y="210" font-size="10.8" fill="var(--amber)" text-anchor="middle">Relay chết trước khi đánh dấu: tin gửi lại lần nữa, consumer idempotent lo phần còn lại</text></g></svg></div><figcaption><b>Hình 6.</b> Hoặc cả hai được ghi, hoặc không cái nào</figcaption></figure>
+
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Ack ngay khi nhận: worker chết là mất việc.</li>
+<li>Thử lại vô hạn một tin hỏng (poison message): nghẽn cả hàng. Luôn có dead letter queue và <strong>cảnh báo</strong> khi nó có tin.</li>
+<li>Nhét cả file vào tin nhắn. Gửi đường dẫn tới object storage.</li>
+<li>Không theo dõi độ trễ: hàng đợi dài thêm mỗi giờ mà không ai biết.</li>
+<li>Dùng hàng đợi cho việc cần trả lời ngay.</li>
+</ul>
+</div>
+<h2 id="s7"><span class="n">7</span> Mô phỏng: consumer chết giữa chừng trong Kafka</h2>
+
+<figure class="trf"><div class="fs"><div class="trace" data-s="[{&quot;l&quot;: [1], &quot;v&quot;: [[&quot;0&quot;], [&quot;0&quot;], [&quot;lấy một lô ba tin&quot;]], &quot;t&quot;: &quot;Kafka không xoá tin sau khi đọc.&quot;}, {&quot;l&quot;: [2], &quot;v&quot;: [[&quot;2&quot;], [&quot;20&quot;], [&quot;hai tin đã chắc chắn&quot;]], &quot;t&quot;: &quot;Commit nghĩa là &amp;quot;lần sau đọc từ số này&amp;quot;.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;2&quot;], [&quot;30&quot;], [&quot;tin 2 đã xử lý&quot;]], &quot;t&quot;: &quot;Cộng 10 điểm cho tin thứ ba.&quot;}, {&quot;l&quot;: [4], &quot;v&quot;: [[&quot;2&quot;], [&quot;30&quot;], [&quot;chưa kịp ghi nhận&quot;]], &quot;t&quot;: &quot;Khoảng hở giữa &lt;b&gt;xử lý&lt;/b&gt; và &lt;b&gt;commit&lt;/b&gt; luôn tồn tại.&quot;}, {&quot;l&quot;: [5], &quot;v&quot;: [[&quot;2&quot;], [&quot;40 nếu không chống trùng&quot;], [&quot;tin 2 được xử lý lần nữa&quot;]], &quot;t&quot;: &quot;Có bảng &lt;code&gt;tin_da_xu_ly&lt;/code&gt; thì điểm vẫn là 30. Đây là lý do consumer phải idempotent.&quot;}]"><pre class="tc hl"><span class="ln" data-n="1"><i>1</i>Đọc tin 0, 1, 2</span><span class="ln" data-n="2"><i>2</i>Xử lý xong 0, 1 và commit offset 2</span><span class="ln" data-n="3"><i>3</i>Xử lý xong tin 2 (đã cộng điểm cho khách)</span><span class="ln" data-n="4"><i>4</i>Consumer chết TRƯỚC khi commit</span><span class="ln" data-n="5"><i>5</i>Consumer mới nhận partition, đọc từ offset đã commit</span></pre><div class="tg" style="--n:3"><div class="tcl k-blue"><h4>Offset đã commit</h4><div class="tv"></div></div><div class="tcl k-green"><h4>Điểm của khách</h4><div class="tv"></div></div><div class="tcl k-violet"><h4>Chuyện gì xảy ra</h4><div class="tv"></div></div></div><p class="tn" aria-live="polite"></p><div class="ctl"><button type="button" data-a="p">Bước trước</button><button type="button" data-a="n" class="pri">Bước tiếp</button><span class="tk"></span></div></div></div><figcaption><b>Hình 7.</b> Một partition có 5 tin, offset đã commit quyết định chỗ đọc tiếp</figcaption></figure>
+
+<h2 id="s8"><span class="n">8</span> Thử ngay: thứ tự chỉ được giữ trong một partition</h2>
+
+<section class="play pc" data-k="js"><div class="ph"><b>Cùng key thì cùng partition. Đổi key thành null để thấy thứ tự bị xáo</b><span>Sửa rồi bấm Chạy</span></div><div class="pb"><textarea id="play41" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12">const SO_PARTITION = 3;
+const bam = (s) =&gt; [...s].reduce((h, c) =&gt; (h * 31 + c.charCodeAt(0)) &gt;&gt;&gt; 0, 7);
+const p = Array.from({ length: SO_PARTITION }, () =&gt; []);
+let vong = 0;
+
+const gui = (key, viec) =&gt; p[key === null ? vong++ % SO_PARTITION : bam(key) % SO_PARTITION].push(viec);
+
+for (const v of [&#x27;tạo&#x27;, &#x27;trả tiền&#x27;, &#x27;giao&#x27;]) for (const don of [&#x27;đơn-1&#x27;, &#x27;đơn-2&#x27;, &#x27;đơn-3&#x27;, &#x27;đơn-4&#x27;])
+  gui(don, `${don} ${v}`);
+
+p.forEach((ds, i) =&gt; console.log(`Partition ${i}:`, ds.join(&#x27; | &#x27;) || &#x27;(trống)&#x27;));</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<p>Trong mỗi partition, "tạo" luôn đứng trước "trả tiền" của cùng một đơn. Giữa các partition thì không có thứ tự chung.</p>
+<h2 id="s9"><span class="n">9</span> Làm từng bước: chuyển việc gửi email ra khỏi request</h2>
+<h3 id="s9.1"><span class="n">9.1</span> Đo trước</h3>
+<p>Ghi thời gian của <code>POST /orders</code>: phần lưu đơn mất bao lâu, phần gửi email mất bao lâu. Thường email chiếm phần lớn.</p>
+<h3 id="s9.2"><span class="n">9.2</span> Ghi đơn và tin trong cùng transaction</h3>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">await</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">tx</span><span class="p">(</span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">t</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">don</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">t</span><span class="p">.</span><span class="nx">don</span><span class="p">.</span><span class="nx">tao</span><span class="p">(</span><span class="nx">input</span><span class="p">);</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">t</span><span class="p">.</span><span class="nx">query</span><span class="p">(</span><span class="sb">`INSERT INTO outbox (loai, du_lieu) VALUES ('email.xac_nhan', $1)`</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">({</span><span class="w"> </span><span class="nx">donId</span><span class="o">:</span><span class="w"> </span><span class="kt">don.id</span><span class="w"> </span><span class="p">})]);</span>
+<span class="p">});</span>
+</pre></div>
+<h3 id="s9.3"><span class="n">9.3</span> Viết relay đọc bảng outbox</h3>
+<div class="code"><div class="cb"><span>sql</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">loai</span><span class="p">,</span><span class="w"> </span><span class="n">du_lieu</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">outbox</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">gui_luc</span><span class="w"> </span><span class="k">IS</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">LIMIT</span><span class="w"> </span><span class="mi">100</span>
+<span class="k">FOR</span><span class="w"> </span><span class="k">UPDATE</span><span class="w"> </span><span class="n">SKIP</span><span class="w"> </span><span class="n">LOCKED</span><span class="p">;</span><span class="w">        </span><span class="c1">-- nhiều relay chạy cùng lúc không giẫm lên nhau</span>
+</pre></div>
+<p>Gửi vào hàng đợi, chờ broker xác nhận, rồi đặt <code>gui_luc = now()</code>.</p>
+<h3 id="s9.4"><span class="n">9.4</span> Worker với ba kết cục rõ ràng</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Kết cục</th>
+<th>Xử lý</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Thành công</td>
+<td><code>ack</code></td>
+</tr>
+<tr>
+<td>Lỗi tạm thời (mạng, 503)</td>
+<td>Thử lại sau 10 giây, 1 phút, 10 phút</td>
+</tr>
+<tr>
+<td>Lỗi vĩnh viễn (email sai)</td>
+<td>Chuyển thẳng vào dead letter queue</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="s9.5"><span class="n">9.5</span> Theo dõi ba con số</h3>
+<p>Số tin đang chờ, tuổi của tin cũ nhất, số tin trong dead letter queue. Con số thứ hai quan trọng nhất: nó cho biết khách đang phải đợi bao lâu.</p>
+<h2 id="s10"><span class="n">10</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Chạy RabbitMQ bằng Docker, tắt worker giữa chừng và xem tin quay lại.</li>
+<li>Cài đặt outbox với một relay chạy mỗi giây.</li>
+<li>Tạo topic 3 partition, chạy 4 consumer cùng nhóm, xem ai không có việc.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>"Đúng một lần" có thật không?</strong> Trong phạm vi Kafka (đọc, xử lý, ghi lại Kafka) thì có. Khi có hệ thống ngoài như email, bạn cần idempotency.</p>
+</div>
+<h2 id="s11"><span class="n">11</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Worker nhận tin, ack ngay, rồi mới xử lý và bị chết. Hậu quả?</legend><button type="button" data-ok="1">Mất việc</button><button type="button" data-ok="0">Việc được làm hai lần</button><button type="button" data-ok="0">Hàng đợi bị khoá</button><p class="why" hidden>Broker tưởng đã xong nên không gửi lại. Hãy ack sau khi xử lý.</p></fieldset><fieldset><legend>Cần nhiều nhóm độc lập đọc cùng một dòng sự kiện, kể cả đọc lại từ đầu. Chọn?</legend><button type="button" data-ok="0">RabbitMQ</button><button type="button" data-ok="1">Kafka</button><button type="button" data-ok="0"><code>setTimeout</code></button><p class="why" hidden>Kafka giữ nhật ký, mỗi nhóm có con trỏ riêng và tua lại được.</p></fieldset><fieldset><legend>Topic có 3 partition, nhóm có 5 consumer. Bao nhiêu consumer có việc?</legend><button type="button" data-ok="0">5</button><button type="button" data-ok="1">3</button><button type="button" data-ok="0">1</button><p class="why" hidden>Mỗi partition chỉ thuộc về một consumer trong cùng một nhóm.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://www.rabbitmq.com/tutorials">RabbitMQ Tutorials</a>, <a target="_blank" rel="noopener" href="https://kafka.apache.org/documentation/">Kafka Documentation</a>, <a target="_blank" rel="noopener" href="https://microservices.io/patterns/data/transactional-outbox.html">Transactional Outbox</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="70-system-design.html"><span>Bài trước</span><b>System Design</b></a><a class="nx" href="72-caching.html"><span>Bài tiếp theo</span><b>Caching</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

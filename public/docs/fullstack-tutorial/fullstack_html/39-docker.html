@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docker | Full-stack tutorial</title>
+<meta name="description" content="Đóng gói ứng dụng vào container: image, layer, Dockerfile nhiều giai đoạn và bảo mật">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s7" data-n="39">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">7.3 Docker</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">7. DevOps &amp; Cloud Computing, DevOps và điện toán đám mây</p><h1>Docker</h1><p class="vi">Đóng gói ứng dụng vào container: image, layer, Dockerfile nhiều giai đoạn và bảo mật</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="37-linux.html" data-n="37">Linux</a></li><li><a href="38-bash.html" data-n="38">Bash</a></li><li><a href="39-docker.html" aria-current=page data-n="39">Docker</a></li><li><a href="40-docker-compose.html" data-n="40">Compose</a></li><li><a href="41-kubernetes.html" data-n="41">Kubernetes</a></li><li><a href="42-ci-cd.html" data-n="42">CI/CD</a></li><li><a href="43-github-actions.html" data-n="43">GitHub Actions</a></li><li><a href="44-nginx.html" data-n="44">Nginx</a></li><li><a href="45-aws.html" data-n="45">AWS</a></li><li><a href="46-vercel-netlify.html" data-n="46">Vercel, Netlify</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Container giải quyết việc gì</a></li><li><a href="#s2">Lệnh cơ bản</a></li><li><a href="#s3">Dockerfile nhiều giai đoạn</a></li><li><a href="#s4">Layer và cache</a></li><li><a href="#s5">Dữ liệu và mạng</a></li><li><a href="#s6">Dừng cho tử tế</a></li><li><a href="#s7">Làm từng bước: đóng gói một API từ 1,2 GB xuống khoảng 200 MB</a></li><li><a href="#s8">Thực hành và ôn tập</a></li><li><a href="#s9">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Chạy</div><div class="lf"><span>Cổng <code>-p</code></span><span>Biến môi trường</span><span>Volume, network</span></div></div><div class="br k-rose"><div class="bl">An toàn</div><div class="lf"><span>Không chạy root</span><span>Ghim phiên bản</span><span>Quét lỗ hổng</span></div></div><div class="br k-teal"><div class="bl">Gỡ lỗi</div><div class="lf"><span>logs, exec, inspect</span></div></div></div><div class="ct">Docker</div><div class="sd r"><div class="br k-blue"><div class="bl">Khái niệm</div><div class="lf"><span>Image, container</span><span>Registry, tag</span><span>Layer, cache</span></div></div><div class="br k-green"><div class="bl">Dockerfile</div><div class="lf"><span>FROM, WORKDIR</span><span>COPY, RUN</span><span>CMD, ENTRYPOINT</span></div></div><div class="br k-violet"><div class="bl">Tối ưu</div><div class="lf"><span>Multi-stage</span><span>Thứ tự layer</span><span>.dockerignore</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Docker</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Container giải quyết việc gì</h2>
+<p>"Máy tôi chạy được mà" xảy ra vì mỗi máy có phiên bản Node, thư viện, cấu hình khác nhau. Docker đóng gói ứng dụng <strong>kèm mọi thứ nó cần</strong> thành một <strong>image</strong>. Chạy image ở đâu cũng ra cùng một môi trường.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a1&quot;, &quot;b&quot;: &quot;h&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: true}, {&quot;a&quot;: &quot;a2&quot;, &quot;b&quot;: &quot;h&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: true}, {&quot;a&quot;: &quot;b1&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: true}, {&quot;a&quot;: &quot;b2&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: true}, {&quot;a&quot;: &quot;h&quot;, &quot;b&quot;: &quot;p&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: true}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;k&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: true}]" data-g="[{&quot;t&quot;: &quot;M\u00e1y \u1ea3o&quot;, &quot;n&quot;: [&quot;a1&quot;, &quot;a2&quot;, &quot;h&quot;, &quot;p&quot;]}, {&quot;t&quot;: &quot;Container&quot;, &quot;n&quot;: [&quot;b1&quot;, &quot;b2&quot;, &quot;d&quot;, &quot;k&quot;]}]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a1" data-r="0"><b>App A + Guest OS</b></div></div><div class="cl"><div class="nd k-blue" data-id="a2" data-r="0"><b>App B + Guest OS</b></div></div><div class="cl"></div><div class="cl"><div class="nd k-green" data-id="b1" data-r="0"><b>App A + thư viện</b></div></div><div class="cl"><div class="nd k-green" data-id="b2" data-r="0"><b>App B + thư viện</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-violet" data-id="h" data-r="1"><b>Hypervisor</b></div></div><div class="cl"></div><div class="cl"></div><div class="cl"><div class="nd k-violet" data-id="d" data-r="1"><b>Docker Engine</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-gray" data-id="p" data-r="2"><b>Phần cứng</b></div></div><div class="cl"></div><div class="cl"></div><div class="cl"><div class="nd k-gray" data-id="k" data-r="2"><b>Kernel Linux dùng chung</b></div></div></div></div></div><figcaption><b>Hình 2.</b> Máy ảo mang cả hệ điều hành, container dùng chung kernel</figcaption></figure>
+
+<div class="tw"><table>
+<thead>
+<tr>
+<th></th>
+<th>Image</th>
+<th>Container</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Là gì</td>
+<td>Khuôn, chỉ đọc</td>
+<td>Một bản đang chạy từ khuôn</td>
+</tr>
+<tr>
+<td>So sánh</td>
+<td>Class</td>
+<td>Object</td>
+</tr>
+<tr>
+<td>Lệnh</td>
+<td><code>docker build</code>, <code>docker pull</code></td>
+<td><code>docker run</code>, <code>docker stop</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s2"><span class="n">2</span> Lệnh cơ bản</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>-it<span class="w"> </span>node:24-alpine<span class="w"> </span>node<span class="w"> </span>-e<span class="w"> </span><span class="s2">"console.log(process.version)"</span>
+docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--name<span class="w"> </span>web<span class="w"> </span>-p<span class="w"> </span><span class="m">8080</span>:80<span class="w"> </span>nginx:1.30-alpine<span class="w">      </span><span class="c1"># cổng máy : cổng container</span>
+docker<span class="w"> </span>ps<span class="w">                                                  </span><span class="c1"># đang chạy; thêm -a để thấy tất cả</span>
+docker<span class="w"> </span>logs<span class="w"> </span>-f<span class="w"> </span>web
+docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>web<span class="w"> </span>sh<span class="w">                                     </span><span class="c1"># vào bên trong</span>
+docker<span class="w"> </span>stop<span class="w"> </span>web<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>docker<span class="w"> </span>rm<span class="w"> </span>web
+docker<span class="w"> </span>system<span class="w"> </span>df<span class="w">                                           </span><span class="c1"># Docker đang chiếm bao nhiêu đĩa</span>
+</pre></div>
+<h2 id="s3"><span class="n">3</span> Dockerfile nhiều giai đoạn</h2>
+<div class="code"><div class="cb"><span>dockerfile</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c"># syntax=docker/dockerfile:1</span>
+<span class="k">FROM</span><span class="w"> </span><span class="s">node:24-alpine</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="s">deps</span>
+<span class="k">WORKDIR</span><span class="w"> </span><span class="s">/app</span>
+<span class="k">COPY</span><span class="w"> </span>package.json<span class="w"> </span>package-lock.json<span class="w"> </span>./
+<span class="k">RUN</span><span class="w"> </span>npm<span class="w"> </span>ci
+
+<span class="k">FROM</span><span class="w"> </span><span class="s">node:24-alpine</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="s">build</span>
+<span class="k">WORKDIR</span><span class="w"> </span><span class="s">/app</span>
+<span class="k">COPY</span><span class="w"> </span>--from<span class="o">=</span>deps<span class="w"> </span>/app/node_modules<span class="w"> </span>./node_modules
+<span class="k">COPY</span><span class="w"> </span>.<span class="w"> </span>.
+<span class="k">RUN</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>build<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>prune<span class="w"> </span>--omit<span class="o">=</span>dev
+
+<span class="k">FROM</span><span class="w"> </span><span class="s">node:24-alpine</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="s">runtime</span>
+<span class="k">ENV</span><span class="w"> </span><span class="nv">NODE_ENV</span><span class="o">=</span>production
+<span class="k">WORKDIR</span><span class="w"> </span><span class="s">/app</span>
+<span class="k">COPY</span><span class="w"> </span>--from<span class="o">=</span>build<span class="w"> </span>/app/node_modules<span class="w"> </span>./node_modules
+<span class="k">COPY</span><span class="w"> </span>--from<span class="o">=</span>build<span class="w"> </span>/app/dist<span class="w"> </span>./dist
+<span class="k">COPY</span><span class="w"> </span>package.json<span class="w"> </span>./
+<span class="k">USER</span><span class="w"> </span><span class="s">node</span>
+<span class="k">EXPOSE</span><span class="w"> </span><span class="s">3000</span>
+<span class="k">HEALTHCHECK</span><span class="w"> </span>--interval<span class="o">=</span>30s<span class="w"> </span>--timeout<span class="o">=</span>3s<span class="w"> </span><span class="k">CMD</span><span class="w"> </span>wget<span class="w"> </span>-qO-<span class="w"> </span>http://127.0.0.1:3000/health<span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">exit</span><span class="w"> </span><span class="m">1</span>
+<span class="k">CMD</span><span class="w"> </span><span class="p">[</span><span class="s2">"node"</span><span class="p">,</span><span class="w"> </span><span class="s2">"dist/main.js"</span><span class="p">]</span>
+</pre></div>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl"># .dockerignore
+node_modules
+dist
+.git
+.env*
+</pre></div>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:93px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;node_modules&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;dist&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;r&quot;, &quot;t&quot;: &quot;push&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>deps</b><span>npm ci</span></div></div><div class="cl"><div class="nd k-violet" data-id="b" data-r="0"><b>build</b><span>TypeScript thành dist</span></div></div><div class="cl"><div class="nd k-green" data-id="c" data-r="0"><b>runtime</b><span>dist + thư viện chạy</span></div></div><div class="cl"><div class="nd k-amber" data-id="r" data-r="0"><b>Registry</b><span>shop:1.4.0</span></div></div></div></div></div><figcaption><b>Hình 3.</b> Chỉ giai đoạn cuối đi vào image, công cụ build bị bỏ lại</figcaption></figure>
+
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">docker<span class="w"> </span>build<span class="w"> </span>-t<span class="w"> </span>shop:1.4.0<span class="w"> </span>.
+docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>-p<span class="w"> </span><span class="m">3000</span>:3000<span class="w"> </span>--env-file<span class="w"> </span>.env<span class="w"> </span>--init<span class="w"> </span>shop:1.4.0
+docker<span class="w"> </span>tag<span class="w"> </span>shop:1.4.0<span class="w"> </span>ghcr.io/ten/shop:1.4.0
+docker<span class="w"> </span>push<span class="w"> </span>ghcr.io/ten/shop:1.4.0
+</pre></div>
+<h2 id="s4"><span class="n">4</span> Layer và cache</h2>
+<p>Mỗi <code>COPY</code>, <code>RUN</code> tạo một <strong>layer</strong>. Khi build lại, Docker dùng cache cho tới lệnh đầu tiên có thay đổi, từ đó trở đi phải chạy lại hết.</p>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Chép package.json trước, code sau: sửa code không phải cài lại thư viện" viewBox="0 0 672 176"><g font-size="11.5" font-weight="700"><text x="16" y="18" fill="var(--red)">Chép tất cả trước</text><text x="352" y="18" fill="var(--green)">Chép package.json trước</text>
+<g stroke-width="1.3"><rect x="16" y="28" width="300" height="28" rx="4" fill="var(--green-b)" stroke="var(--green)"/><rect x="16" y="62" width="300" height="28" rx="4" fill="var(--red-b)" stroke="var(--red)"/><rect x="16" y="96" width="300" height="28" rx="4" fill="var(--red-b)" stroke="var(--red)"/><rect x="352" y="28" width="304" height="28" rx="4" fill="var(--green-b)" stroke="var(--green)"/><rect x="352" y="62" width="304" height="28" rx="4" fill="var(--green-b)" stroke="var(--green)"/><rect x="352" y="96" width="304" height="28" rx="4" fill="var(--green-b)" stroke="var(--green)"/><rect x="352" y="130" width="304" height="28" rx="4" fill="var(--red-b)" stroke="var(--red)"/></g>
+<text x="28" y="47">FROM node:24-alpine</text><text x="28" y="81">COPY . .   (đổi 1 dòng code)</text><text x="28" y="115">RUN npm ci   chạy lại, 60 giây</text><text x="364" y="47">FROM node:24-alpine</text><text x="364" y="81">COPY package*.json ./   không đổi</text><text x="364" y="115">RUN npm ci   lấy từ cache</text><text x="364" y="149">COPY . .   chỉ lớp này đổi</text></g></svg></div><figcaption><b>Hình 4.</b> Chép package.json trước, code sau: sửa code không phải cài lại thư viện</figcaption></figure>
+
+
+<figure class="trf"><div class="fs"><div class="trace" data-s="[{&quot;l&quot;: [1, 2], &quot;v&quot;: [[&quot;FROM&quot;, &quot;WORKDIR&quot;], [], [&quot;không đổi&quot;]], &quot;t&quot;: &quot;Image gốc và thư mục làm việc giống lần trước.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;FROM&quot;, &quot;WORKDIR&quot;, &quot;COPY package&quot;], [], [&quot;nội dung hai file không đổi&quot;]], &quot;t&quot;: &quot;Docker so mã băm nội dung file, không so ngày sửa.&quot;}, {&quot;l&quot;: [4], &quot;v&quot;: [[&quot;FROM&quot;, &quot;WORKDIR&quot;, &quot;COPY package&quot;, &quot;npm ci&quot;], [], [&quot;mọi thứ phía trên còn nguyên&quot;]], &quot;t&quot;: &quot;Bước tốn thời gian nhất được bỏ qua.&quot;}, {&quot;l&quot;: [5], &quot;v&quot;: [[&quot;FROM&quot;, &quot;WORKDIR&quot;, &quot;COPY package&quot;, &quot;npm ci&quot;], [&quot;COPY . .&quot;], [&quot;src/app.ts đã đổi&quot;]], &quot;t&quot;: &quot;Từ đây cache bị phá.&quot;}, {&quot;l&quot;: [6], &quot;v&quot;: [[&quot;FROM&quot;, &quot;WORKDIR&quot;, &quot;COPY package&quot;, &quot;npm ci&quot;], [&quot;COPY . .&quot;, &quot;npm run build&quot;], [&quot;nằm sau bước đã đổi&quot;]], &quot;t&quot;: &quot;Nếu viết &lt;code&gt;COPY . .&lt;/code&gt; lên trước &lt;code&gt;npm ci&lt;/code&gt;, sửa một dòng cũng phải cài lại toàn bộ thư viện.&quot;}]"><pre class="tc hl"><span class="ln" data-n="1"><i>1</i><span class="k">FROM</span><span class="w"> </span><span class="s">node:24-alpine</span></span><span class="ln" data-n="2"><i>2</i><span class="k">WORKDIR</span><span class="w"> </span><span class="s">/app</span></span><span class="ln" data-n="3"><i>3</i><span class="k">COPY</span><span class="w"> </span>package.json<span class="w"> </span>package-lock.json<span class="w"> </span>./</span><span class="ln" data-n="4"><i>4</i><span class="k">RUN</span><span class="w"> </span>npm<span class="w"> </span>ci</span><span class="ln" data-n="5"><i>5</i><span class="k">COPY</span><span class="w"> </span>.<span class="w"> </span>.</span><span class="ln" data-n="6"><i>6</i><span class="k">RUN</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>build</span></pre><div class="tg" style="--n:3"><div class="tcl k-blue"><h4>Dùng cache</h4><div class="tv"></div></div><div class="tcl k-green"><h4>Chạy lại</h4><div class="tv"></div></div><div class="tcl k-violet"><h4>Vì sao</h4><div class="tv"></div></div></div><p class="tn" aria-live="polite"></p><div class="ctl"><button type="button" data-a="p">Bước trước</button><button type="button" data-a="n" class="pri">Bước tiếp</button><span class="tk"></span></div></div></div><figcaption><b>Hình 5.</b> Chỉ sửa một dòng trong src/app.ts rồi build lại</figcaption></figure>
+
+<h2 id="s5"><span class="n">5</span> Dữ liệu và mạng</h2>
+<p>Hệ thống file của container mất khi xoá container. Dữ liệu cần giữ đặt trong <strong>volume</strong>.</p>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">docker<span class="w"> </span>network<span class="w"> </span>create<span class="w"> </span>mang-shop
+docker<span class="w"> </span>volume<span class="w"> </span>create<span class="w"> </span>pgdata
+docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--name<span class="w"> </span>db<span class="w"> </span>--network<span class="w"> </span>mang-shop<span class="w"> </span>-e<span class="w"> </span><span class="nv">POSTGRES_PASSWORD</span><span class="o">=</span>dev<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-v<span class="w"> </span>pgdata:/var/lib/postgresql<span class="w"> </span>postgres:18
+docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>--network<span class="w"> </span>mang-shop<span class="w"> </span>-e<span class="w"> </span><span class="nv">PGPASSWORD</span><span class="o">=</span>dev<span class="w"> </span>postgres:18<span class="w"> </span>psql<span class="w"> </span>-h<span class="w"> </span>db<span class="w"> </span>-U<span class="w"> </span>postgres<span class="w"> </span>-c<span class="w"> </span><span class="s2">"select 1"</span>
+</pre></div>
+<p>Trong cùng một mạng, container gọi nhau bằng <strong>tên</strong> (<code>db</code>). <code>localhost</code> bên trong container là chính container đó, không phải máy bạn; muốn gọi ra máy bạn, dùng <code>host.docker.internal</code> trên Docker Desktop.</p>
+<div class="box nho">
+<div class="bt">Đường dẫn volume của PostgreSQL</div>
+<p>Từ image <code>postgres:18</code>, volume gắn vào <code>/var/lib/postgresql</code>. Bản 17 trở về trước dùng <code>/var/lib/postgresql/data</code>.</p>
+</div>
+<h2 id="s6"><span class="n">6</span> Dừng cho tử tế</h2>
+<p><code>docker stop</code> gửi SIGTERM, chờ 10 giây rồi SIGKILL. Dùng <code>CMD</code> dạng mảng để tiến trình Node nhận trực tiếp tín hiệu, và tự đóng server:</p>
+<div class="code"><div class="cb"><span>js</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nx">process</span><span class="p">.</span><span class="nx">on</span><span class="p">(</span><span class="s1">'SIGTERM'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">server</span><span class="p">.</span><span class="nx">close</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">process</span><span class="p">.</span><span class="nx">exit</span><span class="p">(</span><span class="mf">0</span><span class="p">));</span><span class="w">      </span><span class="c1">// xử lý nốt request đang dở</span>
+<span class="p">});</span>
+</pre></div>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li><code>ENV API_KEY=...</code> hoặc <code>COPY .env</code>: khoá nằm vĩnh viễn trong image, ai tải về cũng đọc được. Truyền lúc chạy, hoặc <code>RUN --mount=type=secret</code> lúc build.</li>
+<li>Tag <code>latest</code>: hôm nay và ngày mai là hai thứ khác nhau.</li>
+<li>Chạy bằng <code>root</code> trong container.</li>
+<li>Image Alpine dùng musl: một số thư viện có mã máy bị lỗi. Khi đó đổi sang <code>node:24-slim</code>.</li>
+</ul>
+</div>
+<h2 id="s7"><span class="n">7</span> Làm từng bước: đóng gói một API từ 1,2 GB xuống khoảng 200 MB</h2>
+<p>Dung lượng cụ thể tuỳ dự án, nhưng thứ tự các bước và mức giảm tương đối thường giống nhau.</p>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Dung lượng image sau mỗi bước (số minh hoạ)" viewBox="0 0 672 170"><g font-size="12"><text x="10" y="30">node:24, chép tất cả</text><text x="10" y="70">thêm .dockerignore</text><text x="10" y="110">nhiều giai đoạn</text><text x="10" y="150">nền alpine hoặc slim</text>
+<rect x="170" y="14" width="430" height="24" rx="4" fill="var(--red-s)"/><rect x="170" y="54" width="370" height="24" rx="4" fill="var(--amber-s)"/><rect x="170" y="94" width="265" height="24" rx="4" fill="var(--blue-s)"/><rect x="170" y="134" width="75" height="24" rx="4" fill="var(--green-s)"/>
+<g font-weight="700"><text x="608" y="31">1,2 GB</text><text x="548" y="71">1,0 GB</text><text x="443" y="111">750 MB</text><text x="253" y="151">200 MB</text></g></g></svg></div><figcaption><b>Hình 6.</b> Dung lượng image sau mỗi bước (số minh hoạ)</figcaption></figure>
+
+<h3 id="s7.1"><span class="n">7.1</span> Viết .dockerignore trước tiên</h3>
+<p>Loại <code>node_modules</code>, <code>.git</code>, <code>dist</code>, <code>.env*</code>. Bước này còn ngăn khoá bí mật lọt vào image.</p>
+<h3 id="s7.2"><span class="n">7.2</span> Tách giai đoạn build</h3>
+<p>Dùng Dockerfile ở mục 3. Trình biên dịch và devDependencies ở lại giai đoạn <code>build</code>.</p>
+<h3 id="s7.3"><span class="n">7.3</span> Kiểm tra bên trong image</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">docker<span class="w"> </span><span class="nb">history</span><span class="w"> </span>shop:1.4.0
+</pre></div>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>-it<span class="w"> </span>--entrypoint<span class="w"> </span>sh<span class="w"> </span>shop:1.4.0<span class="w"> </span>-c<span class="w"> </span><span class="s2">"whoami; ls -la /app; du -sh node_modules"</span>
+</pre></div>
+<p><code>whoami</code> phải ra <code>node</code>, không phải <code>root</code>. Không được thấy file <code>.env</code> hay thư mục <code>.git</code>.</p>
+<h3 id="s7.4"><span class="n">7.4</span> Chạy với giới hạn</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>-p<span class="w"> </span><span class="m">3000</span>:3000<span class="w"> </span>--memory<span class="w"> </span>512m<span class="w"> </span>--cpus<span class="w"> </span><span class="m">1</span><span class="w"> </span>--read-only<span class="w"> </span>--tmpfs<span class="w"> </span>/tmp<span class="w"> </span>--init<span class="w"> </span>shop:1.4.0
+</pre></div>
+<p><code>--read-only</code> làm hệ thống file chỉ đọc, nên kẻ tấn công không ghi được mã độc vào ứng dụng. Bước tiếp theo là ghép với database bằng <a href="40-docker-compose.html">Docker Compose</a>.</p>
+<h2 id="s8"><span class="n">8</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Đóng gói một API của bạn, so dung lượng image một giai đoạn và nhiều giai đoạn.</li>
+<li>Đổi một dòng code, build lại và xem dòng nào hiện <code>CACHED</code>.</li>
+<li>Quét image bằng <code>docker scout cves</code> hoặc <code>trivy image</code>.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong><code>CMD</code> khác <code>ENTRYPOINT</code>?</strong> <code>ENTRYPOINT</code> là chương trình cố định, <code>CMD</code> là tham số mặc định, dễ ghi đè khi <code>docker run</code>.</p>
+<p><strong><code>COPY</code> hay <code>ADD</code>?</strong> <code>COPY</code>. <code>ADD</code> còn tự giải nén và tải URL, dễ gây bất ngờ.</p>
+</div>
+<h2 id="s9"><span class="n">9</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Ứng dụng trong container gọi <code>localhost:5432</code> để vào PostgreSQL trên máy bạn và thất bại. Vì sao?</legend><button type="button" data-ok="1"><code>localhost</code> là chính container đó</button><button type="button" data-ok="0">Docker chặn cổng 5432</button><button type="button" data-ok="0">Cần cài thêm driver</button><p class="why" hidden>Dùng tên service nếu PostgreSQL cũng là container, hoặc <code>host.docker.internal</code> với Docker Desktop.</p></fieldset><fieldset><legend>Xoá file chứa khoá bằng <code>RUN rm khoa.pem</code> ở dòng dưới thì khoá còn trong image không?</legend><button type="button" data-ok="0">Không còn</button><button type="button" data-ok="1">Còn, nằm ở layer trước đó</button><button type="button" data-ok="0">Chỉ còn nếu dùng Alpine</button><p class="why" hidden>Layer cộng dồn. Xoá ở layer sau chỉ che đi chứ không gỡ khỏi layer trước.</p></fieldset><fieldset><legend>Dữ liệu PostgreSQL nên đặt ở đâu?</legend><button type="button" data-ok="0">Trong container</button><button type="button" data-ok="1">Trong volume</button><button type="button" data-ok="0">Trong image</button><p class="why" hidden>Container có thể bị xoá và tạo lại bất cứ lúc nào, volume thì tồn tại độc lập.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://docs.docker.com">docs.docker.com</a>, <a target="_blank" rel="noopener" href="https://docs.docker.com/build/building/best-practices/">Dockerfile best practices</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="38-bash.html"><span>Bài trước</span><b>Bash / Shell Scripting</b></a><a class="nx" href="40-docker-compose.html"><span>Bài tiếp theo</span><b>Docker Compose</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

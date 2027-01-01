@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web Accessibility (a11y) | Full-stack tutorial</title>
+<meta name="description" content="Làm web ai cũng dùng được: WCAG, bàn phím, trình đọc màn hình và ARIA">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s2" data-n="12">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">2.7 Web Accessibility (a11y)</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">2. Frontend Development, phát triển giao diện</p><h1>Web Accessibility (a11y)</h1><p class="vi">Làm web ai cũng dùng được: WCAG, bàn phím, trình đọc màn hình và ARIA</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="06-react.html" data-n="6">React</a></li><li><a href="07-nextjs.html" data-n="7">Next.js</a></li><li><a href="08-tailwind-css.html" data-n="8">Tailwind</a></li><li><a href="09-bootstrap.html" data-n="9">Bootstrap</a></li><li><a href="10-redux-zustand.html" data-n="10">Redux, Zustand</a></li><li><a href="11-responsive-web-design.html" data-n="11">Responsive</a></li><li><a href="12-web-accessibility.html" aria-current=page data-n="12">a11y</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Vì sao quan trọng</a></li><li><a href="#s2">HTML đúng nghĩa giải quyết phần lớn vấn đề</a></li><li><a href="#s3">Bàn phím và focus</a></li><li><a href="#s4">Màu sắc và tương phản</a></li><li><a href="#s5">Biểu mẫu và thông báo động</a></li><li><a href="#s6">Văn bản thay thế cho ảnh</a></li><li><a href="#s7">Quy trình kiểm tra</a></li><li><a href="#s8">Thử ngay: tính độ tương phản</a></li><li><a href="#s9">Làm từng bước: kiểm tra một trang trong bốn lượt</a></li><li><a href="#s10">Thực hành và ôn tập</a></li><li><a href="#s11">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Nhìn</div><div class="lf"><span>Tương phản 4.5:1</span><span>Không chỉ dựa vào màu</span><span>alt cho ảnh</span></div></div><div class="br k-rose"><div class="bl">ARIA</div><div class="lf"><span>aria-label</span><span>aria-expanded, aria-live</span></div></div><div class="br k-teal"><div class="bl">Kiểm tra</div><div class="lf"><span>axe, Lighthouse</span><span>VoiceOver, NVDA</span></div></div></div><div class="ct">Web Accessibility</div><div class="sd r"><div class="br k-blue"><div class="bl">Bốn nguyên tắc</div><div class="lf"><span>Perceivable: cảm nhận được</span><span>Operable: thao tác được</span><span>Understandable: hiểu được</span><span>Robust: bền vững</span></div></div><div class="br k-green"><div class="bl">HTML đúng nghĩa</div><div class="lf"><span>button, a, label</span><span>Tiêu đề có thứ bậc</span><span>Landmark</span></div></div><div class="br k-violet"><div class="bl">Bàn phím</div><div class="lf"><span>Tab, Enter, Esc</span><span>Focus nhìn thấy được</span><span>Skip link</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Web Accessibility</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Vì sao quan trọng</h2>
+<p>"a11y" là viết tắt của <em>accessibility</em> (a, 11 chữ cái, y). Theo WHO, khoảng 1,3 tỷ người sống với khuyết tật đáng kể. Ngoài ra ai cũng có lúc cần: gãy tay, ngoài nắng gắt, xem video không bật tiếng. Nhiều nơi còn quy định bằng luật, ví dụ European Accessibility Act áp dụng từ tháng 6/2025.</p>
+<p>Chuẩn tham chiếu là <strong>WCAG 2.2</strong> với ba mức A, AA, AAA. Mục tiêu thực tế của đa số sản phẩm là <strong>AA</strong>.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;h&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;a&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;s&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="h" data-r="0"><b>HTML + ARIA</b></div></div><div class="cl"><div class="nd k-green" data-id="d" data-r="0"><b>DOM</b></div></div><div class="cl"><div class="nd k-violet" data-id="a" data-r="0"><b>Accessibility tree</b><span>vai trò, tên, trạng thái</span></div></div><div class="cl"><div class="nd k-amber" data-id="s" data-r="0"><b>Trình đọc màn hình</b><span>&quot;Gửi, nút&quot;</span></div></div></div></div></div><figcaption><b>Hình 2.</b> Trình đọc màn hình không thấy pixel, nó đọc accessibility tree</figcaption></figure>
+
+<h2 id="s2"><span class="n">2</span> HTML đúng nghĩa giải quyết phần lớn vấn đề</h2>
+<div class="code"><div class="cb"><span>html</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="cm">&lt;!-- Sai: không focus được, trình đọc màn hình không biết đây là nút --&gt;</span>
+<span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">"btn"</span> <span class="na">onclick</span><span class="o">=</span><span class="s">"gui()"</span><span class="p">&gt;</span>Gửi<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+
+<span class="cm">&lt;!-- Đúng: có sẵn focus, Enter, Space, vai trò "button" --&gt;</span>
+<span class="p">&lt;</span><span class="nt">button</span> <span class="na">type</span><span class="o">=</span><span class="s">"button"</span> <span class="na">onclick</span><span class="o">=</span><span class="s">"gui()"</span><span class="p">&gt;</span>Gửi<span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+
+<span class="cm">&lt;!-- Nút chỉ có biểu tượng: cần tên --&gt;</span>
+<span class="p">&lt;</span><span class="nt">button</span> <span class="na">type</span><span class="o">=</span><span class="s">"button"</span> <span class="na">aria-label</span><span class="o">=</span><span class="s">"Đóng hộp thoại"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">svg</span> <span class="na">aria-hidden</span><span class="o">=</span><span class="s">"true"</span> <span class="na">width</span><span class="o">=</span><span class="s">"16"</span> <span class="na">height</span><span class="o">=</span><span class="s">"16"</span><span class="p">&gt;&lt;</span><span class="nt">path</span> <span class="na">d</span><span class="o">=</span><span class="s">"M2 2l12 12M14 2L2 14"</span> <span class="na">stroke</span><span class="o">=</span><span class="s">"currentColor"</span><span class="p">/&gt;&lt;/</span><span class="nt">svg</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+</pre></div>
+<p>Quy tắc đầu tiên của ARIA: <strong>nếu HTML có thẻ sẵn làm được việc đó thì đừng dùng ARIA</strong>. ARIA chỉ đổi cách mô tả, không thêm hành vi: <code>role="button"</code> không làm phần tử bấm được bằng bàn phím.</p>
+<h2 id="s3"><span class="n">3</span> Bàn phím và focus</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Phím</th>
+<th>Kỳ vọng</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tab / Shift+Tab</td>
+<td>Đi tới, lui giữa các phần tử tương tác theo thứ tự đọc</td>
+</tr>
+<tr>
+<td>Enter, Space</td>
+<td>Kích hoạt nút; Enter mở liên kết</td>
+</tr>
+<tr>
+<td>Esc</td>
+<td>Đóng hộp thoại, menu</td>
+</tr>
+<tr>
+<td>Mũi tên</td>
+<td>Di chuyển trong tab, menu, radio</td>
+</tr>
+</tbody>
+</table></div>
+<div class="code"><div class="cb"><span>html</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">&lt;</span><span class="nt">body</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">a</span> <span class="na">class</span><span class="o">=</span><span class="s">"skip"</span> <span class="na">href</span><span class="o">=</span><span class="s">"#noi-dung"</span><span class="p">&gt;</span>Bỏ qua menu<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">nav</span> <span class="na">aria-label</span><span class="o">=</span><span class="s">"Chính"</span><span class="p">&gt;</span>...<span class="p">&lt;/</span><span class="nt">nav</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">main</span> <span class="na">id</span><span class="o">=</span><span class="s">"noi-dung"</span> <span class="na">tabindex</span><span class="o">=</span><span class="s">"-1"</span><span class="p">&gt;</span>...<span class="p">&lt;/</span><span class="nt">main</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">body</span><span class="p">&gt;</span>
+</pre></div>
+<div class="code"><div class="cb"><span>css</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">.</span><span class="nc">skip</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">position</span><span class="p">:</span><span class="w"> </span><span class="kc">absolute</span><span class="p">;</span><span class="w"> </span><span class="k">left</span><span class="p">:</span><span class="w"> </span><span class="mi">-999</span><span class="kt">px</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="p">.</span><span class="nc">skip</span><span class="p">:</span><span class="nd">focus</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">left</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="kt">rem</span><span class="p">;</span><span class="w"> </span><span class="k">top</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="kt">rem</span><span class="p">;</span><span class="w"> </span><span class="k">background</span><span class="p">:</span><span class="w"> </span><span class="kc">white</span><span class="p">;</span><span class="w"> </span><span class="k">padding</span><span class="p">:</span><span class="w"> </span><span class="mf">.5</span><span class="kt">rem</span><span class="w"> </span><span class="mi">1</span><span class="kt">rem</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="p">:</span><span class="nd">focus-visible</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">outline</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="kt">px</span><span class="w"> </span><span class="kc">solid</span><span class="w"> </span><span class="mh">#0b5c91</span><span class="p">;</span><span class="w"> </span><span class="k">outline-offset</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="kt">px</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</pre></div>
+<p>Hộp thoại: dùng <code>&lt;dialog&gt;</code> với <code>showModal()</code>. Trình duyệt tự giữ focus bên trong, xử lý phím Esc và trả focus về nút đã mở.</p>
+
+<section class="play pv" data-k="html"><div class="ph"><b>Bấm vào khung kết quả rồi chỉ dùng phím Tab, Enter, Esc</b><span>Sửa code, kết quả cập nhật ngay</span></div><div class="pb"><textarea id="play10" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="16">&lt;style&gt;
+  .gia { display: inline-block; background: #b03a2e; color: #fff; padding: 8px 14px; border-radius: 6px; cursor: pointer; }
+  button { padding: 8px 14px; font: inherit; }
+  :focus-visible { outline: 3px solid #2364b8; outline-offset: 2px; }
+&lt;/style&gt;
+&lt;p&gt;Nút giả bằng div (Tab bỏ qua nó):&lt;/p&gt;
+&lt;div class=&quot;gia&quot; onclick=&quot;kq.textContent = &#x27;Bấm được bằng chuột thôi&#x27;&quot;&gt;Gửi&lt;/div&gt;
+&lt;p&gt;Nút thật:&lt;/p&gt;
+&lt;button onclick=&quot;kq.textContent = &#x27;Bàn phím và chuột đều được&#x27;&quot;&gt;Gửi&lt;/button&gt;
+&lt;button onclick=&quot;hop.showModal()&quot;&gt;Mở hộp thoại&lt;/button&gt;
+&lt;p id=&quot;kq&quot; role=&quot;status&quot;&gt;&lt;/p&gt;
+&lt;dialog id=&quot;hop&quot; aria-labelledby=&quot;td&quot;&gt;
+  &lt;h2 id=&quot;td&quot;&gt;Xoá đơn hàng?&lt;/h2&gt;
+  &lt;form method=&quot;dialog&quot;&gt;&lt;button&gt;Giữ lại&lt;/button&gt; &lt;button&gt;Xoá&lt;/button&gt;&lt;/form&gt;
+&lt;/dialog&gt;</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<p>Khi hộp thoại mở, Tab chỉ chạy vòng bên trong. Nhấn Esc, focus trở về đúng nút đã mở. Bạn không viết dòng JavaScript nào cho việc đó.</p>
+<h2 id="s4"><span class="n">4</span> Màu sắc và tương phản</h2>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Tương phản tối thiểu mức AA: 4.5:1 cho chữ thường, 3:1 cho chữ lớn và thành phần giao diện" viewBox="0 0 672 112"><g font-size="15" font-weight="700" text-anchor="middle"><rect x="10" y="8" width="208" height="58" rx="8" fill="var(--bg)" stroke="var(--line2)"/><text x="114" y="43" fill="var(--line2)">Đặt hàng</text><rect x="232" y="8" width="208" height="58" rx="8" fill="var(--bg)" stroke="var(--line2)"/><text x="336" y="43" fill="#767676">Đặt hàng</text><rect x="454" y="8" width="208" height="58" rx="8" fill="var(--bg)" stroke="var(--line2)"/><text x="558" y="43" fill="var(--ink)">Đặt hàng</text></g><g font-size="12" text-anchor="middle"><text x="114" y="92" fill="var(--red)">#b8bec4: khoảng 1.9:1, không đạt</text><text x="336" y="92" fill="var(--green)">#767676: 4.5:1, vừa đạt AA</text><text x="558" y="92" fill="var(--green)">#1c2630: khoảng 15:1, rất tốt</text></g></svg></div><figcaption><b>Hình 3.</b> Tương phản tối thiểu mức AA: 4.5:1 cho chữ thường, 3:1 cho chữ lớn và thành phần giao diện</figcaption></figure>
+
+<p>Đừng dùng <strong>chỉ màu</strong> để truyền thông tin. Ô nhập sai nên có viền đỏ, biểu tượng <strong>và</strong> dòng chữ giải thích.</p>
+<h2 id="s5"><span class="n">5</span> Biểu mẫu và thông báo động</h2>
+<div class="code"><div class="cb"><span>tsx</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useId</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'react'</span><span class="p">;</span>
+
+<span class="kr">type</span><span class="w"> </span><span class="nx">Props</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">nhan</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">loi?</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="nx">React</span><span class="p">.</span><span class="nx">ComponentProps</span><span class="o">&lt;</span><span class="s1">'input'</span><span class="o">&gt;</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Truong</span><span class="p">({</span><span class="w"> </span><span class="nx">nhan</span><span class="p">,</span><span class="w"> </span><span class="nx">loi</span><span class="p">,</span><span class="w"> </span><span class="p">...</span><span class="nx">rest</span><span class="w"> </span><span class="p">}</span><span class="o">:</span><span class="w"> </span><span class="nx">Props</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useId</span><span class="p">();</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">label</span><span class="w"> </span><span class="na">htmlFor</span><span class="o">=</span><span class="p">{</span><span class="nx">id</span><span class="p">}&gt;{</span><span class="nx">nhan</span><span class="p">}&lt;/</span><span class="nt">label</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">input</span><span class="w"> </span><span class="na">id</span><span class="o">=</span><span class="p">{</span><span class="nx">id</span><span class="p">}</span><span class="w"> </span><span class="na">aria-invalid</span><span class="o">=</span><span class="p">{</span><span class="nx">loi</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">true</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kt">undefined</span><span class="p">}</span>
+<span class="w">             </span><span class="na">aria-describedby</span><span class="o">=</span><span class="p">{</span><span class="nx">loi</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="sb">`</span><span class="si">${</span><span class="nx">id</span><span class="si">}</span><span class="sb">-loi`</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kc">undefined</span><span class="p">}</span><span class="w"> </span><span class="p">{</span><span class="na">...rest</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">loi</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">id</span><span class="o">=</span><span class="p">{</span><span class="sb">`</span><span class="si">${</span><span class="nx">id</span><span class="si">}</span><span class="sb">-loi`</span><span class="p">}</span><span class="w"> </span><span class="na">role</span><span class="o">=</span><span class="s">"alert"</span><span class="p">&gt;{</span><span class="nx">loi</span><span class="p">}&lt;/</span><span class="nt">p</span><span class="p">&gt;}</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</pre></div>
+<ul>
+<li><code>aria-describedby</code> nối ô nhập với lời báo lỗi, người dùng nghe được cả hai.</li>
+<li><code>role="alert"</code> đọc ngay khi nội dung xuất hiện. Với thông báo nhẹ như "Đã lưu", dùng <code>role="status"</code>.</li>
+<li><code>placeholder</code> không thay được <code>&lt;label&gt;</code>: nó biến mất khi gõ và thường quá nhạt.</li>
+</ul>
+<h2 id="s6"><span class="n">6</span> Văn bản thay thế cho ảnh</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Loại ảnh</th>
+<th>Cách viết <code>alt</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mang thông tin</td>
+<td>Mô tả ngắn nội dung: "Biểu đồ doanh thu tăng từ 2 lên 5 tỷ"</td>
+</tr>
+<tr>
+<td>Nằm trong liên kết</td>
+<td>Nói đích đến: "Trang chủ Cà phê Sớm"</td>
+</tr>
+<tr>
+<td>Trang trí</td>
+<td><code>alt=""</code> để trình đọc bỏ qua</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s7"><span class="n">7</span> Quy trình kiểm tra</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>1. Tự động</b><span>axe, Lighthouse, eslint</span></div></div><div class="cl"><div class="nd k-green" data-id="b" data-r="0"><b>2. Bàn phím</b><span>bỏ chuột ra</span></div></div><div class="cl"><div class="nd k-violet" data-id="c" data-r="0"><b>3. Zoom 200%</b><span>chữ không bị cắt</span></div></div><div class="cl"><div class="nd k-amber" data-id="d" data-r="0"><b>4. Trình đọc màn hình</b><span>VoiceOver, NVDA</span></div></div><div class="cl"><div class="nd k-rose" data-id="e" data-r="0"><b>5. Người dùng thật</b><span>khuyết tật</span></div></div></div></div></div><figcaption><b>Hình 4.</b> Công cụ tự động chỉ bắt được một phần lỗi, phần còn lại cần người</figcaption></figure>
+
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Bỏ <code>outline</code> mà không thay thế.</li>
+<li>Gắn <code>tabindex="1"</code>, <code>"2"</code>... làm loạn thứ tự Tab. Chỉ dùng <code>0</code> hoặc <code>-1</code>.</li>
+<li>Thêm <code>aria-label</code> lên <code>&lt;div&gt;</code> không có vai trò: nhiều trình đọc bỏ qua.</li>
+<li>Tự động phát video có tiếng.</li>
+</ul>
+</div>
+<h2 id="s8"><span class="n">8</span> Thử ngay: tính độ tương phản</h2>
+
+<section class="play pc" data-k="js"><div class="ph"><b>Công thức của WCAG, đổi mã màu để kiểm tra bảng màu của bạn</b><span>Sửa rồi bấm Chạy</span></div><div class="pb"><textarea id="play11" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="19">const kenh = (v) =&gt; (v /= 255) &lt;= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+const sang = (hex) =&gt; {
+  const [r, g, b] = hex.match(/\w\w/g).map(x =&gt; kenh(parseInt(x, 16)));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const tuongPhan = (a, b) =&gt; {
+  const [x, y] = [sang(a), sang(b)].sort((m, n) =&gt; n - m);
+  return (x + 0.05) / (y + 0.05);
+};
+
+for (const [ten, chu, nen] of [
+  [&#x27;Xám nhạt trên trắng&#x27;, &#x27;#999999&#x27;, &#x27;#ffffff&#x27;],
+  [&#x27;Xám đậm trên trắng&#x27;, &#x27;#595959&#x27;, &#x27;#ffffff&#x27;],
+  [&#x27;Trắng trên cam&#x27;, &#x27;#ffffff&#x27;, &#x27;#f59e0b&#x27;],
+]) {
+  const t = tuongPhan(chu, nen);
+  console.log(`${ten}: ${t.toFixed(2)}:1`, t &gt;= 4.5 ? &#x27;đạt AA&#x27; : t &gt;= 3 ? &#x27;chỉ đạt với chữ lớn&#x27; : &#x27;không đạt&#x27;);
+}</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<h2 id="s9"><span class="n">9</span> Làm từng bước: kiểm tra một trang trong bốn lượt</h2>
+<h3 id="s9.1"><span class="n">9.1</span> Lượt bàn phím</h3>
+<p>Rút chuột. Từ thanh địa chỉ nhấn Tab liên tục. Ghi lại: có lúc nào không biết mình đang ở đâu, có chỗ nào vào được mà không ra được, có nút nào không tới được?</p>
+<h3 id="s9.2"><span class="n">9.2</span> Lượt phóng to</h3>
+<p>Zoom 200%, rồi 400% trên cửa sổ rộng 1280px. Nội dung phải xếp lại thành một cột, không phải cuộn cả hai chiều.</p>
+<h3 id="s9.3"><span class="n">9.3</span> Lượt nghe</h3>
+<p>Bật trình đọc màn hình, nhắm mắt và làm việc chính của trang, ví dụ đặt hàng. Mở danh sách tiêu đề: nó có giống mục lục của trang không?</p>
+<h3 id="s9.4"><span class="n">9.4</span> Lượt tự động, gắn vào CI</h3>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">test</span><span class="p">,</span><span class="w"> </span><span class="nx">expect</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@playwright/test'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">AxeBuilder</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@axe-core/playwright'</span><span class="p">;</span>
+
+<span class="nx">test</span><span class="p">(</span><span class="s1">'trang thanh toán không có lỗi tiếp cận'</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">page</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="kr">goto</span><span class="p">(</span><span class="s1">'/thanh-toan'</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">kq</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">AxeBuilder</span><span class="p">({</span><span class="w"> </span><span class="nx">page</span><span class="w"> </span><span class="p">}).</span><span class="nx">withTags</span><span class="p">([</span><span class="s1">'wcag2a'</span><span class="p">,</span><span class="w"> </span><span class="s1">'wcag2aa'</span><span class="p">,</span><span class="w"> </span><span class="s1">'wcag22aa'</span><span class="p">]).</span><span class="nx">analyze</span><span class="p">();</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span><span class="nx">kq</span><span class="p">.</span><span class="nx">violations</span><span class="p">).</span><span class="nx">toEqual</span><span class="p">([]);</span>
+<span class="p">});</span>
+</pre></div>
+<p>Đặt cạnh các test E2E khác, xem <a href="52-cypress-playwright.html">Cypress / Playwright</a>.</p>
+<h2 id="s10"><span class="n">10</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Bật VoiceOver (Cmd+F5 trên Mac) hoặc NVDA, thử đặt một món hàng trên trang bạn làm.</li>
+<li>Chạy axe DevTools trên ba trang, sửa mọi lỗi mức nghiêm trọng.</li>
+<li>Làm lại menu xổ xuống để dùng được hoàn toàn bằng bàn phím.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong><code>aria-hidden="true"</code> khác <code>hidden</code>?</strong> <code>aria-hidden</code> chỉ ẩn khỏi trình đọc màn hình; <code>hidden</code> ẩn khỏi tất cả mọi người.</p>
+<p><strong>Điểm Lighthouse 100 đã đủ chưa?</strong> Chưa. Công cụ không biết <code>alt</code> có đúng nghĩa hay thứ tự focus có hợp lý không.</p>
+</div>
+<h2 id="s11"><span class="n">11</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Nút chỉ có biểu tượng thùng rác. Thêm gì để trình đọc màn hình hiểu?</legend><button type="button" data-ok="0"><code>title</code> trên thẻ <code>svg</code></button><button type="button" data-ok="1"><code>aria-label=&quot;Xoá đơn hàng&quot;</code> trên <code>button</code></button><button type="button" data-ok="0"><code>role=&quot;image&quot;</code></button><p class="why" hidden>Tên phải nằm trên chính phần tử tương tác. Biểu tượng bên trong đặt <code>aria-hidden=&quot;true&quot;</code>.</p></fieldset><fieldset><legend>Ô email sai định dạng. Cách báo lỗi đủ nhất?</legend><button type="button" data-ok="0">Đổi viền sang đỏ</button><button type="button" data-ok="1">Viền đỏ, dòng chữ lỗi, <code>aria-invalid</code> và <code>aria-describedby</code></button><button type="button" data-ok="0">Xoá nội dung ô nhập</button><p class="why" hidden>Không dùng chỉ màu. Lời báo lỗi phải được nối với ô nhập để người nghe cũng nhận được.</p></fieldset><fieldset><legend>Chữ thường cỡ 16px cần tương phản tối thiểu bao nhiêu ở mức AA?</legend><button type="button" data-ok="0">3:1</button><button type="button" data-ok="1">4.5:1</button><button type="button" data-ok="0">7:1</button><p class="why" hidden>3:1 dành cho chữ lớn (từ 24px, hoặc 18,66px đậm) và thành phần giao diện. 7:1 là mức AAA.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://www.w3.org/TR/WCAG22/">WCAG 2.2</a>, <a target="_blank" rel="noopener" href="https://www.w3.org/WAI/ARIA/apg/">ARIA Authoring Practices</a>, <a target="_blank" rel="noopener" href="https://web.dev/learn/accessibility">web.dev Learn Accessibility</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="11-responsive-web-design.html"><span>Bài trước</span><b>Responsive Web Design</b></a><a class="nx" href="13-nodejs.html"><span>Bài tiếp theo</span><b>Node.js</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

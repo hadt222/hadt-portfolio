@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JWT | Full-stack tutorial</title>
+<meta name="description" content="JSON Web Token: cấu trúc, ký và xác minh, refresh token và những lỗi dễ mắc">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s5" data-n="28">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">5.1 JWT</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">5. Authentication &amp; Security, xác thực và bảo mật</p><h1>JWT</h1><p class="vi">JSON Web Token: cấu trúc, ký và xác minh, refresh token và những lỗi dễ mắc</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="28-jwt.html" aria-current=page data-n="28">JWT</a></li><li><a href="29-oauth2.html" data-n="29">OAuth 2.0</a></li><li><a href="30-openid-connect.html" data-n="30">OpenID Connect</a></li><li><a href="31-session-cookie.html" data-n="31">Session, Cookie</a></li><li><a href="32-rbac.html" data-n="32">RBAC</a></li><li><a href="33-https-tls.html" data-n="33">HTTPS, TLS</a></li><li><a href="34-cors.html" data-n="34">CORS</a></li><li><a href="35-owasp-top-10.html" data-n="35">OWASP</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">JWT là gì</a></li><li><a href="#s2">Tự ký một token để hiểu nguyên lý</a></li><li><a href="#s3">Dùng thư viện</a></li><li><a href="#s4">HS256 hay khoá bất đối xứng</a></li><li><a href="#s5">Access token và refresh token</a></li><li><a href="#s6">Cất token ở đâu trong trình duyệt</a></li><li><a href="#s7">Mô phỏng: refresh token bị đánh cắp</a></li><li><a href="#s8">Làm từng bước: đăng nhập, làm mới, đăng xuất</a></li><li><a href="#s9">Thực hành và ôn tập</a></li><li><a href="#s10">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Dùng token</div><div class="lf"><span>Access token ngắn hạn</span><span>Refresh token xoay vòng</span><span>Cookie httpOnly</span></div></div><div class="br k-rose"><div class="bl">Thu hồi</div><div class="lf"><span>Hết hạn sớm</span><span>Danh sách chặn</span></div></div><div class="br k-teal"><div class="bl">Bẫy</div><div class="lf"><span>Payload ai cũng đọc được</span><span>Tin vào <code>alg</code></span></div></div></div><div class="ct">JWT</div><div class="sd r"><div class="br k-blue"><div class="bl">Cấu trúc</div><div class="lf"><span>Header: thuật toán</span><span>Payload: claims</span><span>Signature: chữ ký</span></div></div><div class="br k-green"><div class="bl">Claims</div><div class="lf"><span>sub, iss, aud</span><span>exp, iat, jti</span></div></div><div class="br k-violet"><div class="bl">Chữ ký</div><div class="lf"><span>HS256: khoá chung</span><span>RS256, ES256, EdDSA</span><span>JWKS, kid</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: JWT</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> JWT là gì</h2>
+<p>JWT là một chuỗi mang thông tin <strong>có chữ ký</strong>. Máy chủ xác minh được token do đúng nơi phát hành ký và chưa bị sửa, mà không cần tra database. Nó hợp với API nhiều dịch vụ; còn trang web một máy chủ thì session cookie thường đơn giản hơn.</p>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Ba phần nối bằng dấu chấm. Phần payload chỉ mã hoá Base64URL, không bí mật" viewBox="0 0 672 190"><g font-family="Menlo,monospace" font-size="12.5" font-weight="700"><text x="40" y="26" fill="var(--red)">eyJhbGciOiJIUzI1NiJ9</text><text x="196" y="26">.</text><text x="206" y="26" fill="var(--violet)">eyJzdWIiOiI3Iiwicm9sZSI6ImFkbWluIn0</text><text x="474" y="26">.</text><text x="484" y="26" fill="var(--teal)">k3Jx9...chuky</text></g>
+<g stroke-width="1.4" fill="none"><path d="M110 34V58" stroke="var(--red)"/><path d="M336 34V58" stroke="var(--violet)"/><path d="M548 34V58" stroke="var(--teal)"/></g>
+<rect x="14" y="58" width="196" height="118" rx="8" fill="var(--red-b)" stroke="var(--red)"/><rect x="224" y="58" width="224" height="118" rx="8" fill="var(--violet-b)" stroke="var(--violet)"/><rect x="462" y="58" width="196" height="118" rx="8" fill="var(--teal-b)" stroke="var(--teal)"/>
+<g font-size="12" font-weight="700"><text x="26" y="78" fill="var(--red)">Header</text><text x="236" y="78" fill="var(--violet)">Payload</text><text x="474" y="78" fill="var(--teal)">Signature</text></g>
+<g font-family="Menlo,monospace" font-size="10.5"><text x="26" y="102">{ "alg": "HS256",</text><text x="26" y="118">  "typ": "JWT" }</text><text x="236" y="102">{ "sub": "7",</text><text x="236" y="118">  "role": "admin",</text><text x="236" y="134">  "iat": 1798500000,</text><text x="236" y="150">  "exp": 1798500900 }</text><text x="474" y="102">HMAC-SHA256(</text><text x="474" y="118">  header.payload,</text><text x="474" y="134">  khoá bí mật)</text></g></svg></div><figcaption><b>Hình 2.</b> Ba phần nối bằng dấu chấm. Phần payload chỉ mã hoá Base64URL, không bí mật</figcaption></figure>
+
+<div class="box bay">
+<div class="bt">Payload không được mã hoá</div>
+<p>Dán token vào bất kỳ công cụ giải mã nào cũng đọc được nội dung. Không bao giờ đặt mật khẩu, số giấy tờ hay dữ liệu nhạy cảm vào JWT.</p>
+</div>
+<h2 id="s2"><span class="n">2</span> Tự ký một token để hiểu nguyên lý</h2>
+<div class="code"><div class="cb"><span>js</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createHmac</span><span class="p">,</span><span class="w"> </span><span class="nx">timingSafeEqual</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'node:crypto'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">b64</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">o</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">Buffer</span><span class="p">.</span><span class="kr">from</span><span class="p">(</span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">(</span><span class="nx">o</span><span class="p">)).</span><span class="nx">toString</span><span class="p">(</span><span class="s1">'base64url'</span><span class="p">);</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">kyHs256</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">dl</span><span class="p">,</span><span class="w"> </span><span class="nx">khoa</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">createHmac</span><span class="p">(</span><span class="s1">'sha256'</span><span class="p">,</span><span class="w"> </span><span class="nx">khoa</span><span class="p">).</span><span class="nx">update</span><span class="p">(</span><span class="nx">dl</span><span class="p">).</span><span class="nx">digest</span><span class="p">(</span><span class="s1">'base64url'</span><span class="p">);</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">ky</span><span class="p">(</span><span class="nx">payload</span><span class="p">,</span><span class="w"> </span><span class="nx">khoa</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">phanDau</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`</span><span class="si">${</span><span class="nx">b64</span><span class="p">({</span><span class="w"> </span><span class="nx">alg</span><span class="o">:</span><span class="w"> </span><span class="s1">'HS256'</span><span class="p">,</span><span class="w"> </span><span class="nx">typ</span><span class="o">:</span><span class="w"> </span><span class="s1">'JWT'</span><span class="w"> </span><span class="si">}</span><span class="sb">)}.</span><span class="si">${</span><span class="nx">b64</span><span class="p">(</span><span class="nx">payload</span><span class="p">)</span><span class="si">}</span><span class="sb">`</span><span class="p">;</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="sb">`</span><span class="si">${</span><span class="nx">phanDau</span><span class="si">}</span><span class="sb">.</span><span class="si">${</span><span class="nx">kyHs256</span><span class="p">(</span><span class="nx">phanDau</span><span class="p">,</span><span class="w"> </span><span class="nx">khoa</span><span class="p">)</span><span class="si">}</span><span class="sb">`</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">xacMinh</span><span class="p">(</span><span class="nx">token</span><span class="p">,</span><span class="w"> </span><span class="nx">khoa</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">h</span><span class="p">,</span><span class="w"> </span><span class="nx">p</span><span class="p">,</span><span class="w"> </span><span class="nx">s</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">token</span><span class="p">.</span><span class="nx">split</span><span class="p">(</span><span class="s1">'.'</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">dung</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Buffer</span><span class="p">.</span><span class="kr">from</span><span class="p">(</span><span class="nx">kyHs256</span><span class="p">(</span><span class="sb">`</span><span class="si">${</span><span class="nx">h</span><span class="si">}</span><span class="sb">.</span><span class="si">${</span><span class="nx">p</span><span class="si">}</span><span class="sb">`</span><span class="p">,</span><span class="w"> </span><span class="nx">khoa</span><span class="p">));</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">nhan</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Buffer</span><span class="p">.</span><span class="kr">from</span><span class="p">(</span><span class="nx">s</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s1">''</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">dung</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">nhan</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">timingSafeEqual</span><span class="p">(</span><span class="nx">dung</span><span class="p">,</span><span class="w"> </span><span class="nx">nhan</span><span class="p">);</span>
+<span class="p">}</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">token</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ky</span><span class="p">({</span><span class="w"> </span><span class="nx">sub</span><span class="o">:</span><span class="w"> </span><span class="s1">'7'</span><span class="p">,</span><span class="w"> </span><span class="nx">role</span><span class="o">:</span><span class="w"> </span><span class="s1">'user'</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="s1">'khoa-thu'</span><span class="p">);</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">giaMao</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="nx">token</span><span class="p">.</span><span class="nx">split</span><span class="p">(</span><span class="s1">'.'</span><span class="p">)[</span><span class="mf">0</span><span class="p">],</span><span class="w"> </span><span class="nx">b64</span><span class="p">({</span><span class="w"> </span><span class="nx">sub</span><span class="o">:</span><span class="w"> </span><span class="s1">'7'</span><span class="p">,</span><span class="w"> </span><span class="nx">role</span><span class="o">:</span><span class="w"> </span><span class="s1">'admin'</span><span class="w"> </span><span class="p">}),</span><span class="w"> </span><span class="nx">token</span><span class="p">.</span><span class="nx">split</span><span class="p">(</span><span class="s1">'.'</span><span class="p">)[</span><span class="mf">2</span><span class="p">]].</span><span class="nx">join</span><span class="p">(</span><span class="s1">'.'</span><span class="p">);</span>
+
+<span class="nx">xacMinh</span><span class="p">(</span><span class="nx">token</span><span class="p">,</span><span class="w"> </span><span class="s1">'khoa-thu'</span><span class="p">)</span><span class="w">                       </span><span class="c1">// -&gt; true</span>
+<span class="nx">xacMinh</span><span class="p">(</span><span class="nx">giaMao</span><span class="p">,</span><span class="w"> </span><span class="s1">'khoa-thu'</span><span class="p">)</span><span class="w">                      </span><span class="c1">// -&gt; false</span>
+</pre></div>
+<p>Đổi <code>role</code> thành <code>admin</code> làm chữ ký không còn khớp. Đoạn trên chỉ để học; trong dự án hãy dùng thư viện vì còn phải kiểm tra thời hạn, thuật toán và nhiều trường hợp biên.</p>
+
+<section class="play pc" data-k="js"><div class="ph"><b>Sửa payload hoặc khoá rồi chạy lại để thấy chữ ký thay đổi</b><span>Sửa rồi bấm Chạy</span></div><div class="pb"><textarea id="play19" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="23">const enc = new TextEncoder();
+const b64 = (b) =&gt; btoa(String.fromCharCode(...b)).replace(/\+/g, &#x27;-&#x27;).replace(/\//g, &#x27;_&#x27;).replace(/=+$/, &#x27;&#x27;);
+const mo = (s) =&gt; JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, &#x27;+&#x27;).replace(/_/g, &#x27;/&#x27;)), c =&gt; c.charCodeAt(0))));
+
+async function hmac(du_lieu, khoa) {
+  const k = await crypto.subtle.importKey(&#x27;raw&#x27;, enc.encode(khoa), { name: &#x27;HMAC&#x27;, hash: &#x27;SHA-256&#x27; }, false, [&#x27;sign&#x27;]);
+  return b64(new Uint8Array(await crypto.subtle.sign(&#x27;HMAC&#x27;, k, enc.encode(du_lieu))));
+}
+const phan = (o) =&gt; b64(enc.encode(JSON.stringify(o)));
+
+const khoa = &#x27;khoa-thu-nghiem-dai-it-nhat-32-ky-tu&#x27;;
+const dau = phan({ alg: &#x27;HS256&#x27;, typ: &#x27;JWT&#x27; }) + &#x27;.&#x27; + phan({ sub: &#x27;7&#x27;, role: &#x27;user&#x27; });
+const token = dau + &#x27;.&#x27; + await hmac(dau, khoa);
+console.log(token);
+console.log(&#x27;Ai cũng đọc được:&#x27;, mo(token.split(&#x27;.&#x27;)[1]));
+
+// Kẻ gian đổi role nhưng không có khoá
+const [h, , s] = token.split(&#x27;.&#x27;);
+const gia = h + &#x27;.&#x27; + phan({ sub: &#x27;7&#x27;, role: &#x27;admin&#x27; }) + &#x27;.&#x27; + s;
+const kiem = async (t) =&gt; { const [a, b, c] = t.split(&#x27;.&#x27;); return c === await hmac(a + &#x27;.&#x27; + b, khoa); };
+console.log(&#x27;Token gốc hợp lệ:&#x27;, await kiem(token));
+console.log(&#x27;Token bị sửa hợp lệ:&#x27;, await kiem(gia));</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<h2 id="s3"><span class="n">3</span> Dùng thư viện</h2>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="nx">jwt</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'jsonwebtoken'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">KHOA</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">JWT_SECRET</span><span class="p">;</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">KHOA</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nx">KHOA</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mf">32</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s1">'JWT_SECRET phải dài ít nhất 32 ký tự'</span><span class="p">);</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">CHUNG</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">issuer</span><span class="o">:</span><span class="w"> </span><span class="s1">'https://api.example.com'</span><span class="p">,</span><span class="w"> </span><span class="nx">audience</span><span class="o">:</span><span class="w"> </span><span class="s1">'web'</span><span class="w"> </span><span class="p">};</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">taoAccessToken</span><span class="p">(</span><span class="nx">userId</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">role</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">jwt</span><span class="p">.</span><span class="nx">sign</span><span class="p">({</span><span class="w"> </span><span class="nx">role</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">KHOA</span><span class="o">!</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="nx">CHUNG</span><span class="p">,</span><span class="w"> </span><span class="nx">subject</span><span class="o">:</span><span class="w"> </span><span class="kt">userId</span><span class="p">,</span><span class="w"> </span><span class="nx">algorithm</span><span class="o">:</span><span class="w"> </span><span class="s1">'HS256'</span><span class="p">,</span><span class="w"> </span><span class="nx">expiresIn</span><span class="o">:</span><span class="w"> </span><span class="s1">'15m'</span><span class="w"> </span><span class="p">});</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">docAccessToken</span><span class="p">(</span><span class="nx">token</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">jwt</span><span class="p">.</span><span class="nx">verify</span><span class="p">(</span><span class="nx">token</span><span class="p">,</span><span class="w"> </span><span class="nx">KHOA</span><span class="o">!</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="nx">CHUNG</span><span class="p">,</span><span class="w"> </span><span class="nx">algorithms</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'HS256'</span><span class="p">]</span><span class="w"> </span><span class="p">});</span><span class="w">   </span><span class="c1">// khoá cứng thuật toán</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="ow">typeof</span><span class="w"> </span><span class="nx">p</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s1">'string'</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">!</span><span class="nx">p</span><span class="p">.</span><span class="nx">sub</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s1">'Token sai định dạng'</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">userId</span><span class="o">:</span><span class="w"> </span><span class="kt">p.sub</span><span class="p">,</span><span class="w"> </span><span class="nx">role</span><span class="o">:</span><span class="w"> </span><span class="kt">String</span><span class="p">(</span><span class="nx">p</span><span class="p">.</span><span class="nx">role</span><span class="p">)</span><span class="w"> </span><span class="p">};</span>
+<span class="p">}</span>
+</pre></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Claim</th>
+<th>Ý nghĩa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sub</code></td>
+<td>Token nói về ai (id người dùng)</td>
+</tr>
+<tr>
+<td><code>iss</code> / <code>aud</code></td>
+<td>Ai phát hành / phát hành cho ai</td>
+</tr>
+<tr>
+<td><code>exp</code> / <code>iat</code></td>
+<td>Hết hạn / phát hành lúc nào, tính bằng giây</td>
+</tr>
+<tr>
+<td><code>jti</code></td>
+<td>Mã riêng của token, dùng để thu hồi</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>jwt.decode()</code> chỉ đọc, <strong>không kiểm tra chữ ký</strong>. Phân quyền phải dựa trên <code>verify()</code>.</p>
+<h2 id="s4"><span class="n">4</span> HS256 hay khoá bất đối xứng</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:52px;--g:62px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;j&quot;, &quot;t&quot;: &quot;c\u00f4ng b\u1ed1&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;j&quot;, &quot;b&quot;: &quot;x&quot;, &quot;t&quot;: &quot;t\u1ea3i v\u1ec1&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;j&quot;, &quot;b&quot;: &quot;y&quot;, &quot;t&quot;: &quot;t\u1ea3i v\u1ec1&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-violet" data-id="a" data-r="0"><b>Auth server</b><span>giữ khoá riêng, ký</span></div></div><div class="cl"><div class="nd k-gray" data-id="j" data-r="0"><b>/.well-known/jwks.json</b><span>khoá công khai</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="x" data-r="1"><b>API đơn hàng</b><span>chỉ xác minh</span></div></div><div class="cl"><div class="nd k-green" data-id="y" data-r="1"><b>API thanh toán</b><span>chỉ xác minh</span></div></div></div></div></div><figcaption><b>Hình 3.</b> RS256, ES256: chỉ nơi phát hành giữ khoá riêng</figcaption></figure>
+
+<p>HS256 dùng một khoá cho cả ký và xác minh: đơn giản, hợp khi chỉ có một dịch vụ. Khi nhiều dịch vụ cùng xác minh, dùng khoá bất đối xứng để dịch vụ nào bị lộ cũng không thể tự phát hành token. Trường <code>kid</code> trong header cho biết dùng khoá nào, giúp thay khoá định kỳ.</p>
+<h2 id="s5"><span class="n">5</span> Access token và refresh token</h2>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Token ngắn hạn, làm mới bằng refresh token xoay vòng" viewBox="0 0 672 308"><defs><marker id="g4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="112.0" y1="36" x2="112.0" y2="308" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="37.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="112.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Trình duyệt</text><line x1="336.0" y1="36" x2="336.0" y2="308" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="261.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="336.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">API</text><line x1="560.0" y1="36" x2="560.0" y2="308" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="485.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="560.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">Database</text><g class="st"><text x="224.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">POST /login</text><line x1="113.0" y1="70" x2="334.0" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b4)"/></g><g class="st"><text x="448.0" y="90" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">lưu hash của refresh token R1</text><line x1="337.0" y1="95" x2="558.0" y2="95" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b4)"/></g><g class="st"><text x="224.0" y="115" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">access 15 phút, R1 trong cookie</text><text x="224.0" y="127" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">httpOnly</text><line x1="335.0" y1="132" x2="114.0" y2="132" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g4)"/></g><g class="st"><text x="224.0" y="152" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">GET /orders, access đã hết hạn</text><line x1="113.0" y1="157" x2="334.0" y2="157" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b4)"/></g><g class="st"><text x="224.0" y="177" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">401</text><line x1="335.0" y1="182" x2="114.0" y2="182" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g4)"/></g><g class="st"><text x="224.0" y="202" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">POST /refresh, gửi R1</text><line x1="113.0" y1="207" x2="334.0" y2="207" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b4)"/></g><g class="st"><text x="448.0" y="227" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">đánh dấu R1 đã dùng, lưu R2</text><line x1="337.0" y1="232" x2="558.0" y2="232" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b4)"/></g><g class="st"><text x="224.0" y="252" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">access mới, R2</text><line x1="335.0" y1="257" x2="114.0" y2="257" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g4)"/></g><g class="st"><rect x="14" y="270" width="644" height="22" rx="5" fill="var(--amber-b)" stroke="var(--amber)" stroke-opacity=".5"/><text x="336.0" y="285" font-size="10.8" fill="var(--amber)" text-anchor="middle">Nếu R1 bị dùng lần thứ hai: có kẻ đã lấy được nó. Thu hồi cả chuỗi token.</text></g></svg></div><figcaption><b>Hình 4.</b> Token ngắn hạn, làm mới bằng refresh token xoay vòng</figcaption></figure>
+
+<p>Refresh token nên là chuỗi ngẫu nhiên lưu dạng hash trong database, không nhất thiết là JWT.</p>
+<h2 id="s6"><span class="n">6</span> Cất token ở đâu trong trình duyệt</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Nơi</th>
+<th>Rủi ro</th>
+<th>Nhận xét</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>localStorage</code></td>
+<td>Script độc (XSS) đọc được</td>
+<td>Tránh</td>
+</tr>
+<tr>
+<td>Biến trong bộ nhớ</td>
+<td>Mất khi tải lại trang</td>
+<td>Được cho access token</td>
+</tr>
+<tr>
+<td>Cookie <code>HttpOnly; Secure; SameSite</code></td>
+<td>Cần chống CSRF</td>
+<td>Nên dùng cho refresh token</td>
+</tr>
+</tbody>
+</table></div>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Không giới hạn <code>algorithms</code>: từng có tấn công dùng <code>alg: none</code> hoặc lừa server dùng khoá công khai làm khoá HMAC.</li>
+<li>Token sống 30 ngày mà không có cách thu hồi: người dùng đăng xuất nhưng token vẫn dùng được.</li>
+<li>Khoá ngắn như <code>secret</code>: dò ra được trong vài giây.</li>
+<li>Tin <code>role</code> trong token quá lâu sau khi quyền đã bị thu hồi. Giữ thời hạn ngắn.</li>
+</ul>
+</div>
+<h2 id="s7"><span class="n">7</span> Mô phỏng: refresh token bị đánh cắp</h2>
+
+<figure class="trf"><div class="fs"><div class="trace" data-s="[{&quot;l&quot;: [1], &quot;v&quot;: [[&quot;R1&quot;], [&quot;R1&quot;], []], &quot;t&quot;: &quot;Mọi refresh token sinh ra từ một lần đăng nhập thuộc cùng một họ.&quot;}, {&quot;l&quot;: [2], &quot;v&quot;: [[&quot;R1&quot;], [&quot;R1&quot;], [&quot;R1&quot;]], &quot;t&quot;: &quot;Hai bên cùng cầm một token, server chưa biết.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;R2&quot;], [&quot;R2&quot;], [&quot;R1 (đã dùng)&quot;]], &quot;t&quot;: &quot;Làm mới xong thì R1 bị đánh dấu đã dùng, R2 thay thế.&quot;}, {&quot;l&quot;: [4], &quot;v&quot;: [[&quot;R2&quot;], [&quot;R2&quot;], [&quot;R1 (đã dùng)&quot;]], &quot;t&quot;: &quot;R1 xuất hiện lần thứ hai. Không thể biết ai là thật, nhưng chắc chắn có rò rỉ.&quot;}, {&quot;l&quot;: [5], &quot;v&quot;: [[], [&quot;phải đăng nhập lại&quot;], [&quot;vô dụng&quot;]], &quot;t&quot;: &quot;Huỷ toàn bộ họ F. Người dùng phiền một chút, kẻ gian mất quyền truy cập.&quot;}]"><pre class="tc hl"><span class="ln" data-n="1"><i>1</i>Đăng nhập: cấp R1, họ token F</span><span class="ln" data-n="2"><i>2</i>Kẻ gian chép được R1</span><span class="ln" data-n="3"><i>3</i>Người dùng làm mới bằng R1, nhận R2</span><span class="ln" data-n="4"><i>4</i>Kẻ gian làm mới bằng R1</span><span class="ln" data-n="5"><i>5</i>Server huỷ cả họ F</span></pre><div class="tg" style="--n:3"><div class="tcl k-blue"><h4>Token còn hiệu lực</h4><div class="tv"></div></div><div class="tcl k-green"><h4>Người dùng giữ</h4><div class="tv"></div></div><div class="tcl k-violet"><h4>Kẻ gian giữ</h4><div class="tv"></div></div></div><p class="tn" aria-live="polite"></p><div class="ctl"><button type="button" data-a="p">Bước trước</button><button type="button" data-a="n" class="pri">Bước tiếp</button><span class="tk"></span></div></div></div><figcaption><b>Hình 5.</b> Xoay vòng giúp phát hiện khi một token được dùng hai lần</figcaption></figure>
+
+<h2 id="s8"><span class="n">8</span> Làm từng bước: đăng nhập, làm mới, đăng xuất</h2>
+<h3 id="s8.1"><span class="n">8.1</span> Bảng lưu refresh token</h3>
+<div class="code"><div class="cb"><span>sql</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">refresh_token</span><span class="w"> </span><span class="p">(</span>
+<span class="w">  </span><span class="n">hash</span><span class="w">      </span><span class="nb">text</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span><span class="w">                    </span><span class="c1">-- SHA-256 của token, không lưu token gốc</span>
+<span class="w">  </span><span class="n">user_id</span><span class="w">   </span><span class="nb">bigint</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">REFERENCES</span><span class="w"> </span><span class="n">nguoi_dung</span><span class="w"> </span><span class="p">(</span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="k">DELETE</span><span class="w"> </span><span class="k">CASCADE</span><span class="p">,</span>
+<span class="w">  </span><span class="n">ho</span><span class="w">        </span><span class="n">uuid</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">  </span><span class="n">da_dung</span><span class="w">   </span><span class="n">timestamptz</span><span class="p">,</span>
+<span class="w">  </span><span class="n">het_han</span><span class="w">   </span><span class="n">timestamptz</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span>
+<span class="p">);</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">INDEX</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">refresh_token</span><span class="w"> </span><span class="p">(</span><span class="n">ho</span><span class="p">);</span>
+</pre></div>
+<h3 id="s8.2"><span class="n">8.2</span> Cấp cặp token</h3>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">capToken</span><span class="p">(</span><span class="nx">user</span><span class="o">:</span><span class="w"> </span><span class="kt">User</span><span class="p">,</span><span class="w"> </span><span class="nx">ho</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">randomUUID</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">randomBytes</span><span class="p">(</span><span class="mf">32</span><span class="p">).</span><span class="nx">toString</span><span class="p">(</span><span class="s1">'base64url'</span><span class="p">);</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">query</span><span class="p">(</span>
+<span class="w">    </span><span class="sb">`INSERT INTO refresh_token (hash, user_id, ho, het_han) VALUES ($1, $2, $3, now() + interval '30 days')`</span><span class="p">,</span>
+<span class="w">    </span><span class="p">[</span><span class="nx">sha256</span><span class="p">(</span><span class="nx">r</span><span class="p">),</span><span class="w"> </span><span class="nx">user</span><span class="p">.</span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="nx">ho</span><span class="p">]);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">access</span><span class="o">:</span><span class="w"> </span><span class="kt">taoAccessToken</span><span class="p">(</span><span class="nx">user</span><span class="p">.</span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="nx">user</span><span class="p">.</span><span class="nx">role</span><span class="p">),</span><span class="w"> </span><span class="nx">refresh</span><span class="o">:</span><span class="w"> </span><span class="kt">r</span><span class="w"> </span><span class="p">};</span>
+<span class="p">}</span>
+</pre></div>
+<h3 id="s8.3"><span class="n">8.3</span> Làm mới có phát hiện dùng lại</h3>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">lamMoi</span><span class="p">(</span><span class="nx">cu</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">rows</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="nx">t</span><span class="p">]</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">query</span><span class="p">(</span>
+<span class="w">    </span><span class="sb">`UPDATE refresh_token SET da_dung = now()</span>
+<span class="sb">     WHERE hash = $1 AND da_dung IS NULL AND het_han &gt; now() RETURNING *`</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="nx">sha256</span><span class="p">(</span><span class="nx">cu</span><span class="p">)]);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">t</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// Không đổi được: hết hạn, không tồn tại, hoặc đã dùng rồi. Trường hợp cuối là dấu hiệu bị trộm</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">query</span><span class="p">(</span><span class="sb">`DELETE FROM refresh_token WHERE ho = (SELECT ho FROM refresh_token WHERE hash = $1 AND da_dung IS NOT NULL)`</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="nx">sha256</span><span class="p">(</span><span class="nx">cu</span><span class="p">)]);</span>
+<span class="w">    </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">LoiHttp</span><span class="p">(</span><span class="mf">401</span><span class="p">,</span><span class="w"> </span><span class="s1">'Hãy đăng nhập lại'</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">capToken</span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="nx">timUser</span><span class="p">(</span><span class="nx">t</span><span class="p">.</span><span class="nx">user_id</span><span class="p">),</span><span class="w"> </span><span class="nx">t</span><span class="p">.</span><span class="nx">ho</span><span class="p">);</span>
+<span class="p">}</span>
+</pre></div>
+<p>Đánh dấu "đã dùng" ngay trong câu <code>UPDATE</code> để hai request cùng lúc không cùng thành công.</p>
+<h3 id="s8.4"><span class="n">8.4</span> Đặt vào cookie và đăng xuất</h3>
+<p>Refresh token để trong cookie <code>HttpOnly; Secure; SameSite=Strict; Path=/auth/refresh</code>, nên nó chỉ được gửi tới đúng một đường dẫn. Đăng xuất là xoá cả họ token. So sánh với phiên truyền thống ở bài <a href="31-session-cookie.html">Session &amp; Cookie</a>.</p>
+<h2 id="s9"><span class="n">9</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Viết middleware Express đọc header <code>Authorization: Bearer ...</code> và gắn <code>req.user</code>.</li>
+<li>Cài đặt refresh token xoay vòng, phát hiện dùng lại.</li>
+<li>Đổi sang ES256 và công bố JWKS.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>JWT có an toàn hơn session?</strong> Không hơn, chỉ khác. JWT đổi khả năng thu hồi tức thì lấy việc không cần tra kho phiên.</p>
+<p><strong>Trả 401 hay 403 khi token hết hạn?</strong> 401: chưa xác thực được. 403 là biết bạn là ai nhưng không cho phép.</p>
+</div>
+<h2 id="s10"><span class="n">10</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Ai đọc được nội dung payload của một JWT đã ký?</legend><button type="button" data-ok="0">Chỉ server có khoá</button><button type="button" data-ok="1">Bất kỳ ai cầm token</button><button type="button" data-ok="0">Không ai</button><p class="why" hidden>Ký để chống sửa, không phải để giấu. Payload chỉ là Base64URL.</p></fieldset><fieldset><legend>Người dùng bị khoá tài khoản nhưng access token còn 10 phút. Chuyện gì xảy ra?</legend><button type="button" data-ok="1">API vẫn chấp nhận cho đến khi hết hạn, trừ khi có danh sách chặn</button><button type="button" data-ok="0">Token tự hỏng ngay</button><button type="button" data-ok="0">Trình duyệt tự xoá token</button><p class="why" hidden>Đó là cái giá của việc không tra kho phiên. Vì vậy access token nên sống ngắn.</p></fieldset><fieldset><legend>Vì sao phải ghi rõ <code>algorithms: [&#x27;HS256&#x27;]</code> khi xác minh?</legend><button type="button" data-ok="0">Để chạy nhanh hơn</button><button type="button" data-ok="1">Không để header của token quyết định thuật toán</button><button type="button" data-ok="0">Thư viện bắt buộc</button><p class="why" hidden>Header do người gửi viết ra. Tin nó là mở đường cho tấn công đổi thuật toán.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://www.rfc-editor.org/rfc/rfc7519">RFC 7519</a>, <a target="_blank" rel="noopener" href="https://www.rfc-editor.org/rfc/rfc8725">JWT Best Practices RFC 8725</a>, <a target="_blank" rel="noopener" href="https://jwt.io">jwt.io</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="27-mongoose.html"><span>Bài trước</span><b>Mongoose</b></a><a class="nx" href="29-oauth2.html"><span>Bài tiếp theo</span><b>OAuth 2.0</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

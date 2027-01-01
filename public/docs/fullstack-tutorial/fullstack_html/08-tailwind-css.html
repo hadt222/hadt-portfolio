@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tailwind CSS | Full-stack tutorial</title>
+<meta name="description" content="Viết giao diện bằng utility class: nhanh, nhất quán, CSS đầu ra nhỏ">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s2" data-n="8">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">2.3 Tailwind CSS</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">2. Frontend Development, phát triển giao diện</p><h1>Tailwind CSS</h1><p class="vi">Viết giao diện bằng utility class: nhanh, nhất quán, CSS đầu ra nhỏ</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="06-react.html" data-n="6">React</a></li><li><a href="07-nextjs.html" data-n="7">Next.js</a></li><li><a href="08-tailwind-css.html" aria-current=page data-n="8">Tailwind</a></li><li><a href="09-bootstrap.html" data-n="9">Bootstrap</a></li><li><a href="10-redux-zustand.html" data-n="10">Redux, Zustand</a></li><li><a href="11-responsive-web-design.html" data-n="11">Responsive</a></li><li><a href="12-web-accessibility.html" data-n="12">a11y</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Utility-first nghĩa là gì</a></li><li><a href="#s2">Cài đặt với Vite (Tailwind v4)</a></li><li><a href="#s3">Đọc hiểu class</a></li><li><a href="#s4">Ví dụ: thẻ sản phẩm responsive có dark mode</a></li><li><a href="#s5">Dùng lại mà không lặp</a></li><li><a href="#s6">Khi nào nên và không nên dùng</a></li><li><a href="#s7">Thử ngay: ghép class</a></li><li><a href="#s8">Đọc một chuỗi class dài</a></li><li><a href="#s9">Làm từng bước: thanh điều hướng responsive</a></li><li><a href="#s10">Thực hành và ôn tập</a></li><li><a href="#s11">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Biến thể</div><div class="lf"><span>hover: focus-visible:</span><span>sm: md: lg:</span><span>dark: group-hover:</span></div></div><div class="br k-rose"><div class="bl">Dùng lại</div><div class="lf"><span>Tách component</span><span><code>@utility</code></span></div></div><div class="br k-teal"><div class="bl">Công cụ</div><div class="lf"><span>Plugin VS Code</span><span>Prettier plugin sắp class</span></div></div></div><div class="ct">Tailwind CSS</div><div class="sd r"><div class="br k-blue"><div class="bl">Ý tưởng</div><div class="lf"><span>Utility-first</span><span>Quét mã nguồn</span><span>Chỉ sinh class được dùng</span></div></div><div class="br k-green"><div class="bl">Theme (v4)</div><div class="lf"><span><code>@import &quot;tailwindcss&quot;</code></span><span><code>@theme</code> khai báo token</span></div></div><div class="br k-violet"><div class="bl">Class cốt lõi</div><div class="lf"><span>Spacing: p-4, gap-2</span><span>flex, grid</span><span>text, bg, rounded</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Tailwind CSS</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Utility-first nghĩa là gì</h2>
+<p>Thay vì đặt tên <code>.card-title</code> rồi mở file CSS viết luật, bạn ghép các class nhỏ, mỗi class làm một việc, ngay trong markup. Bạn không phải nghĩ tên, không sợ sửa một luật làm hỏng trang khác, và CSS không phình theo số trang.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>Mã nguồn</b><span>tsx, html, vue</span></div></div><div class="cl"><div class="nd k-violet" data-id="b" data-r="0"><b>Quét class</b><span>&quot;p-4&quot;, &quot;md:flex&quot;</span></div></div><div class="cl"><div class="nd k-amber" data-id="c" data-r="0"><b>Theme</b><span>token màu, cỡ chữ</span></div></div><div class="cl"><div class="nd k-green" data-id="d" data-r="0"><b>CSS đầu ra</b><span>vài chục KB hoặc ít hơn</span></div></div></div></div></div><figcaption><b>Hình 2.</b> Tailwind chỉ sinh ra CSS cho những class nó tìm thấy</figcaption></figure>
+
+<h2 id="s2"><span class="n">2</span> Cài đặt với Vite (Tailwind v4)</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npm<span class="w"> </span>install<span class="w"> </span>tailwindcss<span class="w"> </span>@tailwindcss/vite
+</pre></div>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// vite.config.ts</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineConfig</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'vite'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">tailwindcss</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@tailwindcss/vite'</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="nx">defineConfig</span><span class="p">({</span><span class="w"> </span><span class="nx">plugins</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="nx">tailwindcss</span><span class="p">()]</span><span class="w"> </span><span class="p">});</span>
+</pre></div>
+<div class="code"><div class="cb"><span>css</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c">/* src/index.css */</span>
+<span class="p">@</span><span class="k">import</span><span class="w"> </span><span class="s2">"tailwindcss"</span><span class="p">;</span>
+
+<span class="p">@</span><span class="k">theme</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nt">--color-brand-500</span><span class="o">:</span><span class="w"> </span><span class="nt">oklch</span><span class="o">(</span><span class="nt">62</span><span class="o">%</span><span class="w"> </span><span class="nt">0</span><span class="p">.</span><span class="nc">14</span><span class="w"> </span><span class="nt">165</span><span class="o">);</span>
+<span class="w">  </span><span class="nt">--color-brand-700</span><span class="o">:</span><span class="w"> </span><span class="nt">oklch</span><span class="o">(</span><span class="nt">47</span><span class="o">%</span><span class="w"> </span><span class="nt">0</span><span class="p">.</span><span class="nc">11</span><span class="w"> </span><span class="nt">165</span><span class="o">);</span>
+<span class="w">  </span><span class="nt">--font-display</span><span class="o">:</span><span class="w"> </span><span class="s2">"Be Vietnam Pro"</span><span class="o">,</span><span class="w"> </span><span class="nt">sans-serif</span><span class="o">;</span>
+<span class="p">}</span>
+</pre></div>
+<p>Từ v4, cấu hình nằm ngay trong CSS bằng <code>@theme</code>; không cần <code>tailwind.config.js</code>. Mỗi token sinh ra class tương ứng: <code>bg-brand-500</code>, <code>text-brand-700</code>, <code>font-display</code>.</p>
+<h2 id="s3"><span class="n">3</span> Đọc hiểu class</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Class</th>
+<th>CSS tương đương</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>p-4</code></td>
+<td><code>padding: 1rem</code> (1 đơn vị là 0,25rem)</td>
+</tr>
+<tr>
+<td><code>mt-2 mb-6</code></td>
+<td><code>margin-top: .5rem; margin-bottom: 1.5rem</code></td>
+</tr>
+<tr>
+<td><code>flex items-center gap-3</code></td>
+<td>Flexbox, canh giữa trục phụ, khoảng cách .75rem</td>
+</tr>
+<tr>
+<td><code>grid grid-cols-3</code></td>
+<td>Lưới ba cột đều nhau</td>
+</tr>
+<tr>
+<td><code>text-lg font-semibold</code></td>
+<td>Cỡ chữ và độ đậm</td>
+</tr>
+<tr>
+<td><code>rounded-xl shadow-sm</code></td>
+<td>Bo góc, đổ bóng nhẹ</td>
+</tr>
+<tr>
+<td><code>w-[37rem]</code></td>
+<td>Giá trị tuỳ ý, dùng khi thật cần</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s4"><span class="n">4</span> Ví dụ: thẻ sản phẩm responsive có dark mode</h2>
+<div class="code"><div class="cb"><span>tsx</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kr">type</span><span class="w"> </span><span class="nx">Props</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ten</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">gia</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">anh</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">het?</span><span class="o">:</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="p">};</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">TheSanPham</span><span class="p">({</span><span class="w"> </span><span class="nx">ten</span><span class="p">,</span><span class="w"> </span><span class="nx">gia</span><span class="p">,</span><span class="w"> </span><span class="nx">anh</span><span class="p">,</span><span class="w"> </span><span class="nx">het</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="w"> </span><span class="p">}</span><span class="o">:</span><span class="w"> </span><span class="nx">Props</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">article</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"group overflow-hidden rounded-xl border border-gray-200 bg-white</span>
+<span class="s">                        sm:flex dark:border-gray-700 dark:bg-gray-900"</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">img</span><span class="w"> </span><span class="na">src</span><span class="o">=</span><span class="p">{</span><span class="nx">anh</span><span class="p">}</span><span class="w"> </span><span class="na">alt</span><span class="o">=</span><span class="s">""</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"h-48 w-full object-cover sm:w-48</span>
+<span class="s">                                       transition group-hover:scale-105"</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">div</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"flex flex-1 flex-col gap-2 p-4"</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">h3</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"text-lg font-semibold text-gray-900 dark:text-gray-50"</span><span class="p">&gt;{</span><span class="nx">ten</span><span class="p">}&lt;/</span><span class="nt">h3</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"text-brand-700 dark:text-brand-500"</span><span class="p">&gt;{</span><span class="nx">gia</span><span class="p">}&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">disabled</span><span class="o">=</span><span class="p">{</span><span class="nx">het</span><span class="p">}</span>
+<span class="w">          </span><span class="na">className</span><span class="o">=</span><span class="s">"mt-auto rounded-lg bg-brand-700 px-4 py-2 font-medium text-white</span>
+<span class="s">                     hover:bg-brand-500 focus-visible:outline-2 focus-visible:outline-offset-2</span>
+<span class="s">                     focus-visible:outline-brand-700 disabled:opacity-50"</span><span class="p">&gt;</span>
+<span class="w">          </span><span class="p">{</span><span class="nx">het</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s1">'Hết hàng'</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s1">'Thêm vào giỏ'</span><span class="p">}</span>
+<span class="w">        </span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">article</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</pre></div>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Mobile-first: class không tiền tố áp dụng cho mọi cỡ, sm: ghi đè từ 640px" viewBox="0 0 672 190"><g font-size="11" font-weight="700" text-anchor="middle">
+<rect x="70" y="8" width="130" height="150" rx="10" fill="var(--bg)" stroke="var(--gray)" stroke-width="1.5"/><rect x="70" y="8" width="130" height="62" rx="10" fill="var(--green-b)"/><text x="135" y="43" fill="var(--green)">ảnh: w-full</text>
+<rect x="82" y="80" width="80" height="9" rx="3" fill="var(--gray-s)"/><rect x="82" y="96" width="50" height="8" rx="3" fill="var(--green-s)"/><rect x="82" y="124" width="106" height="24" rx="6" fill="var(--green-s)"/><text x="135" y="140" fill="#fff">Thêm vào giỏ</text>
+<text x="135" y="178" fill="var(--ink)">dưới 640px: xếp dọc</text>
+<path d="M230 82H290" stroke="var(--edge)" stroke-width="1.6"/><path d="M288 77l10 5l-10 5z" fill="var(--edge)"/><text x="262" y="72" fill="var(--edge)">sm:flex</text>
+<rect x="320" y="24" width="300" height="118" rx="10" fill="var(--bg)" stroke="var(--gray)" stroke-width="1.5"/><rect x="320" y="24" width="112" height="118" rx="10" fill="var(--green-b)"/><text x="376" y="87" fill="var(--green)">sm:w-48</text>
+<rect x="446" y="38" width="110" height="10" rx="3" fill="var(--gray-s)"/><rect x="446" y="56" width="60" height="8" rx="3" fill="var(--green-s)"/><rect x="446" y="104" width="160" height="26" rx="6" fill="var(--green-s)"/><text x="526" y="121" fill="#fff">Thêm vào giỏ</text>
+<text x="470" y="178" fill="var(--ink)">từ 640px: xếp ngang</text></g></svg></div><figcaption><b>Hình 3.</b> Mobile-first: class không tiền tố áp dụng cho mọi cỡ, sm: ghi đè từ 640px</figcaption></figure>
+
+<p>Tiền tố ghép được với nhau: <code>dark:hover:bg-gray-800</code> nghĩa là ở chế độ tối, khi rê chuột. <code>group-hover:</code> cho phép con phản ứng khi rê vào cha có class <code>group</code>.</p>
+<h2 id="s5"><span class="n">5</span> Dùng lại mà không lặp</h2>
+<p>Cách đầu tiên là <strong>tách component</strong> như trên. Khi có nhiều biến thể, gom class vào một bảng:</p>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kd">const</span><span class="w"> </span><span class="nx">kieu</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">chinh</span><span class="o">:</span><span class="w"> </span><span class="s1">'bg-brand-700 text-white hover:bg-brand-500'</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">phu</span><span class="o">:</span><span class="w"> </span><span class="s1">'border border-gray-300 text-gray-800 hover:bg-gray-50'</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">nguyHiem</span><span class="o">:</span><span class="w"> </span><span class="s1">'bg-red-700 text-white hover:bg-red-600'</span><span class="p">,</span>
+<span class="p">}</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="kd">const</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">lopNut</span><span class="p">(</span><span class="nx">k</span><span class="o">:</span><span class="w"> </span><span class="kt">keyof</span><span class="w"> </span><span class="ow">typeof</span><span class="w"> </span><span class="nx">kieu</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'chinh'</span><span class="p">,</span><span class="w"> </span><span class="nx">them</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">''</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="sb">`rounded-lg px-4 py-2 font-medium </span><span class="si">${</span><span class="nx">kieu</span><span class="p">[</span><span class="nx">k</span><span class="p">]</span><span class="si">}</span><span class="sb"> </span><span class="si">${</span><span class="nx">them</span><span class="si">}</span><span class="sb">`</span><span class="p">.</span><span class="nx">trim</span><span class="p">();</span>
+<span class="p">}</span>
+</pre></div>
+<div class="box bay">
+<div class="bt">Ghép tên class động</div>
+<p>Tailwind quét mã nguồn như văn bản, không chạy code. <code>className={`bg-${mau}-500`}</code> sẽ không sinh ra CSS vì chuỗi đầy đủ <code>bg-red-500</code> không xuất hiện trong file. Luôn viết tên class trọn vẹn như bảng <code>kieu</code> ở trên.</p>
+</div>
+<h2 id="s6"><span class="n">6</span> Khi nào nên và không nên dùng</h2>
+<p><strong>Nên:</strong> ứng dụng chia component (React, Vue, Svelte), nhóm muốn một hệ khoảng cách và màu thống nhất. <strong>Cân nhắc:</strong> trang nội dung do người khác soạn bằng CMS, nơi bạn không kiểm soát được markup (khi đó plugin typography với class <code>prose</code> giúp ích). Bạn vẫn cần hiểu CSS: Tailwind là cách viết ngắn hơn chứ không thay kiến thức về Flexbox hay cascade.</p>
+<h2 id="s7"><span class="n">7</span> Thử ngay: ghép class</h2>
+
+<section class="play pv" data-k="html"><div class="ph"><b>Trang này nạp Tailwind từ CDN để thử, cần có mạng</b><span>Sửa code, kết quả cập nhật ngay</span></div><div class="pb"><textarea id="play6" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="13">&lt;script src=&quot;https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.1.0&quot;&gt;&lt;/script&gt;
+&lt;article class=&quot;group max-w-sm overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm&quot;&gt;
+  &lt;div class=&quot;h-28 bg-emerald-700 transition group-hover:bg-emerald-600&quot;&gt;&lt;/div&gt;
+  &lt;div class=&quot;flex flex-col gap-2 p-4&quot;&gt;
+    &lt;h3 class=&quot;text-lg font-semibold&quot;&gt;Áo thun trắng&lt;/h3&gt;
+    &lt;p class=&quot;text-gray-600&quot;&gt;Cotton, còn đủ cỡ&lt;/p&gt;
+    &lt;div class=&quot;mt-2 flex items-center justify-between&quot;&gt;
+      &lt;span class=&quot;text-xl font-bold&quot;&gt;150.000 đ&lt;/span&gt;
+      &lt;button class=&quot;rounded-lg bg-gray-900 px-4 py-2 text-white hover:bg-gray-700&quot;&gt;Mua&lt;/button&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/article&gt;</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<p>Thử lần lượt: đổi <code>p-4</code> thành <code>p-8</code>, thêm <code>sm:flex</code> vào thẻ <code>article</code>, đổi mọi <code>emerald</code> thành <code>rose</code>.</p>
+<h2 id="s8"><span class="n">8</span> Đọc một chuỗi class dài</h2>
+<p>Đừng đọc từ trái sang phải. Nhóm theo việc, giống như thứ tự mà plugin Prettier sắp giúp bạn.</p>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Tách chuỗi class thành bốn nhóm thì dễ đọc ngay" viewBox="0 0 672 168"><g font-size="12" font-weight="700">
+<rect x="14" y="10" width="150" height="66" rx="8" fill="var(--blue-b)" stroke="var(--blue)"/><text x="89" y="32" text-anchor="middle" fill="var(--blue)">Vị trí, bố cục</text><text x="89" y="55" text-anchor="middle" font-weight="400" fill="var(--ink)">flex items-center gap-2</text>
+<rect x="178" y="10" width="150" height="66" rx="8" fill="var(--green-b)" stroke="var(--green)"/><text x="253" y="32" text-anchor="middle" fill="var(--green)">Kích thước</text><text x="253" y="55" text-anchor="middle" font-weight="400" fill="var(--ink)">w-full px-4 py-2</text>
+<rect x="342" y="10" width="150" height="66" rx="8" fill="var(--violet-b)" stroke="var(--violet)"/><text x="417" y="32" text-anchor="middle" fill="var(--violet)">Hình thức</text><text x="417" y="55" text-anchor="middle" font-weight="400" fill="var(--ink)">rounded-lg bg-brand-700</text>
+<rect x="506" y="10" width="152" height="66" rx="8" fill="var(--amber-b)" stroke="var(--amber)"/><text x="582" y="32" text-anchor="middle" fill="var(--amber)">Trạng thái, cỡ màn</text><text x="582" y="55" text-anchor="middle" font-weight="400" fill="var(--ink)">hover:... md:...</text>
+<path d="M89 76V100H582V76M253 76V100M417 76V100M336 100V120" fill="none" stroke="var(--line2)" stroke-width="1.5"/>
+<rect x="206" y="120" width="260" height="36" rx="8" fill="var(--gray-s)"/><text x="336" y="143" text-anchor="middle" fill="#fff">Một nút bấm hoàn chỉnh</text></g></svg></div><figcaption><b>Hình 4.</b> Tách chuỗi class thành bốn nhóm thì dễ đọc ngay</figcaption></figure>
+
+<h2 id="s9"><span class="n">9</span> Làm từng bước: thanh điều hướng responsive</h2>
+<h3 id="s9.1"><span class="n">9.1</span> Khung chung</h3>
+<div class="code"><div class="cb"><span>html</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">&lt;</span><span class="nt">header</span> <span class="na">class</span><span class="o">=</span><span class="s">"sticky top-0 border-b border-gray-200 bg-white"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">"mx-auto flex max-w-6xl items-center justify-between px-4 py-3"</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">"/"</span> <span class="na">class</span><span class="o">=</span><span class="s">"text-lg font-bold"</span><span class="p">&gt;</span>Cửa hàng<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;</span>
+    <span class="cm">&lt;!-- menu và nút đặt ở đây --&gt;</span>
+  <span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">header</span><span class="p">&gt;</span>
+</pre></div>
+<h3 id="s9.2"><span class="n">9.2</span> Menu ẩn trên điện thoại, hiện từ <code>md</code></h3>
+<div class="code"><div class="cb"><span>html</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">&lt;</span><span class="nt">nav</span> <span class="na">class</span><span class="o">=</span><span class="s">"hidden gap-6 md:flex"</span> <span class="na">aria-label</span><span class="o">=</span><span class="s">"Chính"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">"/ao"</span> <span class="na">class</span><span class="o">=</span><span class="s">"text-gray-700 hover:text-gray-950"</span><span class="p">&gt;</span>Áo<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">"/quan"</span> <span class="na">class</span><span class="o">=</span><span class="s">"text-gray-700 hover:text-gray-950"</span><span class="p">&gt;</span>Quần<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">nav</span><span class="p">&gt;</span>
+</pre></div>
+<h3 id="s9.3"><span class="n">9.3</span> Menu điện thoại không cần JavaScript</h3>
+<div class="code"><div class="cb"><span>html</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">&lt;</span><span class="nt">button</span> <span class="na">popovertarget</span><span class="o">=</span><span class="s">"menu"</span> <span class="na">class</span><span class="o">=</span><span class="s">"rounded-lg border px-3 py-2 md:hidden"</span><span class="p">&gt;</span>Menu<span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">nav</span> <span class="na">id</span><span class="o">=</span><span class="s">"menu"</span> <span class="na">popover</span> <span class="na">class</span><span class="o">=</span><span class="s">"m-0 w-64 p-4 shadow-xl md:hidden"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">"/ao"</span> <span class="na">class</span><span class="o">=</span><span class="s">"block py-3"</span><span class="p">&gt;</span>Áo<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">"/quan"</span> <span class="na">class</span><span class="o">=</span><span class="s">"block py-3"</span><span class="p">&gt;</span>Quần<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">nav</span><span class="p">&gt;</span>
+</pre></div>
+<p>Popover API lo việc đóng khi bấm ra ngoài và khi nhấn Esc. Tailwind chỉ lo hình thức. Bài <a href="11-responsive-web-design.html">Responsive Web Design</a> nói thêm về cách chọn breakpoint.</p>
+<h2 id="s10"><span class="n">10</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Dựng thanh điều hướng: trên điện thoại chỉ có nút menu, từ <code>md</code> hiện đủ liên kết.</li>
+<li>Đổi toàn bộ màu thương hiệu chỉ bằng cách sửa <code>@theme</code>.</li>
+<li>Cài <code>prettier-plugin-tailwindcss</code> và xem class được sắp lại ra sao.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong><code>md:flex</code> áp dụng cho cỡ nào?</strong> Từ 768px trở lên. Muốn giới hạn phía dưới dùng <code>max-md:</code>.</p>
+<p><strong>HTML dài vì nhiều class có chậm không?</strong> Các chuỗi lặp lại nén rất tốt bằng gzip/brotli, còn file CSS thì nhỏ và gần như không tăng theo số trang.</p>
+</div>
+<h2 id="s11"><span class="n">11</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend><code>class=&quot;text-sm md:text-lg&quot;</code> trên điện thoại rộng 390px có cỡ chữ nào?</legend><button type="button" data-ok="1"><code>text-sm</code></button><button type="button" data-ok="0"><code>text-lg</code></button><button type="button" data-ok="0">Cả hai, lấy trung bình</button><p class="why" hidden>Class không tiền tố áp dụng cho mọi cỡ. <code>md:</code> chỉ ghi đè từ 768px trở lên.</p></fieldset><fieldset><legend>Vì sao <code>bg-${mau}-500</code> không hoạt động?</legend><button type="button" data-ok="0">Tailwind không hỗ trợ màu động</button><button type="button" data-ok="1">Trình quét không thấy chuỗi class đầy đủ trong mã nguồn</button><button type="button" data-ok="0">Thiếu dấu ngoặc</button><p class="why" hidden>Tailwind đọc file như văn bản. Hãy viết sẵn tên class trọn vẹn trong một bảng tra.</p></fieldset><fieldset><legend>Muốn mọi trang dùng đúng một màu thương hiệu thì đặt ở đâu?</legend><button type="button" data-ok="0">Lặp mã hex trong từng class</button><button type="button" data-ok="1">Khai báo <code>--color-brand-*</code> trong <code>@theme</code></button><button type="button" data-ok="0">Trong <code>tailwind.config.js</code> là cách duy nhất</button><p class="why" hidden>Từ v4, token trong <code>@theme</code> sinh ra cả class lẫn biến CSS.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://tailwindcss.com/docs">tailwindcss.com/docs</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="07-nextjs.html"><span>Bài trước</span><b>Next.js</b></a><a class="nx" href="09-bootstrap.html"><span>Bài tiếp theo</span><b>Bootstrap</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

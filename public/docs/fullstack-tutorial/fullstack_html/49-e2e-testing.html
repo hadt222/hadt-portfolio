@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>End-to-End Testing | Full-stack tutorial</title>
+<meta name="description" content="Kiểm thử toàn luồng như người dùng thật: chọn kịch bản, dữ liệu và chống chập chờn">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s8" data-n="49">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">8.3 End-to-End Testing</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">8. Testing, kiểm thử</p><h1>End-to-End Testing</h1><p class="vi">Kiểm thử toàn luồng như người dùng thật: chọn kịch bản, dữ liệu và chống chập chờn</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="47-unit-testing.html" data-n="47">Unit</a></li><li><a href="48-integration-testing.html" data-n="48">Integration</a></li><li><a href="49-e2e-testing.html" aria-current=page data-n="49">End-to-End</a></li><li><a href="50-jest-vitest.html" data-n="50">Jest, Vitest</a></li><li><a href="51-react-testing-library.html" data-n="51">RTL</a></li><li><a href="52-cypress-playwright.html" data-n="52">Cypress, Playwright</a></li><li><a href="53-postman.html" data-n="53">Postman</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">E2E trả lời câu hỏi nào</a></li><li><a href="#s2">Chọn kịch bản</a></li><li><a href="#s3">Ví dụ với Playwright</a></li><li><a href="#s4">Chọn phần tử bền vững</a></li><li><a href="#s5">Chống chập chờn (flaky)</a></li><li><a href="#s6">Page Object: gom thao tác lặp lại</a></li><li><a href="#s7">Chạy ở đâu, khi nào</a></li><li><a href="#s8">Mô phỏng: vì sao test chập chờn</a></li><li><a href="#s9">Làm từng bước: bộ E2E đầu tiên cho cửa hàng</a></li><li><a href="#s10">Thực hành và ôn tập</a></li><li><a href="#s11">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Dữ liệu</div><div class="lf"><span>Tạo qua API</span><span>Mỗi test một tài khoản</span></div></div><div class="br k-rose"><div class="bl">Ổn định</div><div class="lf"><span>Không sleep</span><span>Trace, video</span><span>Xử lý test flaky</span></div></div><div class="br k-teal"><div class="bl">Vận hành</div><div class="lf"><span>Song song trong CI</span><span>Smoke sau deploy</span></div></div></div><div class="ct">End-to-End Testing</div><div class="sd r"><div class="br k-blue"><div class="bl">Mục đích</div><div class="lf"><span>Như người dùng thật</span><span>Cả hệ thống cùng chạy</span></div></div><div class="br k-green"><div class="bl">Chọn kịch bản</div><div class="lf"><span>Luồng ra tiền</span><span>Đăng nhập</span><span>Ít mà chất</span></div></div><div class="br k-violet"><div class="bl">Kỹ thuật</div><div class="lf"><span>Locator theo vai trò</span><span>Tự chờ</span><span>Page Object</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: End-to-End Testing</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> E2E trả lời câu hỏi nào</h2>
+<p>"Khách có thật sự mua được hàng không?" E2E mở trình duyệt thật, bấm và gõ như người dùng, chạy qua frontend, API, database. Đây là loại test cho <strong>nhiều niềm tin nhất</strong> nhưng cũng <strong>chậm và dễ chập chờn nhất</strong>.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;r&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;f&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;f&quot;, &quot;b&quot;: &quot;a&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-violet" data-id="r" data-r="0"><b>Test runner</b><span>Playwright</span></div></div><div class="cl"><div class="nd k-blue" data-id="b" data-r="0"><b>Trình duyệt</b><span>Chromium</span></div></div><div class="cl"><div class="nd k-blue" data-id="f" data-r="0"><b>Frontend</b></div></div><div class="cl"><div class="nd k-green" data-id="a" data-r="0"><b>API</b></div></div><div class="cl"><div class="nd k-green" data-id="d" data-r="0"><b>Database</b></div></div></div></div></div><figcaption><b>Hình 2.</b> E2E đi qua toàn bộ hệ thống</figcaption></figure>
+
+<h2 id="s2"><span class="n">2</span> Chọn kịch bản</h2>
+<p>Hỏi: "Nếu luồng này hỏng lúc 2 giờ sáng, có cần gọi người dậy không?" Có thì viết E2E. Phần còn lại để unit và integration lo.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Nên có E2E</th>
+<th>Để tầng dưới lo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Đăng ký, đăng nhập</td>
+<td>Mọi thông báo lỗi của form</td>
+</tr>
+<tr>
+<td>Tìm hàng, thêm vào giỏ, thanh toán</td>
+<td>Từng quy tắc giảm giá</td>
+</tr>
+<tr>
+<td>Luồng chính của quản trị viên</td>
+<td>Sắp xếp, lọc từng cột</td>
+</tr>
+</tbody>
+</table></div>
+<p>Một ứng dụng vừa thường chỉ cần 10 đến 30 kịch bản.</p>
+<h2 id="s3"><span class="n">3</span> Ví dụ với Playwright</h2>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// mua-hang.spec.ts</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">expect</span><span class="p">,</span><span class="w"> </span><span class="nx">test</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@playwright/test'</span><span class="p">;</span>
+
+<span class="nx">test</span><span class="p">(</span><span class="s1">'khách mua được một món hàng'</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">page</span><span class="p">,</span><span class="w"> </span><span class="nx">request</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="c1">// Chuẩn bị dữ liệu qua API: nhanh và ổn định hơn bấm trên giao diện</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">ten</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`Áo thử nghiệm </span><span class="si">${</span><span class="nx">crypto</span><span class="p">.</span><span class="nx">randomUUID</span><span class="p">().</span><span class="nx">slice</span><span class="p">(</span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="mf">8</span><span class="p">)</span><span class="si">}</span><span class="sb">`</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">tao</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">request</span><span class="p">.</span><span class="nx">post</span><span class="p">(</span><span class="s1">'/api/test/products'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">data</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ten</span><span class="p">,</span><span class="w"> </span><span class="nx">gia</span><span class="o">:</span><span class="w"> </span><span class="kt">150000</span><span class="p">,</span><span class="w"> </span><span class="nx">ton</span><span class="o">:</span><span class="w"> </span><span class="kt">1</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span><span class="nx">tao</span><span class="p">.</span><span class="nx">ok</span><span class="p">()).</span><span class="nx">toBeTruthy</span><span class="p">();</span>
+
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="kr">goto</span><span class="p">(</span><span class="s1">'/'</span><span class="p">);</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="nx">getByRole</span><span class="p">(</span><span class="s1">'searchbox'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">'Tìm sản phẩm'</span><span class="w"> </span><span class="p">}).</span><span class="nx">fill</span><span class="p">(</span><span class="nx">ten</span><span class="p">);</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="nx">getByRole</span><span class="p">(</span><span class="s1">'link'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="kt">ten</span><span class="w"> </span><span class="p">}).</span><span class="nx">click</span><span class="p">();</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="nx">getByRole</span><span class="p">(</span><span class="s1">'button'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">'Thêm vào giỏ'</span><span class="w"> </span><span class="p">}).</span><span class="nx">click</span><span class="p">();</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="nx">getByRole</span><span class="p">(</span><span class="s1">'link'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="sr">/giỏ hàng/i</span><span class="w"> </span><span class="p">}).</span><span class="nx">click</span><span class="p">();</span>
+
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">test</span><span class="p">.</span><span class="nx">step</span><span class="p">(</span><span class="s1">'điền thông tin và đặt hàng'</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="nx">getByLabel</span><span class="p">(</span><span class="s1">'Họ tên'</span><span class="p">).</span><span class="nx">fill</span><span class="p">(</span><span class="s1">'Lan'</span><span class="p">);</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="nx">getByLabel</span><span class="p">(</span><span class="s1">'Địa chỉ'</span><span class="p">).</span><span class="nx">fill</span><span class="p">(</span><span class="s1">'12 Lê Lợi, Huế'</span><span class="p">);</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="nx">getByRole</span><span class="p">(</span><span class="s1">'button'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">'Đặt hàng'</span><span class="w"> </span><span class="p">}).</span><span class="nx">click</span><span class="p">();</span>
+<span class="w">  </span><span class="p">});</span>
+
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">expect</span><span class="p">(</span><span class="nx">page</span><span class="p">.</span><span class="nx">getByRole</span><span class="p">(</span><span class="s1">'heading'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">'Cảm ơn bạn'</span><span class="w"> </span><span class="p">})).</span><span class="nx">toBeVisible</span><span class="p">();</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">expect</span><span class="p">(</span><span class="nx">page</span><span class="p">.</span><span class="nx">getByText</span><span class="p">(</span><span class="s1">'150.000'</span><span class="p">)).</span><span class="nx">toBeVisible</span><span class="p">();</span>
+<span class="p">});</span>
+</pre></div>
+<p>Endpoint <code>/api/test/...</code> chỉ được bật ở môi trường thử nghiệm, tuyệt đối không có trên production.</p>
+<h2 id="s4"><span class="n">4</span> Chọn phần tử bền vững</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-green" data-id="a" data-r="0"><b>getByRole, getByLabel</b><span>như người dùng thấy</span></div></div><div class="cl"><div class="nd k-blue" data-id="b" data-r="0"><b>getByText</b></div></div><div class="cl"><div class="nd k-amber" data-id="c" data-r="0"><b>getByTestId</b><span>khi không còn cách</span></div></div><div class="cl"><div class="nd k-red" data-id="d" data-r="0"><b>.btn-2 &gt; div:nth-child(3)</b><span>gãy khi đổi CSS</span></div></div></div></div></div><figcaption><b>Hình 3.</b> Từ bền nhất đến dễ gãy nhất</figcaption></figure>
+
+<p>Tìm theo vai trò và nhãn còn có lợi thêm: nếu test không tìm được nút, có thể trình đọc màn hình cũng không tìm được.</p>
+<h2 id="s5"><span class="n">5</span> Chống chập chờn (flaky)</h2>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Vì sao sleep là câu trả lời sai" viewBox="0 0 672 196"><defs><marker id="g4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="168.0" y1="36" x2="168.0" y2="196" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="93.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="168.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Test</text><line x1="504.0" y1="36" x2="504.0" y2="196" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="429.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="504.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">Trang</text><g class="st"><text x="336.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">bấm Lưu</text><line x1="169.0" y1="70" x2="502.0" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b4)"/></g><g class="st"><rect x="14" y="83" width="644" height="22" rx="5" fill="var(--amber-b)" stroke="var(--amber)" stroke-opacity=".5"/><text x="336.0" y="98" font-size="10.8" fill="var(--amber)" text-anchor="middle">sleep(1000): máy nhanh thì phí thời gian, CI chậm thì vẫn hỏng</text></g><g class="st"><text x="336.0" y="124" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">expect(...).toBeVisible()</text><line x1="169.0" y1="129" x2="502.0" y2="129" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b4)"/></g><g class="st"><text x="336.0" y="149" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">chưa thấy, thử lại</text><line x1="503.0" y1="154" x2="170.0" y2="154" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g4)"/></g><g class="st"><text x="336.0" y="174" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">đã hiện sau 340 ms, đi tiếp ngay</text><line x1="503.0" y1="179" x2="170.0" y2="179" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g4)"/></g></svg></div><figcaption><b>Hình 4.</b> Vì sao sleep là câu trả lời sai</figcaption></figure>
+
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Nguyên nhân</th>
+<th>Cách xử lý</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Chờ cố định</td>
+<td>Dùng assertion tự thử lại</td>
+</tr>
+<tr>
+<td>Dữ liệu dùng chung</td>
+<td>Mỗi test tự tạo tài khoản, sản phẩm riêng</td>
+</tr>
+<tr>
+<td>Phụ thuộc thứ tự</td>
+<td>Mỗi test độc lập, chạy song song được</td>
+</tr>
+<tr>
+<td>Dịch vụ bên thứ ba</td>
+<td>Giả lập phản hồi, hoặc dùng sandbox</td>
+</tr>
+<tr>
+<td>Animation</td>
+<td>Tắt bằng <code>reducedMotion: 'reduce'</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Test flaky mà để mặc thì mọi người sẽ quen bấm "chạy lại", rồi bỏ qua cả lỗi thật. Tách nó ra khỏi pipeline chính và sửa trong tuần.</p>
+<h2 id="s6"><span class="n">6</span> Page Object: gom thao tác lặp lại</h2>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// trang-dang-nhap.ts</span>
+<span class="k">import</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Page</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@playwright/test'</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nx">TrangDangNhap</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kr">constructor</span><span class="p">(</span><span class="k">private</span><span class="w"> </span><span class="k">readonly</span><span class="w"> </span><span class="nx">page</span><span class="o">:</span><span class="w"> </span><span class="kt">Page</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">  </span><span class="nx">mo</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">page</span><span class="p">.</span><span class="kr">goto</span><span class="p">(</span><span class="s1">'/login'</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="k">async</span><span class="w"> </span><span class="nx">dangNhap</span><span class="p">(</span><span class="nx">email</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">matKhau</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">page</span><span class="p">.</span><span class="nx">getByLabel</span><span class="p">(</span><span class="s1">'Email'</span><span class="p">).</span><span class="nx">fill</span><span class="p">(</span><span class="nx">email</span><span class="p">);</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">page</span><span class="p">.</span><span class="nx">getByLabel</span><span class="p">(</span><span class="s1">'Mật khẩu'</span><span class="p">).</span><span class="nx">fill</span><span class="p">(</span><span class="nx">matKhau</span><span class="p">);</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">page</span><span class="p">.</span><span class="nx">getByRole</span><span class="p">(</span><span class="s1">'button'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">'Đăng nhập'</span><span class="w"> </span><span class="p">}).</span><span class="nx">click</span><span class="p">();</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+<p>Khi giao diện đổi, bạn chỉ sửa một chỗ. Để phần <code>expect</code> trong test cho dễ đọc.</p>
+<h2 id="s7"><span class="n">7</span> Chạy ở đâu, khi nào</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Thời điểm</th>
+<th>Chạy gì</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mỗi PR</td>
+<td>Các luồng quan trọng, trên Chromium</td>
+</tr>
+<tr>
+<td>Sau khi lên staging</td>
+<td>Toàn bộ</td>
+</tr>
+<tr>
+<td>Sau khi lên production</td>
+<td>Smoke test chỉ đọc: trang chủ, tìm kiếm, đăng nhập</td>
+</tr>
+<tr>
+<td>Hằng đêm</td>
+<td>Nhiều trình duyệt, màn hình di động</td>
+</tr>
+</tbody>
+</table></div>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Kiểm tra mọi thứ bằng E2E: bộ test 50 phút, không ai chờ.</li>
+<li>Đăng nhập qua giao diện ở mỗi test. Đăng nhập một lần rồi lưu trạng thái.</li>
+<li>Chạy E2E có ghi dữ liệu lên production.</li>
+</ul>
+</div>
+<h2 id="s8"><span class="n">8</span> Mô phỏng: vì sao test chập chờn</h2>
+
+<figure class="trf"><div class="fs"><div class="trace" data-s="[{&quot;l&quot;: [1], &quot;v&quot;: [[], [&quot;bấm nút&quot;], [&quot;bấm nút&quot;]], &quot;t&quot;: &quot;Cả hai cùng gửi request.&quot;}, {&quot;l&quot;: [2, 3], &quot;v&quot;: [[&quot;300 ms&quot;], [&quot;chờ đủ 1 giây, đạt&quot;], [&quot;đạt sau 300 ms&quot;]], &quot;t&quot;: &quot;Máy nhanh: A lãng phí 700 ms.&quot;}, {&quot;l&quot;: [2, 3], &quot;v&quot;: [[&quot;950 ms&quot;], [&quot;đạt, sát nút&quot;], [&quot;đạt sau 950 ms&quot;]], &quot;t&quot;: &quot;Máy CI bận hơn một chút, vẫn qua.&quot;}, {&quot;l&quot;: [2, 3], &quot;v&quot;: [[&quot;1200 ms&quot;], [&quot;trượt&quot;], [&quot;đạt sau 1200 ms&quot;]], &quot;t&quot;: &quot;Hôm nay CI chậm. A đỏ dù ứng dụng đúng. Đây chính là test chập chờn.&quot;}, {&quot;l&quot;: [4], &quot;v&quot;: [[&quot;không bao giờ&quot;], [&quot;trượt&quot;], [&quot;trượt sau 5 giây&quot;]], &quot;t&quot;: &quot;Ứng dụng hỏng thật thì cả hai đều đỏ. B chỉ khác ở chỗ chờ &lt;b&gt;đúng điều kiện&lt;/b&gt;.&quot;}]"><pre class="tc hl"><span class="ln" data-n="1"><i>1</i><span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="nx">getByRole</span><span class="p">(</span><span class="s1">'button'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">'Lưu'</span><span class="w"> </span><span class="p">}).</span><span class="nx">click</span><span class="p">();</span></span><span class="ln" data-n="2"><i>2</i><span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="nx">waitForTimeout</span><span class="p">(</span><span class="mf">1000</span><span class="p">);</span><span class="w">                       </span><span class="c1">// cách A</span></span><span class="ln" data-n="3"><i>3</i><span class="nx">expect</span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="nx">locator</span><span class="p">(</span><span class="s1">'.toast'</span><span class="p">).</span><span class="nx">isVisible</span><span class="p">()).</span><span class="nx">toBe</span><span class="p">(</span><span class="kc">true</span><span class="p">);</span></span><span class="ln" data-n="4"><i>4</i><span class="k">await</span><span class="w"> </span><span class="nx">expect</span><span class="p">(</span><span class="nx">page</span><span class="p">.</span><span class="nx">getByText</span><span class="p">(</span><span class="s1">'Đã lưu'</span><span class="p">)).</span><span class="nx">toBeVisible</span><span class="p">();</span><span class="w">  </span><span class="c1">// cách B</span></span></pre><div class="tg" style="--n:3"><div class="tcl k-blue"><h4>Server trả lời sau</h4><div class="tv"></div></div><div class="tcl k-green"><h4>Cách A</h4><div class="tv"></div></div><div class="tcl k-violet"><h4>Cách B</h4><div class="tv"></div></div></div><p class="tn" aria-live="polite"></p><div class="ctl"><button type="button" data-a="p">Bước trước</button><button type="button" data-a="n" class="pri">Bước tiếp</button><span class="tk"></span></div></div></div><figcaption><b>Hình 5.</b> Cùng một test, hai cách chờ</figcaption></figure>
+
+<h2 id="s9"><span class="n">9</span> Làm từng bước: bộ E2E đầu tiên cho cửa hàng</h2>
+<h3 id="s9.1"><span class="n">9.1</span> Chọn đúng ba luồng</h3>
+<p>Mua hàng, đăng nhập, quản trị viên đổi giá. Viết mỗi luồng thành một câu bắt đầu bằng "Người dùng...". Dài hơn hai câu thì tách ra.</p>
+<h3 id="s9.2"><span class="n">9.2</span> Dựng môi trường lặp lại được</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">docker<span class="w"> </span>compose<span class="w"> </span>--profile<span class="w"> </span>e2e<span class="w"> </span>up<span class="w"> </span>-d<span class="w"> </span>--build<span class="w"> </span>--wait
+</pre></div>
+<p>Dịch vụ thanh toán trỏ tới sandbox hoặc bản giả lập. Email trỏ tới Mailpit để test đọc được thư xác nhận.</p>
+<h3 id="s9.3"><span class="n">9.3</span> Viết luồng quan trọng nhất</h3>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nx">test</span><span class="p">(</span><span class="s1">'khách nhận được email sau khi mua'</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">page</span><span class="p">,</span><span class="w"> </span><span class="nx">request</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">email</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`khach+</span><span class="si">${</span><span class="nx">crypto</span><span class="p">.</span><span class="nx">randomUUID</span><span class="p">()</span><span class="si">}</span><span class="sb">@example.com`</span><span class="p">;</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">muaMotMon</span><span class="p">(</span><span class="nx">page</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">email</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">expect</span><span class="p">(</span><span class="nx">page</span><span class="p">.</span><span class="nx">getByRole</span><span class="p">(</span><span class="s1">'heading'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">'Cảm ơn bạn đã đặt hàng'</span><span class="w"> </span><span class="p">})).</span><span class="nx">toBeVisible</span><span class="p">();</span>
+
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">expect</span><span class="p">.</span><span class="nx">poll</span><span class="p">(</span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">request</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="sb">`http://localhost:8025/api/v1/search?query=</span><span class="si">${</span><span class="nb">encodeURIComponent</span><span class="p">(</span><span class="sb">`to:</span><span class="si">${</span><span class="nx">email</span><span class="si">}</span><span class="sb">`</span><span class="p">)</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">json</span><span class="p">()).</span><span class="nx">messages_count</span><span class="p">;</span>
+<span class="w">  </span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">timeout</span><span class="o">:</span><span class="w"> </span><span class="kt">15_000</span><span class="w"> </span><span class="p">}).</span><span class="nx">toBe</span><span class="p">(</span><span class="mf">1</span><span class="p">);</span>
+<span class="p">});</span>
+</pre></div>
+<p><code>expect.poll</code> hỏi lại nhiều lần cho tới khi đạt, thay cho việc ngủ một khoảng cố định.</p>
+<h3 id="s9.4"><span class="n">9.4</span> Thử độ bền trước khi gộp</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npx<span class="w"> </span>playwright<span class="w"> </span><span class="nb">test</span><span class="w"> </span>mua-hang<span class="w"> </span>--repeat-each<span class="o">=</span><span class="m">20</span><span class="w"> </span>--workers<span class="o">=</span><span class="m">4</span>
+</pre></div>
+<p>Đỏ 1 trên 20 lần thì ở CI mỗi ngày sẽ có người mất thời gian vì nó. Sửa ngay lúc này.</p>
+<h3 id="s9.5"><span class="n">9.5</span> Gắn vào pipeline</h3>
+<p>Luồng quan trọng chạy ở mỗi PR, phần còn lại chạy sau khi lên staging. Xem cách cấu hình ở <a href="52-cypress-playwright.html">Cypress / Playwright</a> và <a href="42-ci-cd.html">CI/CD</a>.</p>
+<h2 id="s10"><span class="n">10</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Liệt kê 5 luồng quan trọng nhất của ứng dụng bạn đang làm.</li>
+<li>Viết E2E cho một luồng, chạy 20 lần liên tiếp (<code>--repeat-each=20</code>) để tìm chập chờn.</li>
+<li>Cố tình làm hỏng API, mở trace xem thông tin có đủ để tìm lỗi không.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>Ai viết E2E?</strong> Tốt nhất là người làm tính năng, có QA góp kịch bản.</p>
+<p><strong>Có nên kiểm tra giao diện bằng ảnh chụp?</strong> Có ích cho thư viện component. Chụp trong cùng một môi trường (container) để font chữ không lệch.</p>
+</div>
+<h2 id="s11"><span class="n">11</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Kịch bản nào đáng viết E2E nhất?</legend><button type="button" data-ok="0">Ô nhập hiện viền đỏ khi thiếu tên</button><button type="button" data-ok="1">Khách thanh toán thành công</button><button type="button" data-ok="0">Bảng sắp xếp theo cột giá</button><p class="why" hidden>E2E đắt nên để dành cho luồng mà hỏng là mất tiền hoặc mất khách.</p></fieldset><fieldset><legend>Test đăng nhập qua giao diện ở đầu mỗi kịch bản. Cải thiện thế nào?</legend><button type="button" data-ok="1">Đăng nhập một lần rồi lưu trạng thái cho các test dùng lại</button><button type="button" data-ok="0">Bỏ đăng nhập khỏi ứng dụng</button><button type="button" data-ok="0">Tăng timeout</button><p class="why" hidden>Nhanh hơn nhiều, và lỗi ở trang đăng nhập không làm đỏ toàn bộ.</p></fieldset><fieldset><legend>Test đỏ rồi chạy lại thì xanh. Nên làm gì?</legend><button type="button" data-ok="0">Bấm chạy lại cho tới khi xanh</button><button type="button" data-ok="1">Coi là việc cần sửa: tìm chỗ chờ sai hoặc dữ liệu dùng chung</button><button type="button" data-ok="0">Tăng <code>retries</code> lên 5</button><p class="why" hidden>Chạy lại che đi vấn đề. Đôi khi nguyên nhân là lỗi thật chỉ xuất hiện khi chậm.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://playwright.dev/docs/best-practices">Playwright best practices</a>, <a target="_blank" rel="noopener" href="https://kentcdodds.com/blog/the-testing-trophy-and-testing-classifications">Testing Trophy</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="48-integration-testing.html"><span>Bài trước</span><b>Integration Testing</b></a><a class="nx" href="50-jest-vitest.html"><span>Bài tiếp theo</span><b>Jest / Vitest</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

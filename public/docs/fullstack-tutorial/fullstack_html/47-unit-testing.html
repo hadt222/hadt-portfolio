@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unit Testing | Full-stack tutorial</title>
+<meta name="description" content="Kiểm thử từng đơn vị nhỏ: cấu trúc AAA, chọn ca kiểm thử, test double và TDD">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s8" data-n="47">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">8.1 Unit Testing</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">8. Testing, kiểm thử</p><h1>Unit Testing</h1><p class="vi">Kiểm thử từng đơn vị nhỏ: cấu trúc AAA, chọn ca kiểm thử, test double và TDD</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="47-unit-testing.html" aria-current=page data-n="47">Unit</a></li><li><a href="48-integration-testing.html" data-n="48">Integration</a></li><li><a href="49-e2e-testing.html" data-n="49">End-to-End</a></li><li><a href="50-jest-vitest.html" data-n="50">Jest, Vitest</a></li><li><a href="51-react-testing-library.html" data-n="51">RTL</a></li><li><a href="52-cypress-playwright.html" data-n="52">Cypress, Playwright</a></li><li><a href="53-postman.html" data-n="53">Postman</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Unit test là gì</a></li><li><a href="#s2">Ví dụ đầu tiên</a></li><li><a href="#s3">Chọn ca kiểm thử</a></li><li><a href="#s4">Test double: thay phụ thuộc bằng bản giả</a></li><li><a href="#s5">TDD: đỏ, xanh, dọn</a></li><li><a href="#s6">Thế nào là test tốt</a></li><li><a href="#s7">Thử ngay: viết test trong trang</a></li><li><a href="#s8">Làm từng bước: sửa một lỗi theo TDD</a></li><li><a href="#s9">Thực hành và ôn tập</a></li><li><a href="#s10">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Test double</div><div class="lf"><span>Stub, mock</span><span>Fake, spy</span></div></div><div class="br k-rose"><div class="bl">Thiết kế dễ test</div><div class="lf"><span>Hàm thuần</span><span>Tiêm phụ thuộc</span></div></div><div class="br k-teal"><div class="bl">Thói quen</div><div class="lf"><span>TDD: đỏ, xanh, dọn</span><span>Coverage là gợi ý</span></div></div></div><div class="ct">Unit Testing</div><div class="sd r"><div class="br k-blue"><div class="bl">Vì sao</div><div class="lf"><span>Sửa code không sợ hỏng</span><span>Tài liệu sống</span><span>Phản hồi trong vài giây</span></div></div><div class="br k-green"><div class="bl">Cấu trúc</div><div class="lf"><span>Arrange, Act, Assert</span><span>Một hành vi mỗi test</span><span>Tên nói rõ kỳ vọng</span></div></div><div class="br k-violet"><div class="bl">Chọn ca</div><div class="lf"><span>Bình thường</span><span>Giá trị biên</span><span>Trường hợp lỗi</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Unit Testing</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Unit test là gì</h2>
+<p>Unit test kiểm tra <strong>một hành vi nhỏ</strong> của code, chạy tách khỏi mạng, database và đồng hồ thật. Nó chạy trong vài mili giây nên có thể có hàng nghìn test và chạy liên tục khi bạn gõ.</p>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Kim tự tháp kiểm thử: càng xuống dưới càng nhiều, càng nhanh, càng rẻ" viewBox="0 0 672 176"><path d="M250 14L302 66H198z" fill="var(--violet)"/><path d="M194 70H306L354 118H146z" fill="var(--blue)"/><path d="M142 122H358L402 166H98z" fill="var(--green)"/><g fill="#fff" font-weight="700" font-size="12" text-anchor="middle"><text x="250" y="56">E2E</text><text x="250" y="99">Integration</text><text x="250" y="149">Unit</text></g><g font-size="11.5" fill="var(--ink)"><text x="430" y="46">Ít: luồng quan trọng nhất, vài giây mỗi test</text><text x="430" y="99">Vừa: API, database, component</text><text x="430" y="149">Nhiều: quy tắc nghiệp vụ, mili giây</text></g></svg></div><figcaption><b>Hình 2.</b> Kim tự tháp kiểm thử: càng xuống dưới càng nhiều, càng nhanh, càng rẻ</figcaption></figure>
+
+<h2 id="s2"><span class="n">2</span> Ví dụ đầu tiên</h2>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// gia.ts</span>
+<span class="k">export</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="nx">Mon</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">gia</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span><span class="w"> </span><span class="nx">sl</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="w"> </span><span class="p">};</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">tinhTong</span><span class="p">(</span><span class="nx">mon</span><span class="o">:</span><span class="w"> </span><span class="kt">Mon</span><span class="p">[],</span><span class="w"> </span><span class="nx">maGiam</span><span class="o">?:</span><span class="w"> </span><span class="s1">'GIAM10'</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="s1">'FREESHIP'</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">mon</span><span class="p">.</span><span class="nx">some</span><span class="p">((</span><span class="nx">m</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">m</span><span class="p">.</span><span class="nx">sl</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mf">0</span><span class="p">))</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">RangeError</span><span class="p">(</span><span class="s1">'Số lượng phải lớn hơn 0'</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">tamTinh</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">mon</span><span class="p">.</span><span class="nx">reduce</span><span class="p">((</span><span class="nx">t</span><span class="p">,</span><span class="w"> </span><span class="nx">m</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">t</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">m</span><span class="p">.</span><span class="nx">gia</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">m</span><span class="p">.</span><span class="nx">sl</span><span class="p">,</span><span class="w"> </span><span class="mf">0</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">giam</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">maGiam</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s1">'GIAM10'</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nb">Math</span><span class="p">.</span><span class="nx">min</span><span class="p">(</span><span class="nx">tamTinh</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">0.1</span><span class="p">,</span><span class="w"> </span><span class="mf">50</span><span class="nx">_000</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">ship</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">tamTinh</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="mf">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nx">tamTinh</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mf">300</span><span class="nx">_000</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nx">maGiam</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s1">'FREESHIP'</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">0</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kt">30_000</span><span class="p">;</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">tamTinh</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nx">giam</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">ship</span><span class="p">;</span>
+<span class="p">}</span>
+</pre></div>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// gia.test.ts</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">describe</span><span class="p">,</span><span class="w"> </span><span class="nx">expect</span><span class="p">,</span><span class="w"> </span><span class="nx">it</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'vitest'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">tinhTong</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./gia'</span><span class="p">;</span>
+
+<span class="nx">describe</span><span class="p">(</span><span class="s1">'tinhTong'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">it</span><span class="p">(</span><span class="s1">'cộng phí ship khi đơn dưới 300.000'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">mon</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">gia</span><span class="o">:</span><span class="w"> </span><span class="kt">100_000</span><span class="p">,</span><span class="w"> </span><span class="nx">sl</span><span class="o">:</span><span class="w"> </span><span class="kt">2</span><span class="w"> </span><span class="p">}];</span><span class="w">          </span><span class="c1">// Arrange: chuẩn bị</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">tong</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">tinhTong</span><span class="p">(</span><span class="nx">mon</span><span class="p">);</span><span class="w">                     </span><span class="c1">// Act: gọi</span>
+<span class="w">    </span><span class="nx">expect</span><span class="p">(</span><span class="nx">tong</span><span class="p">).</span><span class="nx">toBe</span><span class="p">(</span><span class="mf">230</span><span class="nx">_000</span><span class="p">);</span><span class="w">                     </span><span class="c1">// Assert: so kết quả</span>
+<span class="w">  </span><span class="p">});</span>
+
+<span class="w">  </span><span class="nx">it</span><span class="p">.</span><span class="nx">each</span><span class="p">([</span>
+<span class="w">    </span><span class="p">[</span><span class="mf">299</span><span class="nx">_999</span><span class="p">,</span><span class="w"> </span><span class="mf">329</span><span class="nx">_999</span><span class="p">],</span><span class="w">                             </span><span class="c1">// ngay dưới ngưỡng</span>
+<span class="w">    </span><span class="p">[</span><span class="mf">300</span><span class="nx">_000</span><span class="p">,</span><span class="w"> </span><span class="mf">300</span><span class="nx">_000</span><span class="p">],</span><span class="w">                             </span><span class="c1">// đúng ngưỡng</span>
+<span class="w">    </span><span class="p">[</span><span class="mf">300</span><span class="nx">_001</span><span class="p">,</span><span class="w"> </span><span class="mf">300</span><span class="nx">_001</span><span class="p">],</span><span class="w">                             </span><span class="c1">// ngay trên ngưỡng</span>
+<span class="w">  </span><span class="p">])(</span><span class="s1">'đơn %i phải trả %i'</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">gia</span><span class="p">,</span><span class="w"> </span><span class="nx">mongDoi</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">expect</span><span class="p">(</span><span class="nx">tinhTong</span><span class="p">([{</span><span class="w"> </span><span class="nx">gia</span><span class="p">,</span><span class="w"> </span><span class="nx">sl</span><span class="o">:</span><span class="w"> </span><span class="kt">1</span><span class="w"> </span><span class="p">}])).</span><span class="nx">toBe</span><span class="p">(</span><span class="nx">mongDoi</span><span class="p">);</span>
+<span class="w">  </span><span class="p">});</span>
+
+<span class="w">  </span><span class="nx">it</span><span class="p">(</span><span class="s1">'mã GIAM10 giảm tối đa 50.000'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">expect</span><span class="p">(</span><span class="nx">tinhTong</span><span class="p">([{</span><span class="w"> </span><span class="nx">gia</span><span class="o">:</span><span class="w"> </span><span class="kt">1_000_000</span><span class="p">,</span><span class="w"> </span><span class="nx">sl</span><span class="o">:</span><span class="w"> </span><span class="kt">1</span><span class="w"> </span><span class="p">}],</span><span class="w"> </span><span class="s1">'GIAM10'</span><span class="p">)).</span><span class="nx">toBe</span><span class="p">(</span><span class="mf">950</span><span class="nx">_000</span><span class="p">);</span>
+<span class="w">  </span><span class="p">});</span>
+
+<span class="w">  </span><span class="nx">it</span><span class="p">(</span><span class="s1">'giỏ rỗng thì không tính ship'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">expect</span><span class="p">(</span><span class="nx">tinhTong</span><span class="p">([])).</span><span class="nx">toBe</span><span class="p">(</span><span class="mf">0</span><span class="p">));</span>
+
+<span class="w">  </span><span class="nx">it</span><span class="p">(</span><span class="s1">'từ chối số lượng không hợp lệ'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">expect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">tinhTong</span><span class="p">([{</span><span class="w"> </span><span class="nx">gia</span><span class="o">:</span><span class="w"> </span><span class="kt">1</span><span class="p">,</span><span class="w"> </span><span class="nx">sl</span><span class="o">:</span><span class="w"> </span><span class="kt">0</span><span class="w"> </span><span class="p">}])).</span><span class="nx">toThrow</span><span class="p">(</span><span class="ne">RangeError</span><span class="p">);</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="p">});</span>
+</pre></div>
+<p>Lỗi hay nằm ở <strong>ranh giới</strong>: <code>&gt;=</code> viết nhầm thành <code>&gt;</code>. Với mỗi ngưỡng, kiểm tra ngay dưới, đúng, và ngay trên.</p>
+<h2 id="s3"><span class="n">3</span> Chọn ca kiểm thử</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Loại đầu vào</th>
+<th>Ví dụ nên thử</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Số</td>
+<td>0, âm, rất lớn, số lẻ thập phân, ngay ngưỡng</td>
+</tr>
+<tr>
+<td>Chuỗi</td>
+<td>rỗng, khoảng trắng, có dấu tiếng Việt, emoji, rất dài</td>
+</tr>
+<tr>
+<td>Danh sách</td>
+<td>rỗng, một phần tử, trùng lặp</td>
+</tr>
+<tr>
+<td>Thời gian</td>
+<td>cuối tháng, 29/2, khác múi giờ</td>
+</tr>
+<tr>
+<td>Lỗi</td>
+<td>mạng hỏng, dữ liệu sai định dạng</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s4"><span class="n">4</span> Test double: thay phụ thuộc bằng bản giả</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>dangKy(email, deps)</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-gray" data-id="b" data-r="1"><b>Thật</b><span>SMTP, PostgreSQL, Date</span></div></div><div class="cl"><div class="nd k-green" data-id="c" data-r="1"><b>Giả</b><span>mảng trong RAM, đồng hồ cố định</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-gray" data-id="d" data-r="2"><b>Production</b></div></div><div class="cl"><div class="nd k-green" data-id="e" data-r="2"><b>Test: nhanh, ổn định</b></div></div></div></div></div><figcaption><b>Hình 3.</b> Hàm nhận phụ thuộc từ bên ngoài nên thay được khi test</figcaption></figure>
+
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// dang-ky.test.ts</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">expect</span><span class="p">,</span><span class="w"> </span><span class="nx">it</span><span class="p">,</span><span class="w"> </span><span class="nx">vi</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'vitest'</span><span class="p">;</span>
+
+<span class="kr">type</span><span class="w"> </span><span class="nx">Deps</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">kho</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">tim</span><span class="p">(</span><span class="nx">email</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">null</span><span class="o">&gt;</span><span class="p">;</span><span class="w"> </span><span class="nx">them</span><span class="p">(</span><span class="nx">email</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">luc</span><span class="o">:</span><span class="w"> </span><span class="kt">Date</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="kt">number</span><span class="o">&gt;</span><span class="w"> </span><span class="p">};</span>
+<span class="w">  </span><span class="nx">guiMail</span><span class="p">(</span><span class="nx">den</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="ow">void</span><span class="o">&gt;</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">bayGio</span><span class="p">()</span><span class="o">:</span><span class="w"> </span><span class="nb">Date</span><span class="p">;</span>
+<span class="p">};</span>
+
+<span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">dangKy</span><span class="p">(</span><span class="nx">email</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">d</span><span class="o">:</span><span class="w"> </span><span class="kt">Deps</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">e</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">email</span><span class="p">.</span><span class="nx">trim</span><span class="p">().</span><span class="nx">toLowerCase</span><span class="p">();</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="nx">d</span><span class="p">.</span><span class="nx">kho</span><span class="p">.</span><span class="nx">tim</span><span class="p">(</span><span class="nx">e</span><span class="p">))</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s1">'Email đã dùng'</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">d</span><span class="p">.</span><span class="nx">kho</span><span class="p">.</span><span class="nx">them</span><span class="p">(</span><span class="nx">e</span><span class="p">,</span><span class="w"> </span><span class="nx">d</span><span class="p">.</span><span class="nx">bayGio</span><span class="p">());</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">d</span><span class="p">.</span><span class="nx">guiMail</span><span class="p">(</span><span class="nx">e</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">id</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">taoDeps</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">dl</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Map</span><span class="o">&lt;</span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span><span class="w"> </span><span class="nx">luc</span><span class="o">:</span><span class="w"> </span><span class="kt">Date</span><span class="w"> </span><span class="p">}</span><span class="o">&gt;</span><span class="p">();</span><span class="w">          </span><span class="c1">// fake: kho trong RAM</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">kho</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">tim</span><span class="o">:</span><span class="w"> </span><span class="kt">async</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">dl</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<span class="w">      </span><span class="nx">them</span><span class="o">:</span><span class="w"> </span><span class="kt">async</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">luc</span><span class="o">:</span><span class="w"> </span><span class="kt">Date</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">dl</span><span class="p">.</span><span class="nx">set</span><span class="p">(</span><span class="nx">e</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">dl.size</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">,</span><span class="w"> </span><span class="nx">luc</span><span class="w"> </span><span class="p">});</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">dl</span><span class="p">.</span><span class="nx">size</span><span class="p">;</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">guiMail</span><span class="o">:</span><span class="w"> </span><span class="kt">vi.fn</span><span class="p">(</span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">_den</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{}),</span><span class="w">                     </span><span class="c1">// mock: ghi lại lời gọi</span>
+<span class="w">    </span><span class="nx">bayGio</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Date</span><span class="p">(</span><span class="s1">'2026-12-01T00:00:00Z'</span><span class="p">),</span><span class="w">                 </span><span class="c1">// stub: giá trị cố định</span>
+<span class="w">  </span><span class="p">};</span>
+<span class="p">}</span>
+
+<span class="nx">it</span><span class="p">(</span><span class="s1">'chuẩn hoá email và gửi thư chào mừng'</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">taoDeps</span><span class="p">();</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="nx">dangKy</span><span class="p">(</span><span class="s1">'  Lan@Example.com '</span><span class="p">,</span><span class="w"> </span><span class="nx">d</span><span class="p">)).</span><span class="nx">toBe</span><span class="p">(</span><span class="mf">1</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span><span class="nx">d</span><span class="p">.</span><span class="nx">guiMail</span><span class="p">).</span><span class="nx">toHaveBeenCalledExactlyOnceWith</span><span class="p">(</span><span class="s1">'lan@example.com'</span><span class="p">);</span>
+<span class="p">});</span>
+
+<span class="nx">it</span><span class="p">(</span><span class="s1">'không gửi thư khi email đã tồn tại'</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">taoDeps</span><span class="p">();</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">dangKy</span><span class="p">(</span><span class="s1">'lan@example.com'</span><span class="p">,</span><span class="w"> </span><span class="nx">d</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">d</span><span class="p">.</span><span class="nx">guiMail</span><span class="p">.</span><span class="nx">mockClear</span><span class="p">();</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">expect</span><span class="p">(</span><span class="nx">dangKy</span><span class="p">(</span><span class="s1">'LAN@example.com'</span><span class="p">,</span><span class="w"> </span><span class="nx">d</span><span class="p">)).</span><span class="nx">rejects</span><span class="p">.</span><span class="nx">toThrow</span><span class="p">(</span><span class="s1">'đã dùng'</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span><span class="nx">d</span><span class="p">.</span><span class="nx">guiMail</span><span class="p">).</span><span class="nx">not</span><span class="p">.</span><span class="nx">toHaveBeenCalled</span><span class="p">();</span>
+<span class="p">});</span>
+</pre></div>
+<p>Chỉ giả những gì nằm <strong>ngoài</strong> hệ thống: mạng, thời gian, email. Giả cả các hàm nội bộ khiến test đỏ mỗi lần bạn sắp xếp lại code dù hành vi không đổi.</p>
+<h2 id="s5"><span class="n">5</span> TDD: đỏ, xanh, dọn</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-red" data-id="a" data-r="0"><b>Đỏ</b><span>viết test, thấy nó hỏng</span></div></div><div class="cl"><div class="nd k-green" data-id="b" data-r="0"><b>Xanh</b><span>code vừa đủ để đạt</span></div></div><div class="cl"><div class="nd k-blue" data-id="c" data-r="0"><b>Dọn</b><span>cải thiện, test vẫn xanh</span></div></div></div></div></div><figcaption><b>Hình 4.</b> Vòng lặp ngắn, mỗi vòng vài phút</figcaption></figure>
+
+<p>Không bắt buộc áp dụng mọi lúc, nhưng rất hợp khi <strong>sửa lỗi</strong>: viết test tái hiện lỗi trước, thấy nó đỏ, rồi mới sửa. Lỗi đó sẽ không quay lại.</p>
+<h2 id="s6"><span class="n">6</span> Thế nào là test tốt</h2>
+<ul>
+<li><strong>Nhanh</strong>, <strong>độc lập</strong> (chạy thứ tự nào cũng được), <strong>lặp lại được</strong>.</li>
+<li>Kiểm tra <strong>kết quả</strong>, không kiểm tra cách làm bên trong.</li>
+<li>Đọc tên là biết điều gì hỏng: "từ chối số lượng không hợp lệ" tốt hơn "test 3".</li>
+<li>Không có <code>if</code>, vòng lặp phức tạp trong test.</li>
+</ul>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Đuổi theo 100% coverage: dòng được <em>chạy</em> chưa chắc được <em>kiểm tra</em>. Coverage dùng để tìm chỗ chưa ai đụng tới.</li>
+<li>Dùng <code>new Date()</code> thật: test hỏng vào cuối tháng. Truyền đồng hồ vào hoặc dùng fake timer.</li>
+<li>Test không có <code>expect</code>, hoặc quên <code>await</code> với <code>rejects</code>: luôn xanh. Thử làm hỏng code để chắc test sẽ đỏ.</li>
+</ul>
+</div>
+<h2 id="s7"><span class="n">7</span> Thử ngay: viết test trong trang</h2>
+
+<section class="play pc" data-k="js"><div class="ph"><b>Hàm dưới có một lỗi ở ranh giới. Đọc test đỏ rồi sửa</b><span>Sửa rồi bấm Chạy</span></div><div class="pb"><textarea id="play27" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="20">function phiShip(tong) {
+  if (tong &gt; 300000) return 0;       // đề bài: từ 300.000 trở lên được miễn phí
+  return 30000;
+}
+
+// Khung test tí hon
+let dat = 0, truot = 0;
+const test = (ten, fn) =&gt; {
+  try { fn(); dat++; console.log(&#x27;✓&#x27;, ten); }
+  catch (e) { truot++; console.error(&#x27;✗&#x27;, ten, &#x27;\n   &#x27;, e.message); }
+};
+const expect = (co) =&gt; ({
+  toBe(mong) { if (!Object.is(co, mong)) throw new Error(`mong đợi ${mong}, nhận được ${co}`); },
+});
+
+test(&#x27;dưới ngưỡng thì tính phí&#x27;, () =&gt; expect(phiShip(299999)).toBe(30000));
+test(&#x27;đúng ngưỡng thì miễn phí&#x27;, () =&gt; expect(phiShip(300000)).toBe(0));
+test(&#x27;trên ngưỡng thì miễn phí&#x27;, () =&gt; expect(phiShip(300001)).toBe(0));
+console.log(`\n${dat} đạt, ${truot} trượt`);</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<p>Chỉ ca <strong>đúng ngưỡng</strong> phát hiện được lỗi. Nếu chỉ thử 100.000 và 500.000, bộ test vẫn xanh dù code sai.</p>
+<h2 id="s8"><span class="n">8</span> Làm từng bước: sửa một lỗi theo TDD</h2>
+<p>Khách báo: "Mã giảm 10% cho đơn 45.005 đ ra số tiền lẻ 40504.5".</p>
+<h3 id="s8.1"><span class="n">8.1</span> Viết test tái hiện</h3>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nx">it</span><span class="p">(</span><span class="s1">'làm tròn tiền sau khi giảm'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span><span class="nx">tinhGiam</span><span class="p">(</span><span class="mf">45</span><span class="nx">_005</span><span class="p">,</span><span class="w"> </span><span class="mf">10</span><span class="p">)).</span><span class="nx">toBe</span><span class="p">(</span><span class="mf">40</span><span class="nx">_505</span><span class="p">);</span>
+<span class="p">});</span>
+</pre></div>
+<h3 id="s8.2"><span class="n">8.2</span> Chạy và nhìn nó đỏ</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npx<span class="w"> </span>vitest<span class="w"> </span>run<span class="w"> </span>-t<span class="w"> </span><span class="s2">"làm tròn"</span>
+</pre></div>
+<p>Thấy đúng thông báo <code>mong đợi 40505, nhận được 40504.5</code> nghĩa là bạn đã tái hiện đúng lỗi. Bỏ qua bước này thì không biết test có thật sự kiểm tra điều cần kiểm tra không.</p>
+<h3 id="s8.3"><span class="n">8.3</span> Sửa ít nhất có thể cho xanh</h3>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">tinhGiam</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">gia</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">,</span><span class="w"> </span><span class="nx">phanTram</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nb">Math</span><span class="p">.</span><span class="nx">round</span><span class="p">((</span><span class="nx">gia</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="mf">100</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nx">phanTram</span><span class="p">))</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">100</span><span class="p">);</span>
+</pre></div>
+<h3 id="s8.4"><span class="n">8.4</span> Dọn và nghĩ thêm ca lân cận</h3>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nx">it</span><span class="p">.</span><span class="nx">each</span><span class="p">([</span>
+<span class="w">  </span><span class="p">[</span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="mf">10</span><span class="p">,</span><span class="w"> </span><span class="mf">0</span><span class="p">],</span>
+<span class="w">  </span><span class="p">[</span><span class="mf">100</span><span class="p">,</span><span class="w"> </span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="mf">100</span><span class="p">],</span>
+<span class="w">  </span><span class="p">[</span><span class="mf">100</span><span class="p">,</span><span class="w"> </span><span class="mf">100</span><span class="p">,</span><span class="w"> </span><span class="mf">0</span><span class="p">],</span>
+<span class="w">  </span><span class="p">[</span><span class="mf">45</span><span class="nx">_005</span><span class="p">,</span><span class="w"> </span><span class="mf">10</span><span class="p">,</span><span class="w"> </span><span class="mf">40</span><span class="nx">_505</span><span class="p">],</span>
+<span class="p">])(</span><span class="s1">'giá %i giảm %i%% còn %i'</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">gia</span><span class="p">,</span><span class="w"> </span><span class="nx">pt</span><span class="p">,</span><span class="w"> </span><span class="nx">kq</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">expect</span><span class="p">(</span><span class="nx">tinhGiam</span><span class="p">(</span><span class="nx">gia</span><span class="p">,</span><span class="w"> </span><span class="nx">pt</span><span class="p">)).</span><span class="nx">toBe</span><span class="p">(</span><span class="nx">kq</span><span class="p">));</span>
+</pre></div>
+<p>Hỏi thêm người làm nghiệp vụ: làm tròn từng món hay làm tròn cả đơn? Hai cách cho kết quả khác nhau, và câu trả lời nên thành một test.</p>
+<h2 id="s9"><span class="n">9</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Viết test cho hàm kiểm tra mật khẩu, liệt kê ít nhất 8 ca trước khi viết code.</li>
+<li>Tìm một lỗi cũ trong dự án, viết test tái hiện nó.</li>
+<li>Chạy mutation testing bằng Stryker để xem test của bạn bắt được bao nhiêu thay đổi.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>Có test hàm private không?</strong> Không trực tiếp. Test qua hàm công khai; nếu phần bên trong quá phức tạp, tách thành module riêng.</p>
+<p><strong>Mock khác stub?</strong> Stub trả giá trị sẵn. Mock còn kiểm tra nó <em>được gọi</em> thế nào.</p>
+</div>
+<h2 id="s10"><span class="n">10</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Coverage 100% bảo đảm điều gì?</legend><button type="button" data-ok="0">Không còn lỗi</button><button type="button" data-ok="1">Mọi dòng đã được chạy ít nhất một lần</button><button type="button" data-ok="0">Mọi ranh giới đã được kiểm tra</button><p class="why" hidden>Dòng được chạy mà không có assertion đúng thì vẫn sai được như thường.</p></fieldset><fieldset><legend>Hàm tính tuổi dùng <code>new Date()</code> bên trong. Cách làm cho dễ test?</legend><button type="button" data-ok="1">Truyền ngày hiện tại vào như một tham số</button><button type="button" data-ok="0">Chỉ chạy test vào đầu năm</button><button type="button" data-ok="0">Bỏ qua, không test</button><p class="why" hidden>Phụ thuộc đi vào từ ngoài thì thay được. Hoặc dùng fake timer.</p></fieldset><fieldset><legend>Vừa đổi tên một hàm nội bộ, 30 test đỏ dù hành vi không đổi. Vấn đề ở đâu?</legend><button type="button" data-ok="0">Test quá ít</button><button type="button" data-ok="1">Test kiểm tra cách làm bên trong thay vì kết quả</button><button type="button" data-ok="0">Runner bị lỗi</button><p class="why" hidden>Test nên gắn với hành vi công khai, nhờ đó mới tự tin sửa bên trong.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://martinfowler.com/articles/mocksArentStubs.html">Mocks Aren't Stubs</a>, <a target="_blank" rel="noopener" href="https://testdesiderata.com">Test Desiderata</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="46-vercel-netlify.html"><span>Bài trước</span><b>Vercel / Netlify</b></a><a class="nx" href="48-integration-testing.html"><span>Bài tiếp theo</span><b>Integration Testing</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

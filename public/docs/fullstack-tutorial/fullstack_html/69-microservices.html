@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Microservices | Full-stack tutorial</title>
+<meta name="description" content="Chia hệ thống thành dịch vụ độc lập: khi nào nên, giao tiếp, dữ liệu và chịu lỗi">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s10" data-n="69">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">10.8 Microservices</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">10. Software Architecture &amp; Engineering, kiến trúc và kỹ thuật phần mềm</p><h1>Microservices</h1><p class="vi">Chia hệ thống thành dịch vụ độc lập: khi nào nên, giao tiếp, dữ liệu và chịu lỗi</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="62-oop.html" data-n="62">OOP</a></li><li><a href="63-functional-programming.html" data-n="63">FP</a></li><li><a href="64-dsa.html" data-n="64">DSA</a></li><li><a href="65-solid.html" data-n="65">SOLID</a></li><li><a href="66-design-patterns.html" data-n="66">Patterns</a></li><li><a href="67-mvc.html" data-n="67">MVC</a></li><li><a href="68-clean-architecture.html" data-n="68">Clean</a></li><li><a href="69-microservices.html" aria-current=page data-n="69">Microservices</a></li><li><a href="70-system-design.html" data-n="70">System Design</a></li><li><a href="71-message-queues.html" data-n="71">Queues</a></li><li><a href="72-caching.html" data-n="72">Caching</a></li><li><a href="73-load-balancing.html" data-n="73">Load Balancing</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Bắt đầu từ đâu</a></li><li><a href="#s2">Chia theo nghiệp vụ</a></li><li><a href="#s3">Giao tiếp</a></li><li><a href="#s4">Gọi qua mạng cho an toàn</a></li><li><a href="#s5">Nghiệp vụ trải qua nhiều dịch vụ: Saga</a></li><li><a href="#s6">Những thứ bắt buộc phải có</a></li><li><a href="#s7">Tách dần từ monolith</a></li><li><a href="#s8">Làm từng bước: tách dịch vụ thông báo khỏi monolith</a></li><li><a href="#s9">Thực hành và ôn tập</a></li><li><a href="#s10">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Dữ liệu</div><div class="lf"><span>Saga</span><span>Outbox</span><span>Nhất quán cuối cùng</span></div></div><div class="br k-rose"><div class="bl">Chịu lỗi</div><div class="lf"><span>Timeout, retry</span><span>Circuit breaker</span></div></div><div class="br k-teal"><div class="bl">Vận hành</div><div class="lf"><span>Trace, log tập trung</span></div></div></div><div class="ct">Microservices</div><div class="sd r"><div class="br k-blue"><div class="bl">So sánh</div><div class="lf"><span>Monolith</span><span>Modular monolith</span><span>Microservices</span></div></div><div class="br k-green"><div class="bl">Ranh giới</div><div class="lf"><span>Theo nghiệp vụ</span><span>Mỗi dịch vụ một database</span></div></div><div class="br k-violet"><div class="bl">Giao tiếp</div><div class="lf"><span>Đồng bộ: HTTP, gRPC</span><span>Bất đồng bộ: sự kiện</span><span>API gateway</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Microservices</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Bắt đầu từ đâu</h2>
+<p>Microservices chia hệ thống thành nhiều dịch vụ nhỏ, mỗi dịch vụ triển khai độc lập, thường do một nhóm sở hữu. Nó giải bài toán <strong>tổ chức</strong> (nhiều nhóm làm song song) nhiều hơn bài toán kỹ thuật, và đổi lại là độ phức tạp của hệ phân tán.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:52px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;khi code r\u1ed1i&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;khi nhi\u1ec1u nh\u00f3m, t\u1ea3i l\u1ec7ch nhau&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>Monolith</b><span>một khối, một DB</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="b" data-r="1"><b>Modular monolith</b><span>một lần deploy, ranh giới rõ</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-violet" data-id="c" data-r="2"><b>Microservices</b><span>nhiều lần deploy, nhiều DB</span></div></div></div></div></div><figcaption><b>Hình 2.</b> Ba cách tổ chức cùng một hệ thống</figcaption></figure>
+
+<div class="tw"><table>
+<thead>
+<tr>
+<th></th>
+<th>Monolith theo module</th>
+<th>Microservices</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Triển khai</td>
+<td>Một</td>
+<td>Từng dịch vụ</td>
+</tr>
+<tr>
+<td>Gọi nhau</td>
+<td>Gọi hàm, nhanh, chắc chắn</td>
+<td>Qua mạng, có thể lỗi</td>
+</tr>
+<tr>
+<td>Transaction</td>
+<td>Của database</td>
+<td>Phải tự thiết kế (saga)</td>
+</tr>
+<tr>
+<td>Gỡ lỗi</td>
+<td>Một log, một stack trace</td>
+<td>Cần trace phân tán</td>
+</tr>
+<tr>
+<td>Hợp với</td>
+<td>Hầu hết dự án, dưới vài chục người</td>
+<td>Nhiều nhóm, nhu cầu mở rộng khác nhau</td>
+</tr>
+</tbody>
+</table></div>
+<p>Lời khuyên phổ biến: <strong>bắt đầu bằng modular monolith</strong>. Khi ranh giới đã rõ và có lý do thật, tách từng module ra.</p>
+<h2 id="s2"><span class="n">2</span> Chia theo nghiệp vụ</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;g&quot;, &quot;b&quot;: &quot;o&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;g&quot;, &quot;b&quot;: &quot;p&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;g&quot;, &quot;b&quot;: &quot;t&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;od&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;p&quot;, &quot;b&quot;: &quot;pd&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;t&quot;, &quot;b&quot;: &quot;td&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"></div><div class="cl"><div class="nd k-gray" data-id="g" data-r="0"><b>API gateway</b><span>xác thực, định tuyến</span></div></div><div class="cl"></div></div><div class="rw"><div class="cl"><div class="nd k-blue" data-id="o" data-r="1"><b>Đơn hàng</b></div></div><div class="cl"><div class="nd k-green" data-id="p" data-r="1"><b>Sản phẩm</b></div></div><div class="cl"><div class="nd k-violet" data-id="t" data-r="1"><b>Thanh toán</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-blue" data-id="od" data-r="2"><b>DB đơn hàng</b></div></div><div class="cl"><div class="nd k-green" data-id="pd" data-r="2"><b>DB sản phẩm</b></div></div><div class="cl"><div class="nd k-violet" data-id="td" data-r="2"><b>DB thanh toán</b></div></div></div></div></div><figcaption><b>Hình 3.</b> Mỗi dịch vụ sở hữu dữ liệu của mình</figcaption></figure>
+
+<ul>
+<li>Chia theo <strong>khả năng nghiệp vụ</strong> (đơn hàng, thanh toán), không chia theo tầng kỹ thuật (dịch vụ "database", dịch vụ "validate").</li>
+<li><strong>Không dùng chung bảng.</strong> Nếu hai dịch vụ cùng đọc một bảng, bạn có monolith phân tán: đủ mọi nhược điểm, không có ưu điểm.</li>
+<li>Dấu hiệu chia sai: mỗi tính năng phải sửa và triển khai cùng lúc ba dịch vụ.</li>
+</ul>
+<h2 id="s3"><span class="n">3</span> Giao tiếp</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Kiểu</th>
+<th>Dùng khi</th>
+<th>Lưu ý</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Đồng bộ (REST, gRPC)</td>
+<td>Cần câu trả lời ngay</td>
+<td>Dịch vụ kia chết thì mình cũng kẹt</td>
+</tr>
+<tr>
+<td>Bất đồng bộ (sự kiện)</td>
+<td>Báo cho nơi khác biết</td>
+<td>Dữ liệu trễ một chút, phải chịu được tin trùng</td>
+</tr>
+</tbody>
+</table></div>
+<p>Chuỗi năm lời gọi đồng bộ, mỗi dịch vụ sẵn sàng 99,9%, chỉ còn khoảng 99,5%. Ưu tiên sự kiện khi có thể.</p>
+<h2 id="s4"><span class="n">4</span> Gọi qua mạng cho an toàn</h2>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// Circuit breaker: lỗi liên tục thì ngừng gọi một lúc để dịch vụ kia hồi phục</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nx">CauDao</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">#loi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span>
+<span class="w">  </span><span class="n">#moLai</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span>
+<span class="w">  </span><span class="kr">constructor</span><span class="p">(</span><span class="k">private</span><span class="w"> </span><span class="nx">nguong</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">5</span><span class="p">,</span><span class="w"> </span><span class="k">private</span><span class="w"> </span><span class="nx">nghiMs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">10</span><span class="nx">_000</span><span class="p">,</span><span class="w"> </span><span class="k">private</span><span class="w"> </span><span class="nx">bayGio</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">Date</span><span class="p">.</span><span class="nx">now</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+
+<span class="w">  </span><span class="k">async</span><span class="w"> </span><span class="nx">goi</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">(</span><span class="nx">fn</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">,</span><span class="w"> </span><span class="nx">duPhong</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">T</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">this</span><span class="p">.</span><span class="n">#loi</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">nguong</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">bayGio</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="n">#moLai</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">duPhong</span><span class="p">();</span><span class="w">   </span><span class="c1">// đang ngắt</span>
+<span class="w">    </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="kd">const</span><span class="w"> </span><span class="nx">kq</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">fn</span><span class="p">();</span>
+<span class="w">      </span><span class="k">this</span><span class="p">.</span><span class="n">#loi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span>
+<span class="w">      </span><span class="k">return</span><span class="w"> </span><span class="nx">kq</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="k">this</span><span class="p">.</span><span class="n">#loi</span><span class="o">++</span><span class="p">;</span>
+<span class="w">      </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">this</span><span class="p">.</span><span class="n">#loi</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">nguong</span><span class="p">)</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="n">#moLai</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">bayGio</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">nghiMs</span><span class="p">;</span>
+<span class="w">      </span><span class="k">return</span><span class="w"> </span><span class="nx">duPhong</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">cauDao</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">CauDao</span><span class="p">();</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">layGoiY</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">userId</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">  </span><span class="nx">cauDao</span><span class="p">.</span><span class="nx">goi</span><span class="p">(</span>
+<span class="w">    </span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="kd">const</span><span class="w"> </span><span class="nx">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span><span class="sb">`http://goi-y/users/</span><span class="si">${</span><span class="nx">userId</span><span class="si">}</span><span class="sb">`</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">signal</span><span class="o">:</span><span class="w"> </span><span class="kt">AbortSignal.timeout</span><span class="p">(</span><span class="mf">800</span><span class="p">)</span><span class="w"> </span><span class="p">});</span>
+<span class="w">      </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">r</span><span class="p">.</span><span class="nx">ok</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="nb">String</span><span class="p">(</span><span class="nx">r</span><span class="p">.</span><span class="nx">status</span><span class="p">));</span>
+<span class="w">      </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">json</span><span class="p">())</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="kt">number</span><span class="p">[];</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">[],</span><span class="w">                          </span><span class="c1">// không có gợi ý, trang vẫn hiện bình thường</span>
+<span class="w">  </span><span class="p">);</span>
+</pre></div>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:87px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;l\u1ed7i 5 l\u1ea7n&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;sau 10 gi\u00e2y&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;a&quot;, &quot;t&quot;: &quot;th\u00e0nh c\u00f4ng&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-green" data-id="a" data-r="0"><b>Đóng</b><span>gọi bình thường</span></div></div><div class="cl"><div class="nd k-red" data-id="b" data-r="0"><b>Mở</b><span>trả dự phòng ngay</span></div></div><div class="cl"><div class="nd k-amber" data-id="c" data-r="0"><b>Thử lại</b><span>cho một lời gọi qua</span></div></div></div></div></div><figcaption><b>Hình 4.</b> Ba trạng thái của circuit breaker</figcaption></figure>
+
+<p>Luôn có <strong>timeout</strong>. Chỉ <strong>thử lại</strong> với thao tác an toàn khi lặp (GET, hoặc có Idempotency-Key), giãn cách tăng dần và có ngẫu nhiên.</p>
+
+<section class="play pc" data-k="js"><div class="ph"><b>Cầu dao: đổi nguong hoặc nghiMs rồi xem số lời gọi tới dịch vụ hỏng</b><span>Sửa rồi bấm Chạy</span></div><div class="pb"><textarea id="play39" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="20">class CauDao {
+  loi = 0; moLai = 0;
+  constructor(nguong, nghiMs, bayGio) { Object.assign(this, { nguong, nghiMs, bayGio }); }
+  goi(fn, duPhong) {
+    if (this.loi &gt;= this.nguong &amp;&amp; this.bayGio() &lt; this.moLai) return [&#x27;NGẮT&#x27;, duPhong()];
+    const thu = this.loi &gt;= this.nguong ? &#x27;THỬ LẠI&#x27; : &#x27;ĐÓNG&#x27;;
+    try { const kq = fn(); this.loi = 0; return [thu, kq]; }
+    catch { if (++this.loi &gt;= this.nguong) this.moLai = this.bayGio() + this.nghiMs; return [thu, duPhong()]; }
+  }
+}
+let t = 0, soGoi = 0;
+const dichVu = () =&gt; { soGoi++; if (t &lt; 9000) throw new Error(&#x27;sập&#x27;); return &#x27;giá mới&#x27;; };   // hồi phục ở giây thứ 9
+const cb = new CauDao(3, 4000, () =&gt; t);
+
+for (; t &lt;= 13000; t += 1000) {
+  const [trangThai, kq] = cb.goi(dichVu, () =&gt; &#x27;giá đã lưu&#x27;);
+  console.log(`${String(t / 1000).padStart(2)}s  ${trangThai.padEnd(8)} ${kq}`);
+}
+console.log(&#x27;Tổng số lần thật sự gọi dịch vụ:&#x27;, soGoi, &#x27;trên 14 request&#x27;);</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<p>Khách vẫn nhận được giá (cũ một chút) suốt thời gian sự cố, và dịch vụ hỏng không bị dồn thêm request khi đang hồi phục.</p>
+<h2 id="s5"><span class="n">5</span> Nghiệp vụ trải qua nhiều dịch vụ: Saga</h2>
+<p>Không có một transaction chung. <strong>Saga</strong> chia thành các bước, mỗi bước có hành động <strong>bù</strong> nếu bước sau hỏng.</p>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Đặt hàng: thanh toán lỗi thì trả lại kho" viewBox="0 0 672 247"><defs><marker id="g5" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b5" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v5" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="112.0" y1="36" x2="112.0" y2="247" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="37.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="112.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Đơn hàng</text><line x1="336.0" y1="36" x2="336.0" y2="247" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="261.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="336.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">Kho</text><line x1="560.0" y1="36" x2="560.0" y2="247" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="485.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="560.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">Thanh toán</text><g class="st"><text x="224.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">giữ 2 áo</text><line x1="113.0" y1="70" x2="334.0" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b5)"/></g><g class="st"><text x="224.0" y="90" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">đã giữ</text><line x1="335.0" y1="95" x2="114.0" y2="95" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g5)"/></g><g class="st"><text x="336.0" y="115" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">thu 300.000</text><line x1="113.0" y1="120" x2="558.0" y2="120" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b5)"/></g><g class="st"><text x="336.0" y="140" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">thẻ bị từ chối</text><line x1="559.0" y1="145" x2="114.0" y2="145" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g5)"/></g><g class="st"><text x="224.0" y="165" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">bù: nhả 2 áo</text><line x1="113.0" y1="170" x2="334.0" y2="170" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b5)"/></g><g class="st"><path d="M112.0 183h18v14h-13" fill="none" stroke="var(--violet)" stroke-width="1.4" marker-end="url(#v5)"/><text x="137.0" y="194" font-size="10.8" fill="var(--violet)" text-anchor="start" class="h">đánh dấu đơn đã huỷ</text></g><g class="st"><rect x="14" y="209" width="644" height="22" rx="5" fill="var(--amber-b)" stroke="var(--amber)" stroke-opacity=".5"/><text x="336.0" y="224" font-size="10.8" fill="var(--amber)" text-anchor="middle">Người dùng thấy &quot;Thanh toán thất bại&quot;, dữ liệu các bên vẫn khớp</text></g></svg></div><figcaption><b>Hình 5.</b> Đặt hàng: thanh toán lỗi thì trả lại kho</figcaption></figure>
+
+<p>Hai cách tổ chức: <strong>orchestration</strong> (một nơi điều phối, dễ theo dõi) và <strong>choreography</strong> (mỗi dịch vụ tự phản ứng với sự kiện, ít ràng buộc nhưng khó nhìn toàn cảnh).</p>
+<h2 id="s6"><span class="n">6</span> Những thứ bắt buộc phải có</h2>
+<ol>
+<li>CI/CD riêng cho từng dịch vụ.</li>
+<li><strong>Trace phân tán</strong> (OpenTelemetry), log tập trung có mã trace.</li>
+<li>Contract test giữa các dịch vụ, API có tương thích ngược.</li>
+<li>Health check, tự khởi động lại, co giãn.</li>
+<li>Chủ sở hữu rõ ràng: ai trực khi dịch vụ này hỏng?</li>
+</ol>
+<p>Chưa có các thứ trên mà tách dịch vụ thì mỗi sự cố sẽ mất nhiều giờ để lần ra.</p>
+<h2 id="s7"><span class="n">7</span> Tách dần từ monolith</h2>
+<p><strong>Strangler fig:</strong> đặt một proxy phía trước, chuyển từng đường dẫn sang dịch vụ mới, phần còn lại vẫn đi vào khối cũ, đến khi khối cũ không còn gì.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:52px;--g:129px" data-e="[{&quot;a&quot;: &quot;u&quot;, &quot;b&quot;: &quot;p&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;p&quot;, &quot;b&quot;: &quot;m&quot;, &quot;t&quot;: &quot;m\u1ecdi \u0111\u01b0\u1eddng d\u1eabn kh\u00e1c&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;p&quot;, &quot;b&quot;: &quot;n&quot;, &quot;t&quot;: &quot;/payments&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="u" data-r="0"><b>Người dùng</b></div></div><div class="cl"><div class="nd k-violet" data-id="p" data-r="0"><b>Proxy</b></div></div><div class="cl"><div class="nd k-gray" data-id="m" data-r="0"><b>Monolith</b><span>phần còn lại</span></div></div></div><div class="rw"><div class="cl"></div><div class="cl"><div class="nd k-green" data-id="n" data-r="1"><b>Dịch vụ Thanh toán</b><span>/payments đã chuyển</span></div></div><div class="cl"></div></div></div></div><figcaption><b>Hình 6.</b> Tách từng nhánh, luôn quay lui được</figcaption></figure>
+
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Tách vì "Netflix làm vậy" khi nhóm có bốn người.</li>
+<li>Dịch vụ quá nhỏ (nanoservice): mỗi request đi qua 15 chặng.</li>
+<li>Thư viện dùng chung chứa nghiệp vụ: đổi một dòng phải triển khai lại tất cả.</li>
+<li>Không có timeout: một dịch vụ chậm kéo sập cả chuỗi.</li>
+</ul>
+</div>
+<h2 id="s8"><span class="n">8</span> Làm từng bước: tách dịch vụ thông báo khỏi monolith</h2>
+<p>Thông báo là ứng viên đầu tiên tốt: ít phụ thuộc, hỏng cũng không chặn việc bán hàng.</p>
+<h3 id="s8.1"><span class="n">8.1</span> Dựng ranh giới ngay trong monolith</h3>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// modules/thong-bao/index.ts: cửa duy nhất, module khác không được import file bên trong</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="nx">ThongBao</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">gui</span><span class="p">(</span><span class="nx">sk</span><span class="o">:</span><span class="w"> </span><span class="kt">SuKienThongBao</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="ow">void</span><span class="o">&gt;</span><span class="w"> </span><span class="p">}</span>
+</pre></div>
+<p>Nếu bước này đã khó, tách ra dịch vụ riêng sẽ còn khó hơn nhiều.</p>
+<h3 id="s8.2"><span class="n">8.2</span> Tách dữ liệu</h3>
+<p>Bảng mẫu thư và lịch sử gửi chuyển sang schema riêng. Các module khác thôi đọc thẳng bảng này. Cần tên khách? Gửi kèm trong sự kiện thay vì JOIN.</p>
+<h3 id="s8.3"><span class="n">8.3</span> Đổi lời gọi hàm thành sự kiện</h3>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;q&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;q&quot;, &quot;b&quot;: &quot;s&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;s&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;m&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: true, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>Đơn hàng</b><span>monolith</span></div></div><div class="cl"><div class="nd k-amber" data-id="q" data-r="0"><b>Hàng đợi</b><span>don.da_tao</span></div></div><div class="cl"><div class="nd k-green" data-id="s" data-r="0"><b>Dịch vụ thông báo</b><span>mới</span></div></div></div><div class="rw"><div class="cl"></div><div class="cl"><div class="nd k-gray" data-id="m" data-r="1"><b>Module cũ</b><span>còn chạy, chỉ ghi log</span></div></div><div class="cl"><div class="nd k-violet" data-id="e" data-r="1"><b>Nhà cung cấp email</b></div></div></div></div></div><figcaption><b>Hình 7.</b> Hai đường chạy song song trong lúc chuyển đổi</figcaption></figure>
+
+<p>Chạy song song một tuần, so danh sách thư mà hai bên định gửi. Khớp hết thì mới tắt bản cũ.</p>
+<h3 id="s8.4"><span class="n">8.4</span> Chuẩn bị vận hành trước khi mở</h3>
+<p>Pipeline riêng, dashboard, cảnh báo khi hàng đợi dài quá 5 phút, và tên người trực. Xem <a href="81-opentelemetry.html">OpenTelemetry</a> để nối trace qua hàng đợi.</p>
+<h3 id="s8.5"><span class="n">8.5</span> Đánh giá lại</h3>
+<p>Sau hai tháng, hỏi: triển khai có thật sự độc lập hơn không, sự cố có dễ tìm hơn không? Nếu không, dừng ở đây cũng là một quyết định tốt.</p>
+<h2 id="s9"><span class="n">9</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Vẽ các module của dự án hiện tại, đếm số lần module này đọc thẳng bảng của module kia.</li>
+<li>Viết test cho <code>CauDao</code> với đồng hồ giả.</li>
+<li>Thiết kế saga cho "đặt vé máy bay và khách sạn".</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>Bao nhiêu dịch vụ là vừa?</strong> Không có con số. Một nhóm nên sở hữu trọn vài dịch vụ mà họ hiểu rõ.</p>
+<p><strong>Muốn báo cáo gộp nhiều dịch vụ?</strong> Đẩy sự kiện về kho dữ liệu hoặc một bảng đọc riêng (CQRS), đừng JOIN qua mạng.</p>
+</div>
+<h2 id="s10"><span class="n">10</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Hai dịch vụ cùng đọc ghi bảng <code>orders</code>. Đó là gì?</legend><button type="button" data-ok="0">Microservices đúng cách</button><button type="button" data-ok="1">Monolith phân tán</button><button type="button" data-ok="0">Saga</button><p class="why" hidden>Đổi một cột phải triển khai cùng lúc hai dịch vụ, mất hết lợi ích của việc tách.</p></fieldset><fieldset><legend>Thanh toán thất bại sau khi đã giữ hàng. Saga làm gì?</legend><button type="button" data-ok="0">Rollback database chung</button><button type="button" data-ok="1">Chạy hành động bù: trả lại hàng</button><button type="button" data-ok="0">Thử lại mãi</button><p class="why" hidden>Không có transaction chung nên mỗi bước cần một thao tác đảo ngược.</p></fieldset><fieldset><legend>Nhóm bốn người làm sản phẩm mới nên bắt đầu với?</legend><button type="button" data-ok="1">Monolith chia module rõ ràng</button><button type="button" data-ok="0">12 microservices</button><button type="button" data-ok="0">Serverless cho từng hàm</button><p class="why" hidden>Ranh giới nghiệp vụ chưa rõ thì tách sớm gần như chắc chắn tách sai.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://microservices.io">microservices.io</a>, <a target="_blank" rel="noopener" href="https://martinfowler.com/bliki/MonolithFirst.html">MonolithFirst</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="68-clean-architecture.html"><span>Bài trước</span><b>Clean Architecture</b></a><a class="nx" href="70-system-design.html"><span>Bài tiếp theo</span><b>System Design</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

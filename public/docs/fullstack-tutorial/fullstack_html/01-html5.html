@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HTML5 | Full-stack tutorial</title>
+<meta name="description" content="Bộ khung của mọi trang web: cấu trúc, ngữ nghĩa, biểu mẫu và đa phương tiện">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s1" data-n="1">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">1.1 HTML5</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">1. Programming Languages, ngôn ngữ lập trình</p><h1>HTML5</h1><p class="vi">Bộ khung của mọi trang web: cấu trúc, ngữ nghĩa, biểu mẫu và đa phương tiện</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="01-html5.html" aria-current=page data-n="1">HTML5</a></li><li><a href="02-css3.html" data-n="2">CSS3</a></li><li><a href="03-javascript.html" data-n="3">JavaScript</a></li><li><a href="04-typescript.html" data-n="4">TypeScript</a></li><li><a href="05-python.html" data-n="5">Python</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">HTML là gì và trình duyệt đọc nó ra sao</a></li><li><a href="#s2">Khung một trang chuẩn</a></li><li><a href="#s3">Semantic HTML: chọn thẻ theo ý nghĩa</a></li><li><a href="#s4">Biểu mẫu: kiểm tra dữ liệu không cần JavaScript</a></li><li><a href="#s5">Hình ảnh và nội dung động</a></li><li><a href="#s6">Mô phỏng: trình duyệt dựng cây DOM</a></li><li><a href="#s7">Thử ngay: form, hộp thoại và mục đóng mở</a></li><li><a href="#s8">Làm từng bước: trang quán cà phê</a></li><li><a href="#s9">Thực hành và ôn tập</a></li><li><a href="#s10">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Media</div><div class="lf"><span><code>&lt;img&gt;</code> với alt, srcset</span><span><code>&lt;picture&gt;</code>, <code>&lt;video&gt;</code></span><span>SVG và Canvas</span></div></div><div class="br k-rose"><div class="bl">Tương tác sẵn có</div><div class="lf"><span><code>&lt;dialog&gt;</code>, <code>&lt;details&gt;</code></span><span>Popover API</span></div></div><div class="br k-teal"><div class="bl">Chất lượng</div><div class="lf"><span>Accessibility</span><span>SEO: title, meta</span><span>Kiểm tra bằng validator</span></div></div></div><div class="ct">HTML5</div><div class="sd r"><div class="br k-blue"><div class="bl">Cấu trúc</div><div class="lf"><span><code>&lt;!doctype html&gt;</code></span><span><code>&lt;head&gt;</code>: metadata</span><span><code>&lt;body&gt;</code>: nội dung</span></div></div><div class="br k-green"><div class="bl">Semantic</div><div class="lf"><span><code>&lt;header&gt;</code> <code>&lt;nav&gt;</code> <code>&lt;main&gt;</code></span><span><code>&lt;article&gt;</code> <code>&lt;section&gt;</code></span><span><code>&lt;aside&gt;</code> <code>&lt;footer&gt;</code></span></div></div><div class="br k-violet"><div class="bl">Biểu mẫu</div><div class="lf"><span>input: email, date, number</span><span><code>&lt;label&gt;</code> gắn với input</span><span>required, pattern, min/max</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: HTML5</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> HTML là gì và trình duyệt đọc nó ra sao</h2>
+<p>HTML (HyperText Markup Language) mô tả <strong>ý nghĩa và cấu trúc</strong> của nội dung: đâu là tiêu đề, đâu là đoạn văn, đâu là nút bấm. CSS lo phần trông như thế nào, JavaScript lo phần hành vi. HTML5 ngày nay là một chuẩn sống (Living Standard) do WHATWG duy trì, được cập nhật liên tục thay vì ra phiên bản mới.</p>
+<p>Trình duyệt không hiển thị trực tiếp file HTML. Nó phân tích văn bản thành một cây đối tượng gọi là <strong>DOM</strong>, kết hợp với cây kiểu CSSOM rồi mới vẽ lên màn hình.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;h&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;r&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;r&quot;, &quot;b&quot;: &quot;l&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;l&quot;, &quot;b&quot;: &quot;p&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;o&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;r&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="h" data-r="0"><b>HTML</b><span>văn bản</span></div></div><div class="cl"><div class="nd k-green" data-id="d" data-r="0"><b>DOM</b><span>cây phần tử</span></div></div><div class="cl"><div class="nd k-violet" data-id="r" data-r="0"><b>Render tree</b><span>phần tử cần vẽ</span></div></div><div class="cl"><div class="nd k-amber" data-id="l" data-r="0"><b>Layout</b><span>vị trí, kích thước</span></div></div><div class="cl"><div class="nd k-rose" data-id="p" data-r="0"><b>Paint</b><span>điểm ảnh</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="c" data-r="1"><b>CSS</b></div></div><div class="cl"><div class="nd k-green" data-id="o" data-r="1"><b>CSSOM</b><span>cây kiểu</span></div></div><div class="cl"></div><div class="cl"></div><div class="cl"></div></div></div></div><figcaption><b>Hình 2.</b> Đường đi từ file HTML đến điểm ảnh trên màn hình</figcaption></figure>
+
+<h2 id="s2"><span class="n">2</span> Khung một trang chuẩn</h2>
+<div class="code"><div class="cb"><span>html</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="cp">&lt;!doctype html&gt;</span>
+<span class="p">&lt;</span><span class="nt">html</span> <span class="na">lang</span><span class="o">=</span><span class="s">"vi"</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">head</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">meta</span> <span class="na">charset</span><span class="o">=</span><span class="s">"utf-8"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">meta</span> <span class="na">name</span><span class="o">=</span><span class="s">"viewport"</span> <span class="na">content</span><span class="o">=</span><span class="s">"width=device-width, initial-scale=1"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">title</span><span class="p">&gt;</span>Cà phê Sớm | Thực đơn<span class="p">&lt;/</span><span class="nt">title</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">meta</span> <span class="na">name</span><span class="o">=</span><span class="s">"description"</span> <span class="na">content</span><span class="o">=</span><span class="s">"Thực đơn và giờ mở cửa của quán Cà phê Sớm."</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">link</span> <span class="na">rel</span><span class="o">=</span><span class="s">"stylesheet"</span> <span class="na">href</span><span class="o">=</span><span class="s">"/style.css"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"/main.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">head</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">body</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">h1</span><span class="p">&gt;</span>Thực đơn hôm nay<span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">body</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">html</span><span class="p">&gt;</span>
+</pre></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Dòng</th>
+<th>Vì sao cần</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&lt;!doctype html&gt;</code></td>
+<td>Bật chế độ chuẩn; thiếu nó trình duyệt rơi vào quirks mode và tính layout theo kiểu cũ</td>
+</tr>
+<tr>
+<td><code>lang="vi"</code></td>
+<td>Trình đọc màn hình phát âm đúng, trình duyệt gợi ý dịch đúng</td>
+</tr>
+<tr>
+<td><code>charset="utf-8"</code></td>
+<td>Hiển thị đúng dấu tiếng Việt; đặt trong 1024 byte đầu</td>
+</tr>
+<tr>
+<td><code>viewport</code></td>
+<td>Trang co theo chiều rộng điện thoại thay vì thu nhỏ bản desktop</td>
+</tr>
+<tr>
+<td><code>defer</code></td>
+<td>Tải script song song, chỉ chạy sau khi phân tích xong HTML</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s3"><span class="n">3</span> Semantic HTML: chọn thẻ theo ý nghĩa</h2>
+<p>Thẻ ngữ nghĩa giúp trình đọc màn hình nhảy nhanh giữa các vùng, giúp công cụ tìm kiếm hiểu nội dung chính, và giúp đồng đội đọc code dễ hơn một rừng <code>&lt;div&gt;</code>.</p>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Bố cục ngữ nghĩa của một trang blog" viewBox="0 0 672 250">
+<g font-size="12" font-weight="700" text-anchor="middle">
+<rect x="60" y="6" width="552" height="36" rx="6" fill="var(--blue-b)" stroke="var(--blue)"/><text x="336" y="29" fill="var(--blue)">&lt;header&gt; logo + &lt;nav&gt; menu chính</text>
+<rect x="60" y="50" width="390" height="150" rx="6" fill="var(--green-b)" stroke="var(--green)"/><text x="255" y="68" fill="var(--green)">&lt;main&gt; chỉ có một trên mỗi trang</text>
+<rect x="76" y="78" width="358" height="112" rx="6" fill="var(--bg)" stroke="var(--violet)"/><text x="255" y="95" fill="var(--violet)">&lt;article&gt; đứng độc lập được</text>
+<rect x="90" y="104" width="330" height="34" rx="5" fill="var(--violet-b)" stroke="var(--violet)"/><text x="255" y="126" fill="var(--violet)">&lt;section&gt; &lt;h2&gt; Nguyên liệu</text>
+<rect x="90" y="146" width="330" height="34" rx="5" fill="var(--violet-b)" stroke="var(--violet)"/><text x="255" y="168" fill="var(--violet)">&lt;section&gt; &lt;h2&gt; Cách làm</text>
+<rect x="460" y="50" width="152" height="150" rx="6" fill="var(--amber-b)" stroke="var(--amber)"/><text x="536" y="118" fill="var(--amber)">&lt;aside&gt;</text><text x="536" y="136" fill="var(--amber)" font-weight="400">bài liên quan</text>
+<rect x="60" y="208" width="552" height="34" rx="6" fill="var(--gray-b)" stroke="var(--gray)"/><text x="336" y="230" fill="var(--gray)">&lt;footer&gt; bản quyền, liên hệ</text>
+</g></svg></div><figcaption><b>Hình 3.</b> Bố cục ngữ nghĩa của một trang blog</figcaption></figure>
+
+<ul>
+<li>Dùng <code>&lt;button&gt;</code> cho hành động, <code>&lt;a href&gt;</code> cho điều hướng. Đừng gắn click vào <code>&lt;div&gt;</code>: bạn sẽ mất focus bằng bàn phím và phím Enter/Space.</li>
+<li>Tiêu đề đi theo thứ bậc <code>h1</code> rồi <code>h2</code> rồi <code>h3</code>, không nhảy cấp chỉ để lấy cỡ chữ.</li>
+<li><code>&lt;section&gt;</code> nên có tiêu đề riêng. Nếu chỉ cần một khối để tạo kiểu, dùng <code>&lt;div&gt;</code>.</li>
+</ul>
+<h2 id="s4"><span class="n">4</span> Biểu mẫu: kiểm tra dữ liệu không cần JavaScript</h2>
+<div class="code"><div class="cb"><span>html</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">&lt;</span><span class="nt">form</span> <span class="na">action</span><span class="o">=</span><span class="s">"/dat-ban"</span> <span class="na">method</span><span class="o">=</span><span class="s">"post"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">label</span> <span class="na">for</span><span class="o">=</span><span class="s">"email"</span><span class="p">&gt;</span>Email<span class="p">&lt;/</span><span class="nt">label</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">input</span> <span class="na">id</span><span class="o">=</span><span class="s">"email"</span> <span class="na">name</span><span class="o">=</span><span class="s">"email"</span> <span class="na">type</span><span class="o">=</span><span class="s">"email"</span> <span class="na">autocomplete</span><span class="o">=</span><span class="s">"email"</span> <span class="na">required</span><span class="p">&gt;</span>
+
+  <span class="p">&lt;</span><span class="nt">label</span> <span class="na">for</span><span class="o">=</span><span class="s">"so-nguoi"</span><span class="p">&gt;</span>Số người<span class="p">&lt;/</span><span class="nt">label</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">input</span> <span class="na">id</span><span class="o">=</span><span class="s">"so-nguoi"</span> <span class="na">name</span><span class="o">=</span><span class="s">"guests"</span> <span class="na">type</span><span class="o">=</span><span class="s">"number"</span> <span class="na">min</span><span class="o">=</span><span class="s">"1"</span> <span class="na">max</span><span class="o">=</span><span class="s">"12"</span> <span class="na">value</span><span class="o">=</span><span class="s">"2"</span><span class="p">&gt;</span>
+
+  <span class="p">&lt;</span><span class="nt">label</span> <span class="na">for</span><span class="o">=</span><span class="s">"phone"</span><span class="p">&gt;</span>Số điện thoại<span class="p">&lt;/</span><span class="nt">label</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">input</span> <span class="na">id</span><span class="o">=</span><span class="s">"phone"</span> <span class="na">name</span><span class="o">=</span><span class="s">"phone"</span> <span class="na">type</span><span class="o">=</span><span class="s">"tel"</span> <span class="na">pattern</span><span class="o">=</span><span class="s">"0[0-9]{9}"</span>
+         <span class="na">title</span><span class="o">=</span><span class="s">"10 chữ số, bắt đầu bằng 0"</span><span class="p">&gt;</span>
+
+  <span class="p">&lt;</span><span class="nt">button</span> <span class="na">type</span><span class="o">=</span><span class="s">"submit"</span><span class="p">&gt;</span>Đặt bàn<span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">form</span><span class="p">&gt;</span>
+</pre></div>
+<p><code>type="email"</code> vừa kiểm tra định dạng vừa mở đúng bàn phím trên điện thoại. <code>name</code> là khoá gửi lên máy chủ; thiếu <code>name</code> thì trường đó không được gửi. <code>autocomplete</code> giúp trình duyệt điền hộ.</p>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<p>Kiểm tra ở trình duyệt chỉ để người dùng tiện hơn. Ai cũng có thể gửi thẳng request bỏ qua biểu mẫu, nên máy chủ <strong>luôn phải kiểm tra lại</strong> toàn bộ dữ liệu.</p>
+</div>
+<h2 id="s5"><span class="n">5</span> Hình ảnh và nội dung động</h2>
+<div class="code"><div class="cb"><span>html</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">&lt;</span><span class="nt">picture</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">source</span> <span class="na">type</span><span class="o">=</span><span class="s">"image/avif"</span> <span class="na">srcset</span><span class="o">=</span><span class="s">"ca-phe-480.avif 480w, ca-phe-960.avif 960w"</span>
+          <span class="na">sizes</span><span class="o">=</span><span class="s">"(max-width: 600px) 100vw, 480px"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">img</span> <span class="na">src</span><span class="o">=</span><span class="s">"ca-phe-960.jpg"</span> <span class="na">width</span><span class="o">=</span><span class="s">"960"</span> <span class="na">height</span><span class="o">=</span><span class="s">"640"</span>
+       <span class="na">alt</span><span class="o">=</span><span class="s">"Ly cà phê sữa đá trên bàn gỗ"</span> <span class="na">loading</span><span class="o">=</span><span class="s">"lazy"</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">picture</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">button</span> <span class="na">popovertarget</span><span class="o">=</span><span class="s">"gio-mo-cua"</span><span class="p">&gt;</span>Giờ mở cửa<span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">div</span> <span class="na">id</span><span class="o">=</span><span class="s">"gio-mo-cua"</span> <span class="na">popover</span><span class="p">&gt;</span>7:00 đến 21:00 hằng ngày<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+
+<span class="p">&lt;</span><span class="nt">details</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">summary</span><span class="p">&gt;</span>Quán có chỗ gửi xe không?<span class="p">&lt;/</span><span class="nt">summary</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span>Có, miễn phí ở tầng hầm.<span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">details</span><span class="p">&gt;</span>
+</pre></div>
+<p>Ghi <code>width</code> và <code>height</code> để trình duyệt giữ chỗ trước, trang không bị giật khi ảnh tải xong. Không dùng <code>loading="lazy"</code> cho ảnh lớn đầu trang vì sẽ làm chậm chỉ số LCP. Ảnh trang trí thì để <code>alt=""</code>.</p>
+<h2 id="s6"><span class="n">6</span> Mô phỏng: trình duyệt dựng cây DOM</h2>
+<p>Trình phân tích đọc file từ trên xuống. Gặp thẻ mở thì thêm một nút con vào phần tử đang mở, gặp thẻ đóng thì quay lại phần tử cha. Bấm từng bước để thấy vì sao quên đóng thẻ lại làm lệch cả cây.</p>
+
+<figure class="trf"><div class="fs"><div class="trace" data-s="[{&quot;l&quot;: [1], &quot;v&quot;: [[&quot;main&quot;], [&quot;main&quot;], [&quot;main&quot;]], &quot;t&quot;: &quot;Thẻ mở &lt;code&gt;&amp;lt;main&amp;gt;&lt;/code&gt; tạo nút đầu tiên và trở thành phần tử đang mở.&quot;}, {&quot;l&quot;: [2], &quot;v&quot;: [[&quot;main&quot;, &quot;h1&quot;], [&quot;h1&quot;, &quot;&amp;quot;Thực đơn&amp;quot;&quot;], [&quot;main &amp;gt; h1 &amp;gt; &amp;quot;Thực đơn&amp;quot;&quot;]], &quot;t&quot;: &quot;&lt;code&gt;h1&lt;/code&gt; được gắn làm con của &lt;code&gt;main&lt;/code&gt;. Chữ bên trong là một &lt;b&gt;nút văn bản&lt;/b&gt; riêng.&quot;}, {&quot;l&quot;: [2], &quot;v&quot;: [[&quot;main&quot;], [], [&quot;main &amp;gt; h1&quot;]], &quot;t&quot;: &quot;Gặp &lt;code&gt;&amp;lt;/h1&amp;gt;&lt;/code&gt;, trình duyệt rời khỏi &lt;code&gt;h1&lt;/code&gt; và quay lại &lt;code&gt;main&lt;/code&gt;.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;main&quot;, &quot;ul&quot;], [&quot;ul&quot;], [&quot;main &amp;gt; h1&quot;, &quot;main &amp;gt; ul&quot;]], &quot;t&quot;: &quot;&lt;code&gt;ul&lt;/code&gt; cũng là con của &lt;code&gt;main&lt;/code&gt;, đứng sau &lt;code&gt;h1&lt;/code&gt;.&quot;}, {&quot;l&quot;: [4], &quot;v&quot;: [[&quot;main&quot;, &quot;ul&quot;, &quot;li&quot;], [&quot;li&quot;, &quot;&amp;quot;Phở&amp;quot;&quot;], [&quot;main &amp;gt; h1&quot;, &quot;main &amp;gt; ul &amp;gt; li&quot;]], &quot;t&quot;: &quot;&lt;code&gt;li&lt;/code&gt; đầu tiên nằm trong &lt;code&gt;ul&lt;/code&gt;.&quot;}, {&quot;l&quot;: [5], &quot;v&quot;: [[&quot;main&quot;, &quot;ul&quot;, &quot;li&quot;], [&quot;li&quot;, &quot;&amp;quot;Bún chả&amp;quot;&quot;], [&quot;main &amp;gt; h1&quot;, &quot;main &amp;gt; ul &amp;gt; li&quot;, &quot;main &amp;gt; ul &amp;gt; li&quot;]], &quot;t&quot;: &quot;&lt;code&gt;li&lt;/code&gt; thứ hai là anh em với &lt;code&gt;li&lt;/code&gt; thứ nhất.&quot;}, {&quot;l&quot;: [7], &quot;v&quot;: [[], [], [&quot;main &amp;gt; h1&quot;, &quot;main &amp;gt; ul &amp;gt; li × 2&quot;]], &quot;t&quot;: &quot;Đóng hết các thẻ. Cây DOM hoàn chỉnh, CSS và JavaScript làm việc trên cây này chứ không trên file gốc.&quot;}]"><pre class="tc hl"><span class="ln" data-n="1"><i>1</i><span class="p">&lt;</span><span class="nt">main</span><span class="p">&gt;</span></span><span class="ln" data-n="2"><i>2</i>  <span class="p">&lt;</span><span class="nt">h1</span><span class="p">&gt;</span>Thực đơn<span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span></span><span class="ln" data-n="3"><i>3</i>  <span class="p">&lt;</span><span class="nt">ul</span><span class="p">&gt;</span></span><span class="ln" data-n="4"><i>4</i>    <span class="p">&lt;</span><span class="nt">li</span><span class="p">&gt;</span>Phở<span class="p">&lt;/</span><span class="nt">li</span><span class="p">&gt;</span></span><span class="ln" data-n="5"><i>5</i>    <span class="p">&lt;</span><span class="nt">li</span><span class="p">&gt;</span>Bún chả<span class="p">&lt;/</span><span class="nt">li</span><span class="p">&gt;</span></span><span class="ln" data-n="6"><i>6</i>  <span class="p">&lt;/</span><span class="nt">ul</span><span class="p">&gt;</span></span><span class="ln" data-n="7"><i>7</i><span class="p">&lt;/</span><span class="nt">main</span><span class="p">&gt;</span></span></pre><div class="tg" style="--n:3"><div class="tcl k-blue"><h4>Phần tử đang mở</h4><div class="tv"></div></div><div class="tcl k-green"><h4>Nút vừa tạo</h4><div class="tv"></div></div><div class="tcl k-violet"><h4>Cây DOM</h4><div class="tv"></div></div></div><p class="tn" aria-live="polite"></p><div class="ctl"><button type="button" data-a="p">Bước trước</button><button type="button" data-a="n" class="pri">Bước tiếp</button><span class="tk"></span></div></div></div><figcaption><b>Hình 4.</b> Danh sách phần tử đang mở quyết định nút mới được gắn vào đâu</figcaption></figure>
+
+<h2 id="s7"><span class="n">7</span> Thử ngay: form, hộp thoại và mục đóng mở</h2>
+
+<section class="play pv" data-k="html"><div class="ph"><b>Không có dòng JavaScript kiểm tra dữ liệu nào ở đây</b><span>Sửa code, kết quả cập nhật ngay</span></div><div class="pb"><textarea id="play1" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="22">&lt;form onsubmit=&quot;event.preventDefault(); xong.showModal()&quot;&gt;
+  &lt;p&gt;
+    &lt;label for=&quot;ten&quot;&gt;Họ tên&lt;/label&gt;&lt;br&gt;
+    &lt;input id=&quot;ten&quot; name=&quot;ten&quot; required minlength=&quot;2&quot;&gt;
+  &lt;/p&gt;
+  &lt;p&gt;
+    &lt;label for=&quot;ngay&quot;&gt;Ngày đến&lt;/label&gt;&lt;br&gt;
+    &lt;input id=&quot;ngay&quot; name=&quot;ngay&quot; type=&quot;date&quot; required&gt;
+  &lt;/p&gt;
+  &lt;button&gt;Đặt bàn&lt;/button&gt;
+&lt;/form&gt;
+
+&lt;dialog id=&quot;xong&quot;&gt;
+  &lt;p&gt;Đã nhận yêu cầu đặt bàn.&lt;/p&gt;
+  &lt;form method=&quot;dialog&quot;&gt;&lt;button&gt;Đóng&lt;/button&gt;&lt;/form&gt;
+&lt;/dialog&gt;
+
+&lt;details&gt;
+  &lt;summary&gt;Có chỗ gửi xe không?&lt;/summary&gt;
+  &lt;p&gt;Có, miễn phí ở tầng hầm.&lt;/p&gt;
+&lt;/details&gt;</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<p>Bấm <strong>Đặt bàn</strong> khi chưa điền gì: trình duyệt tự chặn, tự focus vào ô sai và đọc thông báo cho trình đọc màn hình. Thử xoá <code>required</code> rồi bấm lại để so sánh.</p>
+<h2 id="s8"><span class="n">8</span> Làm từng bước: trang quán cà phê</h2>
+<h3 id="s8.1"><span class="n">8.1</span> Dựng khung và chia vùng</h3>
+<p>Tạo thư mục <code>quan-ca-phe</code>, thêm <code>index.html</code> với khung chuẩn ở mục 2. Trong <code>&lt;body&gt;</code> viết đúng bốn vùng, chưa cần CSS.</p>
+<div class="code"><div class="cb"><span>html</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">&lt;</span><span class="nt">header</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">"/"</span><span class="p">&gt;</span>Cà phê Sớm<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">nav</span> <span class="na">aria-label</span><span class="o">=</span><span class="s">"Menu chính"</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">"#thuc-don"</span><span class="p">&gt;</span>Thực đơn<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">"#dat-ban"</span><span class="p">&gt;</span>Đặt bàn<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;</span>
+  <span class="p">&lt;/</span><span class="nt">nav</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">header</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">main</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">h1</span><span class="p">&gt;</span>Cà phê rang mỗi sáng<span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">section</span> <span class="na">id</span><span class="o">=</span><span class="s">"thuc-don"</span><span class="p">&gt;&lt;</span><span class="nt">h2</span><span class="p">&gt;</span>Thực đơn<span class="p">&lt;/</span><span class="nt">h2</span><span class="p">&gt;&lt;/</span><span class="nt">section</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">section</span> <span class="na">id</span><span class="o">=</span><span class="s">"dat-ban"</span><span class="p">&gt;&lt;</span><span class="nt">h2</span><span class="p">&gt;</span>Đặt bàn<span class="p">&lt;/</span><span class="nt">h2</span><span class="p">&gt;&lt;/</span><span class="nt">section</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">main</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">footer</span><span class="p">&gt;&lt;</span><span class="nt">small</span><span class="p">&gt;</span>12 Nguyễn Huệ, mở cửa 7:00 đến 21:00<span class="p">&lt;/</span><span class="nt">small</span><span class="p">&gt;&lt;/</span><span class="nt">footer</span><span class="p">&gt;</span>
+</pre></div>
+<h3 id="s8.2"><span class="n">8.2</span> Điền thực đơn bằng thẻ đúng nghĩa</h3>
+<p>Cặp tên món và giá là dữ liệu dạng bảng, nên dùng <code>&lt;table&gt;</code> có <code>&lt;caption&gt;</code> và <code>&lt;th scope&gt;</code>. Trình đọc màn hình nhờ đó đọc được "Cà phê sữa, giá, 35 nghìn".</p>
+<div class="code"><div class="cb"><span>html</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">&lt;</span><span class="nt">table</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">caption</span><span class="p">&gt;</span>Giá đã gồm thuế<span class="p">&lt;/</span><span class="nt">caption</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">thead</span><span class="p">&gt;&lt;</span><span class="nt">tr</span><span class="p">&gt;&lt;</span><span class="nt">th</span> <span class="na">scope</span><span class="o">=</span><span class="s">"col"</span><span class="p">&gt;</span>Món<span class="p">&lt;/</span><span class="nt">th</span><span class="p">&gt;&lt;</span><span class="nt">th</span> <span class="na">scope</span><span class="o">=</span><span class="s">"col"</span><span class="p">&gt;</span>Giá<span class="p">&lt;/</span><span class="nt">th</span><span class="p">&gt;&lt;/</span><span class="nt">tr</span><span class="p">&gt;&lt;/</span><span class="nt">thead</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">tbody</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">tr</span><span class="p">&gt;&lt;</span><span class="nt">th</span> <span class="na">scope</span><span class="o">=</span><span class="s">"row"</span><span class="p">&gt;</span>Cà phê sữa<span class="p">&lt;/</span><span class="nt">th</span><span class="p">&gt;&lt;</span><span class="nt">td</span><span class="p">&gt;</span>35.000 đ<span class="p">&lt;/</span><span class="nt">td</span><span class="p">&gt;&lt;/</span><span class="nt">tr</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">tr</span><span class="p">&gt;&lt;</span><span class="nt">th</span> <span class="na">scope</span><span class="o">=</span><span class="s">"row"</span><span class="p">&gt;</span>Trà đào<span class="p">&lt;/</span><span class="nt">th</span><span class="p">&gt;&lt;</span><span class="nt">td</span><span class="p">&gt;</span>45.000 đ<span class="p">&lt;/</span><span class="nt">td</span><span class="p">&gt;&lt;/</span><span class="nt">tr</span><span class="p">&gt;</span>
+  <span class="p">&lt;/</span><span class="nt">tbody</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">table</span><span class="p">&gt;</span>
+</pre></div>
+<h3 id="s8.3"><span class="n">8.3</span> Thêm biểu mẫu và kiểm tra</h3>
+<p>Dán biểu mẫu ở mục 4 vào vùng đặt bàn. Mở trang bằng trình duyệt, rút chuột ra và chỉ dùng Tab, Shift+Tab, Enter. Cuối cùng dán toàn bộ mã vào validator: mục tiêu là không còn lỗi nào.</p>
+<p>Khi khung đã vững, sang bài <a href="02-css3.html">CSS3</a> để tạo kiểu và <a href="12-web-accessibility.html">Web Accessibility (a11y)</a> để kiểm tra kỹ phần tiếp cận.</p>
+<h2 id="s9"><span class="n">9</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Viết trang giới thiệu bản thân có đủ <code>header</code>, <code>nav</code>, <code>main</code>, <code>footer</code> và một biểu mẫu liên hệ. Kiểm tra tại <a target="_blank" rel="noopener" href="https://validator.w3.org">validator.w3.org</a>.</li>
+<li>Tắt CSS rồi đọc lại trang: thứ tự nội dung có còn hợp lý không?</li>
+<li>Chỉ dùng phím Tab và Enter để điền hết biểu mẫu.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong><code>defer</code> khác <code>async</code> thế nào?</strong> Cả hai tải song song. <code>defer</code> chạy đúng thứ tự sau khi phân tích xong HTML; <code>async</code> chạy ngay khi tải xong, không giữ thứ tự.</p>
+<p><strong>Khi nào dùng <code>&lt;article&gt;</code> thay cho <code>&lt;section&gt;</code>?</strong> Khi nội dung tách ra đăng nơi khác vẫn có nghĩa, ví dụ một bài viết hay một bình luận.</p>
+</div>
+<h2 id="s10"><span class="n">10</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Nút &quot;Xoá&quot; mở hộp xác nhận nên dùng thẻ nào?</legend><button type="button" data-ok="0"><code>&lt;a href=&quot;#&quot;&gt;</code></button><button type="button" data-ok="1"><code>&lt;button type=&quot;button&quot;&gt;</code></button><button type="button" data-ok="0"><code>&lt;div onclick&gt;</code></button><p class="why" hidden>Đây là hành động, không phải điều hướng. <code>&lt;button&gt;</code> có sẵn focus, phím Enter và Space, vai trò cho trình đọc màn hình.</p></fieldset><fieldset><legend>Trường nhập có <code>id</code> nhưng thiếu <code>name</code> thì chuyện gì xảy ra khi gửi biểu mẫu?</legend><button type="button" data-ok="0">Trình duyệt dùng <code>id</code> thay thế</button><button type="button" data-ok="1">Giá trị của trường không được gửi đi</button><button type="button" data-ok="0">Biểu mẫu báo lỗi và không gửi</button><p class="why" hidden>Trình duyệt chỉ gửi các cặp <code>name=giá trị</code>. <code>id</code> dùng để nối <code>&lt;label&gt;</code> và cho CSS, JavaScript.</p></fieldset><fieldset><legend>Ảnh lớn ở đầu trang nên đặt thuộc tính nào?</legend><button type="button" data-ok="0"><code>loading=&quot;lazy&quot;</code></button><button type="button" data-ok="1"><code>width</code>, <code>height</code> và <code>fetchpriority=&quot;high&quot;</code></button><button type="button" data-ok="0"><code>alt=&quot;&quot;</code> cho mọi trường hợp</button><p class="why" hidden>Ảnh đầu trang thường là phần tử LCP, cần tải sớm. Có sẵn kích thước thì trang không bị giật. <code>alt=&quot;&quot;</code> chỉ dành cho ảnh trang trí.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://developer.mozilla.org/en-US/docs/Web/HTML">MDN HTML</a>, <a target="_blank" rel="noopener" href="https://html.spec.whatwg.org/">HTML Living Standard</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><span></span><a class="nx" href="02-css3.html"><span>Bài tiếp theo</span><b>CSS3</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

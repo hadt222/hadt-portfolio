@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM APIs | Full-stack tutorial</title>
+<meta name="description" content="Gọi mô hình ngôn ngữ lớn từ backend: message, token, streaming, tool, dữ liệu có cấu trúc và chi phí">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s12" data-n="82">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">12.1 LLM APIs</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">12. AI Integration, tích hợp AI</p><h1>LLM APIs</h1><p class="vi">Gọi mô hình ngôn ngữ lớn từ backend: message, token, streaming, tool, dữ liệu có cấu trúc và chi phí</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="82-llm-apis.html" aria-current=page data-n="82">LLM APIs</a></li><li><a href="83-ai-sdks.html" data-n="83">AI SDKs</a></li><li><a href="84-prompt-engineering.html" data-n="84">Prompt</a></li><li><a href="85-vector-databases.html" data-n="85">Vector DB</a></li><li><a href="86-rag.html" data-n="86">RAG</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">LLM hoạt động thế nào, nhìn từ phía lập trình viên</a></li><li><a href="#s2">Lời gọi đầu tiên</a></li><li><a href="#s3">Hội thoại nhiều lượt</a></li><li><a href="#s4">Streaming</a></li><li><a href="#s5">Dữ liệu có cấu trúc</a></li><li><a href="#s6">Tool use: cho mô hình gọi hàm</a></li><li><a href="#s7">Chọn mô hình và tính tiền</a></li><li><a href="#s8">Độ tin cậy</a></li><li><a href="#s9">Làm từng bước: API tóm tắt có hạn mức</a></li><li><a href="#s10">Thực hành và ôn tập</a></li><li><a href="#s11">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Chi phí</div><div class="lf"><span>Giá vào, ra</span><span>Prompt caching</span><span>Batch</span></div></div><div class="br k-rose"><div class="bl">Độ tin cậy</div><div class="lf"><span>Timeout, retry</span><span>Giới hạn tốc độ</span></div></div><div class="br k-teal"><div class="bl">An toàn</div><div class="lf"><span>Khoá ở server</span><span>Prompt injection</span></div></div></div><div class="ct">LLM APIs</div><div class="sd r"><div class="br k-blue"><div class="bl">Nền tảng</div><div class="lf"><span>Token</span><span>Context window</span><span>Không có trí nhớ</span></div></div><div class="br k-green"><div class="bl">Gọi API</div><div class="lf"><span>messages, system</span><span>max_tokens</span><span>stop_reason</span></div></div><div class="br k-violet"><div class="bl">Tính năng</div><div class="lf"><span>Streaming</span><span>Structured output</span><span>Tool use</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: LLM APIs</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> LLM hoạt động thế nào, nhìn từ phía lập trình viên</h2>
+<p>Mô hình nhận một chuỗi <strong>token</strong> (mẩu chữ) và sinh tiếp từng token một. Hai điều cần nhớ:</p>
+<ul>
+<li>API <strong>không có trí nhớ</strong>: mỗi lần gọi phải gửi lại cả cuộc trò chuyện.</li>
+<li>Kết quả có thể khác nhau giữa các lần và <strong>có thể sai một cách tự tin</strong>. Phần mềm của bạn phải tính tới điều đó.</li>
+</ul>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;u&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;l&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: true, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="u" data-r="0"><b>Trình duyệt</b></div></div><div class="cl"><div class="nd k-violet" data-id="b" data-r="0"><b>Backend của bạn</b><span>xác thực, hạn mức, khoá API</span></div></div><div class="cl"><div class="nd k-amber" data-id="l" data-r="0"><b>LLM API</b></div></div></div><div class="rw"><div class="cl"></div><div class="cl"><div class="nd k-green" data-id="d" data-r="1"><b>PostgreSQL</b><span>lịch sử trò chuyện</span></div></div><div class="cl"></div></div></div></div><figcaption><b>Hình 2.</b> Frontend không bao giờ gọi thẳng nhà cung cấp</figcaption></figure>
+
+<p>Bài này dùng Claude API làm ví dụ. Các nhà cung cấp khác (OpenAI, Google) có cùng khái niệm, chỉ khác tên trường.</p>
+<h2 id="s2"><span class="n">2</span> Lời gọi đầu tiên</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npm<span class="w"> </span>install<span class="w"> </span>@anthropic-ai/sdk<span class="w"> </span>zod
+<span class="nb">export</span><span class="w"> </span><span class="nv">ANTHROPIC_API_KEY</span><span class="o">=</span>...<span class="w">        </span><span class="c1"># chỉ đặt ở server, không đưa vào Git</span>
+</pre></div>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="nx">Anthropic</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@anthropic-ai/sdk'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">client</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">Anthropic</span><span class="p">();</span><span class="w">                 </span><span class="c1">// tự đọc ANTHROPIC_API_KEY</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">res</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">client</span><span class="p">.</span><span class="nx">messages</span><span class="p">.</span><span class="nx">create</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">model</span><span class="o">:</span><span class="w"> </span><span class="s1">'claude-opus-5-6'</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">max_tokens</span><span class="o">:</span><span class="w"> </span><span class="kt">16000</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">system</span><span class="o">:</span><span class="w"> </span><span class="s1">'Bạn là trợ lý của cửa hàng áo quần. Trả lời ngắn gọn bằng tiếng Việt.'</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">messages</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">role</span><span class="o">:</span><span class="w"> </span><span class="s1">'user'</span><span class="p">,</span><span class="w"> </span><span class="nx">content</span><span class="o">:</span><span class="w"> </span><span class="s1">'Áo cotton giặt máy được không?'</span><span class="w"> </span><span class="p">}],</span>
+<span class="p">});</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">text</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">content</span><span class="p">.</span><span class="nx">filter</span><span class="p">((</span><span class="nx">b</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">b</span><span class="p">.</span><span class="kr">type</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s1">'text'</span><span class="p">).</span><span class="nx">map</span><span class="p">((</span><span class="nx">b</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">b</span><span class="p">.</span><span class="nx">text</span><span class="p">).</span><span class="nx">join</span><span class="p">(</span><span class="s1">''</span><span class="p">);</span>
+<span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">text</span><span class="p">,</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">stop_reason</span><span class="p">,</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">usage</span><span class="p">.</span><span class="nx">input_tokens</span><span class="p">,</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">usage</span><span class="p">.</span><span class="nx">output_tokens</span><span class="p">);</span>
+</pre></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th><code>stop_reason</code></th>
+<th>Nghĩa là</th>
+<th>Việc cần làm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>end_turn</code></td>
+<td>Trả lời xong</td>
+<td>Dùng kết quả</td>
+</tr>
+<tr>
+<td><code>max_tokens</code></td>
+<td>Bị cắt giữa chừng</td>
+<td>Tăng giới hạn hoặc báo người dùng</td>
+</tr>
+<tr>
+<td><code>tool_use</code></td>
+<td>Muốn gọi hàm của bạn</td>
+<td>Chạy hàm, gửi kết quả lại</td>
+</tr>
+<tr>
+<td><code>refusal</code></td>
+<td>Từ chối trả lời</td>
+<td>Hiện thông báo phù hợp</td>
+</tr>
+<tr>
+<td><code>schema_enforcement_failed</code></td>
+<td>Kết quả không khớp schema</td>
+<td>Bỏ kết quả, có thể gửi lại</td>
+</tr>
+</tbody>
+</table></div>
+<p>Các mô hình mới tự suy nghĩ trước khi trả lời, và phần suy nghĩ <strong>cũng tính vào <code>max_tokens</code></strong>. Đặt quá thấp thì câu trả lời bị cắt trước khi kịp bắt đầu. Đây là mức trần, bạn chỉ trả tiền cho số token thật sự sinh ra.</p>
+<h2 id="s3"><span class="n">3</span> Hội thoại nhiều lượt</h2>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Lần gọi sau phải mang theo mọi lượt trước" viewBox="0 0 672 246"><defs><marker id="g3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="112.0" y1="36" x2="112.0" y2="246" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="37.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="112.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Người dùng</text><line x1="336.0" y1="36" x2="336.0" y2="246" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="261.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="336.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">Backend</text><line x1="560.0" y1="36" x2="560.0" y2="246" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="485.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="560.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">LLM</text><g class="st"><text x="224.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">&quot;Áo này có màu xanh không?&quot;</text><line x1="113.0" y1="70" x2="334.0" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><text x="448.0" y="90" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">[câu hỏi 1]</text><line x1="337.0" y1="95" x2="558.0" y2="95" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><text x="448.0" y="115" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">&quot;Có, xanh navy và xanh rêu&quot;</text><line x1="559.0" y1="120" x2="338.0" y2="120" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g3)"/></g><g class="st"><text x="224.0" y="140" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">&quot;Màu thứ hai còn size L không?&quot;</text><line x1="113.0" y1="145" x2="334.0" y2="145" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><text x="448.0" y="165" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">[câu hỏi 1, trả lời 1, câu hỏi 2]</text><line x1="337.0" y1="170" x2="558.0" y2="170" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><text x="448.0" y="190" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">hiểu &quot;màu thứ hai&quot; là xanh rêu</text><line x1="559.0" y1="195" x2="338.0" y2="195" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g3)"/></g><g class="st"><rect x="14" y="208" width="644" height="22" rx="5" fill="var(--amber-b)" stroke="var(--amber)" stroke-opacity=".5"/><text x="336.0" y="223" font-size="10.8" fill="var(--amber)" text-anchor="middle">Lịch sử dài thì tốn tiền: tóm tắt hoặc bỏ bớt lượt cũ</text></g></svg></div><figcaption><b>Hình 3.</b> Lần gọi sau phải mang theo mọi lượt trước</figcaption></figure>
+
+
+<section class="play pc" data-k="js"><div class="ph"><b>API không có trí nhớ: thử bỏ lịch sử và xem chuyện gì xảy ra</b><span>Sửa rồi bấm Chạy</span></div><div class="pb"><textarea id="play56" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="24">// Mô hình giả, chỉ trả lời dựa trên đúng những gì được gửi trong lần gọi này
+async function goiMoHinh(messages) {
+  const tatCa = messages.map(m =&gt; m.content).join(&#x27; &#x27;);
+  const cuoi = messages.at(-1).content;
+  if (/tên (tôi|mình) là gì/i.test(cuoi)) {
+    const ten = /tên (?:tôi|mình) là (?!gì)(\S+)/i.exec(tatCa)?.[1];
+    return ten ? `Bạn tên ${ten}.` : &#x27;Tôi không biết tên bạn.&#x27;;
+  }
+  return &#x27;Chào bạn!&#x27;;
+}
+const hoi = [&#x27;Tên mình là Lan&#x27;, &#x27;Tên mình là gì?&#x27;];
+
+for (const nho of [false, true]) {
+  console.log(nho ? &#x27;--- Gửi kèm lịch sử ---&#x27; : &#x27;--- Chỉ gửi câu mới ---&#x27;);
+  const lichSu = [];
+  for (const h of hoi) {
+    lichSu.push({ role: &#x27;user&#x27;, content: h });
+    const gui = nho ? [...lichSu] : [lichSu.at(-1)];
+    const tra = await goiMoHinh(gui);
+    lichSu.push({ role: &#x27;assistant&#x27;, content: tra });
+    console.log(`gửi ${gui.length} tin | ${h} -&gt; ${tra}`);
+  }
+}</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<h2 id="s4"><span class="n">4</span> Streaming</h2>
+<p>Câu trả lời dài mất nhiều giây. Streaming hiện chữ ngay khi sinh ra, người dùng thấy nhanh hơn nhiều.</p>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="nx">Anthropic</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@anthropic-ai/sdk'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">express</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'express'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">client</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">Anthropic</span><span class="p">();</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">app</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">express</span><span class="p">().</span><span class="nx">use</span><span class="p">(</span><span class="nx">express</span><span class="p">.</span><span class="nx">json</span><span class="p">({</span><span class="w"> </span><span class="nx">limit</span><span class="o">:</span><span class="w"> </span><span class="s1">'20kb'</span><span class="w"> </span><span class="p">}));</span>
+
+<span class="nx">app</span><span class="p">.</span><span class="nx">post</span><span class="p">(</span><span class="s1">'/api/chat'</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">req</span><span class="p">,</span><span class="w"> </span><span class="nx">res</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">cauHoi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">String</span><span class="p">(</span><span class="nx">req</span><span class="p">.</span><span class="nx">body</span><span class="o">?</span><span class="p">.</span><span class="nx">cauHoi</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s1">''</span><span class="p">).</span><span class="nx">slice</span><span class="p">(</span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="mf">4000</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">cauHoi</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">status</span><span class="p">(</span><span class="mf">400</span><span class="p">).</span><span class="nx">json</span><span class="p">({</span><span class="w"> </span><span class="nx">error</span><span class="o">:</span><span class="w"> </span><span class="s1">'Thiếu câu hỏi'</span><span class="w"> </span><span class="p">});</span><span class="w"> </span><span class="k">return</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+
+<span class="w">  </span><span class="nx">res</span><span class="p">.</span><span class="nx">setHeader</span><span class="p">(</span><span class="s1">'content-type'</span><span class="p">,</span><span class="w"> </span><span class="s1">'text/plain; charset=utf-8'</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">stream</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">client</span><span class="p">.</span><span class="nx">messages</span><span class="p">.</span><span class="nx">stream</span><span class="p">({</span>
+<span class="w">    </span><span class="nx">model</span><span class="o">:</span><span class="w"> </span><span class="s1">'claude-opus-5-6'</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">max_tokens</span><span class="o">:</span><span class="w"> </span><span class="kt">64000</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">messages</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">role</span><span class="o">:</span><span class="w"> </span><span class="s1">'user'</span><span class="p">,</span><span class="w"> </span><span class="nx">content</span><span class="o">:</span><span class="w"> </span><span class="kt">cauHoi</span><span class="w"> </span><span class="p">}],</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="w">  </span><span class="nx">res</span><span class="p">.</span><span class="nx">on</span><span class="p">(</span><span class="s1">'close'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">res</span><span class="p">.</span><span class="nx">writableFinished</span><span class="p">)</span><span class="w"> </span><span class="nx">stream</span><span class="p">.</span><span class="nx">abort</span><span class="p">();</span><span class="w"> </span><span class="p">});</span><span class="w">   </span><span class="c1">// người dùng rời đi thì dừng, khỏi tốn tiền</span>
+<span class="w">  </span><span class="nx">stream</span><span class="p">.</span><span class="nx">on</span><span class="p">(</span><span class="s1">'text'</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">t</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">write</span><span class="p">(</span><span class="nx">t</span><span class="p">);</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">cuoi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">stream</span><span class="p">.</span><span class="nx">finalMessage</span><span class="p">();</span>
+<span class="w">    </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="s1">'token'</span><span class="p">,</span><span class="w"> </span><span class="nx">cuoi</span><span class="p">.</span><span class="nx">usage</span><span class="p">.</span><span class="nx">output_tokens</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">console</span><span class="p">.</span><span class="nx">error</span><span class="p">(</span><span class="nx">e</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">res</span><span class="p">.</span><span class="nx">destroyed</span><span class="p">)</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">write</span><span class="p">(</span><span class="s1">'\n[Có lỗi, vui lòng thử lại]'</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="nx">res</span><span class="p">.</span><span class="nx">end</span><span class="p">();</span>
+<span class="p">});</span>
+<span class="nx">app</span><span class="p">.</span><span class="nx">listen</span><span class="p">(</span><span class="mf">3000</span><span class="p">);</span>
+</pre></div>
+<h2 id="s5"><span class="n">5</span> Dữ liệu có cấu trúc</h2>
+<p>Khi code cần đọc kết quả, đừng nhờ "hãy trả JSON" rồi tự tách chuỗi. Đưa schema để API ép đúng dạng.</p>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="nx">Anthropic</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@anthropic-ai/sdk'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">zodOutputFormat</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@anthropic-ai/sdk/helpers/zod'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">z</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'zod'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">PhanLoai</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">z</span><span class="p">.</span><span class="nx">object</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">chuDe</span><span class="o">:</span><span class="w"> </span><span class="kt">z.enum</span><span class="p">([</span><span class="s1">'giao-hang'</span><span class="p">,</span><span class="w"> </span><span class="s1">'doi-tra'</span><span class="p">,</span><span class="w"> </span><span class="s1">'thanh-toan'</span><span class="p">,</span><span class="w"> </span><span class="s1">'khac'</span><span class="p">]),</span>
+<span class="w">  </span><span class="nx">khanCap</span><span class="o">:</span><span class="w"> </span><span class="kt">z.boolean</span><span class="p">(),</span>
+<span class="w">  </span><span class="nx">tomTat</span><span class="o">:</span><span class="w"> </span><span class="kt">z.string</span><span class="p">(),</span>
+<span class="p">});</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">client</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">Anthropic</span><span class="p">();</span>
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">phanLoai</span><span class="p">(</span><span class="nx">thu</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">client</span><span class="p">.</span><span class="nx">messages</span><span class="p">.</span><span class="nx">parse</span><span class="p">({</span>
+<span class="w">    </span><span class="nx">model</span><span class="o">:</span><span class="w"> </span><span class="s1">'claude-haiku-5-5'</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">max_tokens</span><span class="o">:</span><span class="w"> </span><span class="kt">4096</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">messages</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">role</span><span class="o">:</span><span class="w"> </span><span class="s1">'user'</span><span class="p">,</span><span class="w"> </span><span class="nx">content</span><span class="o">:</span><span class="w"> </span><span class="sb">`Phân loại thư khách hàng sau:\n&lt;thu&gt;</span><span class="si">${</span><span class="nx">thu</span><span class="si">}</span><span class="sb">&lt;/thu&gt;`</span><span class="w"> </span><span class="p">}],</span>
+<span class="w">    </span><span class="nx">output_config</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">format</span><span class="o">:</span><span class="w"> </span><span class="kt">zodOutputFormat</span><span class="p">(</span><span class="nx">PhanLoai</span><span class="p">)</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">r</span><span class="p">.</span><span class="nx">parsed_output</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="sb">`Không phân loại được: </span><span class="si">${</span><span class="nx">r</span><span class="p">.</span><span class="nx">stop_reason</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">parsed_output</span><span class="p">;</span><span class="w">                      </span><span class="c1">// có kiểu đầy đủ</span>
+<span class="p">}</span>
+</pre></div>
+<h2 id="s6"><span class="n">6</span> Tool use: cho mô hình gọi hàm</h2>
+<p>Mô hình không tự chạy gì cả. Nó <strong>đề nghị</strong> gọi hàm với tham số, code của bạn quyết định có chạy không.</p>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="nx">Anthropic</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@anthropic-ai/sdk'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">betaZodTool</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@anthropic-ai/sdk/helpers/beta/zod'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">z</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'zod'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">client</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">Anthropic</span><span class="p">();</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">traLoi</span><span class="p">(</span><span class="nx">userId</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">,</span><span class="w"> </span><span class="nx">cauHoi</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">traDon</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">betaZodTool</span><span class="p">({</span>
+<span class="w">    </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">'tra_don_hang'</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s1">'Tra trạng thái đơn hàng của khách đang trò chuyện. Dùng khi khách hỏi đơn đang ở đâu.'</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">inputSchema</span><span class="o">:</span><span class="w"> </span><span class="kt">z.object</span><span class="p">({</span><span class="w"> </span><span class="nx">maDon</span><span class="o">:</span><span class="w"> </span><span class="kt">z.number</span><span class="p">().</span><span class="kr">int</span><span class="p">()</span><span class="w"> </span><span class="p">}),</span>
+<span class="w">    </span><span class="c1">// userId lấy từ phiên đăng nhập, KHÔNG để mô hình truyền vào</span>
+<span class="w">    </span><span class="nx">run</span><span class="o">:</span><span class="w"> </span><span class="kt">async</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">maDon</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="nx">layDon</span><span class="p">(</span><span class="nx">userId</span><span class="p">,</span><span class="w"> </span><span class="nx">maDon</span><span class="p">)),</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">client</span><span class="p">.</span><span class="nx">beta</span><span class="p">.</span><span class="nx">messages</span><span class="p">.</span><span class="nx">toolRunner</span><span class="p">({</span>
+<span class="w">    </span><span class="nx">model</span><span class="o">:</span><span class="w"> </span><span class="s1">'claude-opus-5-6'</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">max_tokens</span><span class="o">:</span><span class="w"> </span><span class="kt">16000</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">max_iterations</span><span class="o">:</span><span class="w"> </span><span class="kt">5</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">tools</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="nx">traDon</span><span class="p">],</span>
+<span class="w">    </span><span class="nx">messages</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">role</span><span class="o">:</span><span class="w"> </span><span class="s1">'user'</span><span class="p">,</span><span class="w"> </span><span class="nx">content</span><span class="o">:</span><span class="w"> </span><span class="kt">cauHoi</span><span class="w"> </span><span class="p">}],</span>
+<span class="w">  </span><span class="p">});</span><span class="w">                                          </span><span class="c1">// await để nhận câu trả lời cuối</span>
+<span class="p">}</span>
+<span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">layDon</span><span class="p">(</span><span class="nx">userId</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">,</span><span class="w"> </span><span class="nx">maDon</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">userId</span><span class="p">,</span><span class="w"> </span><span class="nx">maDon</span><span class="p">,</span><span class="w"> </span><span class="nx">trangThai</span><span class="o">:</span><span class="w"> </span><span class="s1">'đang giao'</span><span class="p">,</span><span class="w"> </span><span class="nx">duKien</span><span class="o">:</span><span class="w"> </span><span class="s1">'2026-12-30'</span><span class="w"> </span><span class="p">};</span>
+<span class="p">}</span>
+</pre></div>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:52px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;tool_use&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;k\u1ebft qu\u1ea3&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>Câu hỏi</b></div></div><div class="cl"><div class="nd k-amber" data-id="b" data-r="0"><b>LLM</b></div></div><div class="cl"><div class="nd k-green" data-id="c" data-r="0"><b>Trả lời cuối</b></div></div></div><div class="rw"><div class="cl"></div><div class="cl"><div class="nd k-violet" data-id="d" data-r="1"><b>Code của bạn</b><span>kiểm tra quyền, chạy hàm</span></div></div><div class="cl"></div></div></div></div><figcaption><b>Hình 4.</b> Vòng lặp tool use</figcaption></figure>
+
+
+<figure class="trf"><div class="fs"><div class="trace" data-s="[{&quot;l&quot;: [1], &quot;v&quot;: [[&quot;user: đơn 42 đâu?&quot;], [], [&quot;bạn&quot;]], &quot;t&quot;: &quot;Mọi thứ bắt đầu với một tin nhắn.&quot;}, {&quot;l&quot;: [2], &quot;v&quot;: [[&quot;user: đơn 42 đâu?&quot;], [&quot;tool_use&quot;], [&quot;mô hình&quot;]], &quot;t&quot;: &quot;Mô hình không trả lời mà &lt;b&gt;đề nghị&lt;/b&gt; gọi &lt;code&gt;tra_don_hang&lt;/code&gt; với &lt;code&gt;maDon: 42&lt;/code&gt;.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;user: đơn 42 đâu?&quot;, &quot;assistant: tool_use&quot;], [&quot;tool_use&quot;], [&quot;bạn&quot;]], &quot;t&quot;: &quot;Lưu nguyên &lt;code&gt;res.content&lt;/code&gt;, gồm cả khối suy nghĩ. Bỏ bớt khối nào là lần gọi sau có thể lỗi.&quot;}, {&quot;l&quot;: [4], &quot;v&quot;: [[&quot;user: đơn 42 đâu?&quot;, &quot;assistant: tool_use&quot;], [&quot;tool_use&quot;], [&quot;code của bạn&quot;]], &quot;t&quot;: &quot;Kiểm tra quyền rồi mới chạy. Hàm lỗi thì vẫn gửi lại kết quả với &lt;code&gt;is_error: true&lt;/code&gt;.&quot;}, {&quot;l&quot;: [5], &quot;v&quot;: [[&quot;user: đơn 42 đâu?&quot;, &quot;assistant: tool_use&quot;, &quot;user: tool_result&quot;], [&quot;tool_use&quot;], [&quot;bạn&quot;]], &quot;t&quot;: &quot;&lt;code&gt;tool_use_id&lt;/code&gt; phải khớp. Nhiều tool được gọi cùng lúc thì trả mọi kết quả trong &lt;b&gt;một&lt;/b&gt; tin nhắn.&quot;}, {&quot;l&quot;: [6], &quot;v&quot;: [[&quot;user: đơn 42 đâu?&quot;, &quot;assistant: tool_use&quot;, &quot;user: tool_result&quot;], [&quot;end_turn&quot;], [&quot;mô hình&quot;]], &quot;t&quot;: &quot;&amp;quot;Đơn 42 đang giao, dự kiến tới ngày 30.&amp;quot; &lt;code&gt;toolRunner&lt;/code&gt; làm giúp bạn cả vòng lặp này.&quot;}]"><pre class="tc hl"><span class="ln" data-n="1"><i>1</i><span class="nx">messages</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="nx">câu</span><span class="w"> </span><span class="nx">hỏi</span><span class="p">]</span></span><span class="ln" data-n="2"><i>2</i><span class="nx">res</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">client</span><span class="p">.</span><span class="nx">messages</span><span class="p">.</span><span class="nx">create</span><span class="p">({</span><span class="w"> </span><span class="nx">tools</span><span class="p">,</span><span class="w"> </span><span class="nx">messages</span><span class="w"> </span><span class="p">})</span></span><span class="ln" data-n="3"><i>3</i><span class="nx">messages</span><span class="p">.</span><span class="nx">push</span><span class="p">({</span><span class="w"> </span><span class="nx">role</span><span class="o">:</span><span class="w"> </span><span class="s1">'assistant'</span><span class="p">,</span><span class="w"> </span><span class="nx">content</span><span class="o">:</span><span class="w"> </span><span class="kt">res.content</span><span class="w"> </span><span class="p">})</span></span><span class="ln" data-n="4"><i>4</i><span class="nx">ketQua</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">tra_don_hang</span><span class="p">({</span><span class="w"> </span><span class="nx">maDon</span><span class="o">:</span><span class="w"> </span><span class="kt">42</span><span class="w"> </span><span class="p">})</span></span><span class="ln" data-n="5"><i>5</i><span class="nx">messages</span><span class="p">.</span><span class="nx">push</span><span class="p">({</span><span class="w"> </span><span class="nx">role</span><span class="o">:</span><span class="w"> </span><span class="s1">'user'</span><span class="p">,</span><span class="w"> </span><span class="nx">content</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="nx">tool_result</span><span class="p">]</span><span class="w"> </span><span class="p">})</span></span><span class="ln" data-n="6"><i>6</i><span class="nx">res</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">client</span><span class="p">.</span><span class="nx">messages</span><span class="p">.</span><span class="nx">create</span><span class="p">({</span><span class="w"> </span><span class="nx">tools</span><span class="p">,</span><span class="w"> </span><span class="nx">messages</span><span class="w"> </span><span class="p">})</span></span></pre><div class="tg" style="--n:3"><div class="tcl k-blue"><h4>messages</h4><div class="tv"></div></div><div class="tcl k-green"><h4>stop_reason</h4><div class="tv"></div></div><div class="tcl k-violet"><h4>Ai làm việc</h4><div class="tv"></div></div></div><p class="tn" aria-live="polite"></p><div class="ctl"><button type="button" data-a="p">Bước trước</button><button type="button" data-a="n" class="pri">Bước tiếp</button><span class="tk"></span></div></div></div><figcaption><b>Hình 5.</b> Mảng messages lớn dần qua từng bước của vòng lặp</figcaption></figure>
+
+<h2 id="s7"><span class="n">7</span> Chọn mô hình và tính tiền</h2>
+<p>Giá Claude API tháng 12/2026, tính theo triệu token:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Mô hình</th>
+<th>Vào</th>
+<th>Ra</th>
+<th>Hợp với</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>claude-fable-5-2</code></td>
+<td>$8</td>
+<td>$40</td>
+<td>Suy luận khó nhất, tác vụ rất dài</td>
+</tr>
+<tr>
+<td><code>claude-opus-5-6</code></td>
+<td>$4</td>
+<td>$20</td>
+<td>Lựa chọn khởi đầu cho hầu hết việc</td>
+</tr>
+<tr>
+<td><code>claude-sonnet-5-6</code></td>
+<td>$2</td>
+<td>$10</td>
+<td>Cân bằng tốc độ và chất lượng</td>
+</tr>
+<tr>
+<td><code>claude-haiku-5-5</code></td>
+<td>từ $0,10</td>
+<td>từ $0,50</td>
+<td>Phân loại, trích xuất, khối lượng lớn</td>
+</tr>
+</tbody>
+</table></div>
+<div class="code"><div class="cb"><span>js</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kd">const</span><span class="w"> </span><span class="nx">chiPhi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">vao</span><span class="p">,</span><span class="w"> </span><span class="nx">ra</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">gia</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="nx">vao</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">gia</span><span class="p">.</span><span class="nx">vao</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">ra</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">gia</span><span class="p">.</span><span class="nx">ra</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">1e6</span><span class="p">;</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">motLuot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">chiPhi</span><span class="p">({</span><span class="w"> </span><span class="nx">vao</span><span class="o">:</span><span class="w"> </span><span class="mf">3000</span><span class="p">,</span><span class="w"> </span><span class="nx">ra</span><span class="o">:</span><span class="w"> </span><span class="mf">500</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">vao</span><span class="o">:</span><span class="w"> </span><span class="mf">4</span><span class="p">,</span><span class="w"> </span><span class="nx">ra</span><span class="o">:</span><span class="w"> </span><span class="mf">20</span><span class="w"> </span><span class="p">});</span>
+<span class="nx">motLuot</span><span class="p">.</span><span class="nx">toFixed</span><span class="p">(</span><span class="mf">3</span><span class="p">)</span><span class="w">                      </span><span class="c1">// -&gt; 0.022</span>
+<span class="nb">Math</span><span class="p">.</span><span class="nx">round</span><span class="p">(</span><span class="nx">motLuot</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">10</span><span class="nx">_000</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">30</span><span class="p">)</span><span class="w">       </span><span class="c1">// -&gt; 6600</span>
+</pre></div>
+<p>Mười nghìn lượt mỗi ngày là khoảng 6.600 USD mỗi tháng. Cách giảm:</p>
+<ul>
+<li><strong>Prompt caching:</strong> phần đầu lặp lại (hướng dẫn, tài liệu) chỉ tính 5% giá vào khi đọc lại từ cache (với Opus 5.6 và Sonnet 5.6), đổi lại lần ghi đầu tính 125%. Thêm <code>cache_control: { type: 'ephemeral' }</code> và để phần cố định <strong>lên trước</strong>.</li>
+<li><strong>Batch API:</strong> giảm 50% cho việc không gấp.</li>
+<li>Mô hình nhỏ cho việc dễ. Hạ <code>effort</code> cho việc đơn giản và giới hạn số lượt mỗi người dùng.</li>
+</ul>
+
+<section class="play pc" data-k="js"><div class="ph"><b>Máy tính chi phí: đổi số lượt, độ dài và mô hình</b><span>Sửa rồi bấm Chạy</span></div><div class="pb"><textarea id="play57" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="15">const GIA = {                                   // USD cho một triệu token, tháng 12/2026
+  &#x27;claude-opus-5-6&#x27;:   { vao: 4,   ra: 20,  doc: 0.20 },
+  &#x27;claude-sonnet-5-6&#x27;: { vao: 2,   ra: 10,  doc: 0.10 },
+};
+const GHI = 1.25;                               // ghi cache 5 phút tính 125% giá vào
+const viec = { luotNgay: 10_000, coDinh: 2500, thayDoi: 500, ra: 500, tiLeTrung: 0.9 };
+
+for (const [ten, g] of Object.entries(GIA)) {
+  const { luotNgay, coDinh, thayDoi, ra, tiLeTrung: t } = viec;
+  const khong = (coDinh + thayDoi) * g.vao + ra * g.ra;
+  const co = coDinh * (t * g.doc + (1 - t) * g.vao * GHI) + thayDoi * g.vao + ra * g.ra;
+  const thang = (x) =&gt; &#x27;$&#x27; + Math.round(x / 1e6 * luotNgay * 30).toLocaleString(&#x27;vi-VN&#x27;);
+  console.log(ten.padEnd(19), &#x27;không cache&#x27;, thang(khong).padStart(7), &#x27;| có cache&#x27;, thang(co).padStart(7));
+}</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<p>Sau khi có cache, phần lớn tiền nằm ở token <strong>ra</strong>. Yêu cầu trả lời ngắn gọn ngay trong prompt là cách tiết kiệm tiếp theo.</p>
+<h2 id="s8"><span class="n">8</span> Độ tin cậy</h2>
+<p>SDK tự thử lại lỗi 429, 5xx và lỗi mạng (mặc định 2 lần). Bạn vẫn cần đặt <code>timeout</code>, có phương án khi dịch vụ ngừng, và ghi lại token, độ trễ, <code>stop_reason</code> của mỗi lần gọi.</p>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Đưa khoá API vào biến <code>VITE_</code> hoặc <code>NEXT_PUBLIC_</code>: ai cũng lấy được và tiêu tiền của bạn.</li>
+<li>Không giới hạn theo người dùng: một người viết vòng lặp là hết ngân sách.</li>
+<li>Hiển thị thẳng HTML do mô hình sinh ra: nguy cơ XSS.</li>
+<li>Cho tool quyền xoá hoặc chuyển tiền mà không có bước người dùng xác nhận.</li>
+<li>Tin rằng mô hình tính toán hay trích số liệu luôn đúng. Việc cần chính xác thì để code làm.</li>
+</ul>
+</div>
+<h2 id="s9"><span class="n">9</span> Làm từng bước: API tóm tắt có hạn mức</h2>
+<h3 id="s9.1"><span class="n">9.1</span> Lấy khoá và gọi thử</h3>
+<p>Tạo khoá trong <a target="_blank" rel="noopener" href="https://platform.claude.com">Claude Console</a>, đặt hạn mức chi tiêu cho workspace <strong>trước khi</strong> viết code. Khoá để trong <code>.env</code>, và <code>.env</code> nằm trong <code>.gitignore</code>.</p>
+<h3 id="s9.2"><span class="n">9.2</span> Đếm token trước khi gửi</h3>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="nx">Anthropic</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@anthropic-ai/sdk'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">client</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">Anthropic</span><span class="p">();</span>
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">quaDai</span><span class="p">(</span><span class="nx">vanBan</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">toiDa</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">50</span><span class="nx">_000</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">input_tokens</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">client</span><span class="p">.</span><span class="nx">messages</span><span class="p">.</span><span class="nx">countTokens</span><span class="p">({</span>
+<span class="w">    </span><span class="nx">model</span><span class="o">:</span><span class="w"> </span><span class="s1">'claude-opus-5-6'</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">messages</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">role</span><span class="o">:</span><span class="w"> </span><span class="s1">'user'</span><span class="p">,</span><span class="w"> </span><span class="nx">content</span><span class="o">:</span><span class="w"> </span><span class="kt">vanBan</span><span class="w"> </span><span class="p">}],</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">input_tokens</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="nx">toiDa</span><span class="p">;</span><span class="w">                 </span><span class="c1">// báo người dùng, đừng lặng lẽ cắt bớt</span>
+<span class="p">}</span>
+</pre></div>
+<h3 id="s9.3"><span class="n">9.3</span> Giới hạn theo người dùng</h3>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Redis</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'ioredis'</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">conLuot</span><span class="p">(</span><span class="nx">redis</span><span class="o">:</span><span class="w"> </span><span class="kt">Redis</span><span class="p">,</span><span class="w"> </span><span class="nx">userId</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">,</span><span class="w"> </span><span class="nx">toiDa</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">20</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">khoa</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`ai:</span><span class="si">${</span><span class="nx">userId</span><span class="si">}</span><span class="sb">:</span><span class="si">${</span><span class="ow">new</span><span class="w"> </span><span class="nb">Date</span><span class="p">().</span><span class="nx">toISOString</span><span class="p">().</span><span class="nx">slice</span><span class="p">(</span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="mf">10</span><span class="p">)</span><span class="si">}</span><span class="sb">`</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">redis</span><span class="p">.</span><span class="nx">incr</span><span class="p">(</span><span class="nx">khoa</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">n</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="mf">1</span><span class="p">)</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">redis</span><span class="p">.</span><span class="nx">expire</span><span class="p">(</span><span class="nx">khoa</span><span class="p">,</span><span class="w"> </span><span class="mf">86</span><span class="nx">_400</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">n</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="nx">toiDa</span><span class="p">;</span>
+<span class="p">}</span>
+</pre></div>
+<p>Kiểm tra hạn mức <strong>trước</strong> khi gọi mô hình, trả 429 nếu hết lượt.</p>
+<h3 id="s9.4"><span class="n">9.4</span> Xử lý từng loại lỗi</h3>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="nx">Anthropic</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@anthropic-ai/sdk'</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">thongBao</span><span class="p">(</span><span class="nx">e</span><span class="o">:</span><span class="w"> </span><span class="kt">unknown</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="kt">number</span><span class="p">,</span><span class="w"> </span><span class="kt">string</span><span class="p">]</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="ow">instanceof</span><span class="w"> </span><span class="nx">Anthropic</span><span class="p">.</span><span class="nx">RateLimitError</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">[</span><span class="mf">503</span><span class="p">,</span><span class="w"> </span><span class="s1">'Hệ thống đang bận, thử lại sau ít phút.'</span><span class="p">];</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="ow">instanceof</span><span class="w"> </span><span class="nx">Anthropic</span><span class="p">.</span><span class="nx">BadRequestError</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">[</span><span class="mf">400</span><span class="p">,</span><span class="w"> </span><span class="s1">'Nội dung không xử lý được.'</span><span class="p">];</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="ow">instanceof</span><span class="w"> </span><span class="nx">Anthropic</span><span class="p">.</span><span class="nx">APIConnectionError</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">[</span><span class="mf">502</span><span class="p">,</span><span class="w"> </span><span class="s1">'Không kết nối được dịch vụ AI.'</span><span class="p">];</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="ow">instanceof</span><span class="w"> </span><span class="nx">Anthropic</span><span class="p">.</span><span class="nx">APIError</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">[</span><span class="mf">502</span><span class="p">,</span><span class="w"> </span><span class="s1">'Dịch vụ AI đang gặp sự cố.'</span><span class="p">];</span>
+<span class="w">  </span><span class="k">throw</span><span class="w"> </span><span class="nx">e</span><span class="p">;</span><span class="w">                                     </span><span class="c1">// lỗi của chính bạn thì đừng che</span>
+<span class="p">}</span>
+</pre></div>
+<p>SDK đã tự thử lại hai lần, nên không cần viết thêm vòng lặp thử lại.</p>
+<h3 id="s9.5"><span class="n">9.5</span> Ghi lại mỗi lần gọi</h3>
+<p>Lưu <code>userId</code>, mô hình, <code>usage</code>, độ trễ, <code>stop_reason</code> vào database. Sau một tuần bạn trả lời được: ai dùng nhiều nhất, tính năng nào tốn nhất, bao nhiêu câu bị cắt. Bước tiếp theo: viết chỉ dẫn tốt hơn ở bài <a href="84-prompt-engineering.html">Prompt Engineering</a>.</p>
+<h2 id="s10"><span class="n">10</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Làm API tóm tắt văn bản có streaming, hạn mức 20 lượt mỗi người mỗi ngày.</li>
+<li>Viết <code>phanLoai</code> cho 30 thư mẫu và đo tỉ lệ đúng.</li>
+<li>Thêm tool <code>tim_san_pham</code> đọc từ database của bạn.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>Token là bao nhiêu chữ?</strong> Tuỳ mô hình và ngôn ngữ. Tiếng Việt thường tốn nhiều token hơn tiếng Anh. Dùng API đếm token (<code>client.messages.countTokens</code>) thay vì đoán.</p>
+</div>
+<h2 id="s11"><span class="n">11</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend><code>stop_reason</code> là <code>max_tokens</code>. Chuyện gì xảy ra?</legend><button type="button" data-ok="0">Mô hình đã trả lời xong</button><button type="button" data-ok="1">Câu trả lời bị cắt giữa chừng</button><button type="button" data-ok="0">Hết tiền trong tài khoản</button><p class="why" hidden>Phần suy nghĩ cũng tính vào giới hạn này, nên hãy đặt trần rộng rãi.</p></fieldset><fieldset><legend>Khoá API nên nằm ở đâu?</legend><button type="button" data-ok="0">Biến <code>VITE_API_KEY</code></button><button type="button" data-ok="1">Biến môi trường ở server</button><button type="button" data-ok="0"><code>localStorage</code></button><p class="why" hidden>Mọi thứ gửi xuống trình duyệt đều đọc được.</p></fieldset><fieldset><legend>Khi mô hình trả về <code>tool_use</code>, ai chạy hàm?</legend><button type="button" data-ok="0">Mô hình</button><button type="button" data-ok="1">Code của bạn, sau khi kiểm tra quyền</button><button type="button" data-ok="0">Trình duyệt của người dùng</button><p class="why" hidden>Mô hình chỉ đề nghị. Bạn quyết định có chạy hay không.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://platform.claude.com/docs/en/home">Claude API</a>, <a target="_blank" rel="noopener" href="https://platform.claude.com/docs/en/build-with-claude/structured-outputs">Structured outputs</a>, <a target="_blank" rel="noopener" href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview">Tool use</a>, <a target="_blank" rel="noopener" href="https://platform.openai.com/docs">OpenAI API</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="81-opentelemetry.html"><span>Bài trước</span><b>OpenTelemetry</b></a><a class="nx" href="83-ai-sdks.html"><span>Bài tiếp theo</span><b>AI SDKs</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

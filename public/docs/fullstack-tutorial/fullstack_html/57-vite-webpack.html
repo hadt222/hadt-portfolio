@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vite / Webpack | Full-stack tutorial</title>
+<meta name="description" content="Công cụ build frontend: dev server, HMR, tách mã, tối ưu và biến môi trường">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s9" data-n="57">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">9.4 Vite / Webpack</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">9. Development Tools, công cụ phát triển</p><h1>Vite / Webpack</h1><p class="vi">Công cụ build frontend: dev server, HMR, tách mã, tối ưu và biến môi trường</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="54-vscode.html" data-n="54">VS Code</a></li><li><a href="55-chrome-devtools.html" data-n="55">DevTools</a></li><li><a href="56-npm-pnpm-yarn.html" data-n="56">npm, pnpm, Yarn</a></li><li><a href="57-vite-webpack.html" aria-current=page data-n="57">Vite, Webpack</a></li><li><a href="58-eslint.html" data-n="58">ESLint</a></li><li><a href="59-prettier.html" data-n="59">Prettier</a></li><li><a href="60-swagger-openapi.html" data-n="60">OpenAPI</a></li><li><a href="61-figma.html" data-n="61">Figma</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Vì sao cần bundler</a></li><li><a href="#s2">Hai triết lý dev server</a></li><li><a href="#s3">Vite</a></li><li><a href="#s4">Tách mã</a></li><li><a href="#s5">Webpack</a></li><li><a href="#s6">Bundle quá lớn thì làm gì</a></li><li><a href="#s7">Mô phỏng: sửa một file khi dev server đang chạy</a></li><li><a href="#s8">Làm từng bước: giảm một bundle quá lớn</a></li><li><a href="#s9">Thực hành và ôn tập</a></li><li><a href="#s10">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-violet"><div class="bl">Webpack</div><div class="lf"><span>entry, output</span><span>loader, plugin</span><span>Dự án lâu năm</span></div></div><div class="br k-amber"><div class="bl">Tối ưu</div><div class="lf"><span>import() tách mã</span><span>Tên file có mã băm</span><span>Phân tích bundle</span></div></div><div class="br k-rose"><div class="bl">Cấu hình</div><div class="lf"><span>Biến VITE_</span><span>Alias, proxy</span></div></div></div><div class="ct">Vite và Webpack</div><div class="sd r"><div class="br k-blue"><div class="bl">Việc của bundler</div><div class="lf"><span>Gộp module</span><span>Biến đổi TS, JSX, CSS</span><span>Rút gọn, tree shaking</span></div></div><div class="br k-green"><div class="bl">Vite</div><div class="lf"><span>Dev qua ESM gốc</span><span>Build bằng Rolldown</span><span>Cấu hình ít</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Vite và Webpack</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Vì sao cần bundler</h2>
+<p>Trình duyệt không hiểu TypeScript, JSX và không nên tải 3.000 file nhỏ. Bundler đi theo các lệnh <code>import</code>, biến đổi, gộp và rút gọn thành vài file tối ưu.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>main.tsx</b><span>và mọi import</span></div></div><div class="cl"><div class="nd k-violet" data-id="b" data-r="0"><b>Biến đổi</b><span>TS, JSX, Sass</span></div></div><div class="cl"><div class="nd k-green" data-id="c" data-r="0"><b>Tree shaking</b><span>bỏ code không dùng</span></div></div><div class="cl"><div class="nd k-amber" data-id="d" data-r="0"><b>Chia chunk</b></div></div><div class="cl"><div class="nd k-blue" data-id="e" data-r="0"><b>dist/</b><span>index-9f3a.js, .css</span></div></div></div></div></div><figcaption><b>Hình 2.</b> Đường đi khi build</figcaption></figure>
+
+<h2 id="s2"><span class="n">2</span> Hai triết lý dev server</h2>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Webpack gộp trước rồi mới phục vụ, Vite phục vụ từng module khi trình duyệt cần" viewBox="0 0 672 160"><g font-size="11.5" font-weight="700"><text x="16" y="20" fill="var(--amber)">Webpack</text><text x="16" y="98" fill="var(--green)">Vite</text></g><g stroke-width="1.3"><g fill="var(--amber-b)" stroke="var(--amber)"><rect x="16" y="30" width="92" height="32" rx="5"/><rect x="142" y="30" width="180" height="32" rx="5"/><rect x="356" y="30" width="110" height="32" rx="5"/><rect x="500" y="30" width="150" height="32" rx="5"/></g><g fill="var(--green-b)" stroke="var(--green)"><rect x="16" y="108" width="92" height="32" rx="5"/><rect x="142" y="108" width="110" height="32" rx="5"/><rect x="286" y="108" width="180" height="32" rx="5"/><rect x="500" y="108" width="150" height="32" rx="5"/></g></g><g font-size="11" text-anchor="middle"><text x="62" y="50">npm start</text><text x="232" y="50">gộp toàn bộ dự án</text><text x="411" y="50">server sẵn sàng</text><text x="575" y="50">trình duyệt mở trang</text><text x="62" y="128">npm run dev</text><text x="197" y="128">server sẵn sàng</text><text x="376" y="128">trình duyệt xin main.tsx</text><text x="575" y="128">chỉ biến đổi file cần</text></g><g fill="none" stroke="var(--gray)" stroke-width="1.8"><path d="M108 46H138M322 46H352M466 46H496M108 124H138M252 124H282M466 124H496"/></g></svg></div><figcaption><b>Hình 3.</b> Webpack gộp trước rồi mới phục vụ, Vite phục vụ từng module khi trình duyệt cần</figcaption></figure>
+
+<p>Nhờ đó Vite khởi động gần như tức thì dù dự án lớn. Khi build production, Vite 8 dùng <strong>Rolldown</strong> (viết bằng Rust) thay cho cặp esbuild và Rollup trước đây.</p>
+<h2 id="s3"><span class="n">3</span> Vite</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npm<span class="w"> </span>create<span class="w"> </span>vite@latest<span class="w"> </span>shop<span class="w"> </span>--<span class="w"> </span>--template<span class="w"> </span>react-ts
+<span class="nb">cd</span><span class="w"> </span>shop<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>install
+npm<span class="w"> </span>run<span class="w"> </span>dev<span class="w">          </span><span class="c1"># phát triển, HMR</span>
+npm<span class="w"> </span>run<span class="w"> </span>build<span class="w">        </span><span class="c1"># tạo dist/</span>
+npm<span class="w"> </span>run<span class="w"> </span>preview<span class="w">      </span><span class="c1"># xem thử bản build</span>
+</pre></div>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// vite.config.ts</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">react</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@vitejs/plugin-react'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">fileURLToPath</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'node:url'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineConfig</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'vite'</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="nx">defineConfig</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">plugins</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="nx">react</span><span class="p">()],</span>
+<span class="w">  </span><span class="nx">resolve</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">alias</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s1">'@'</span><span class="o">:</span><span class="w"> </span><span class="nx">fileURLToPath</span><span class="p">(</span><span class="ow">new</span><span class="w"> </span><span class="nx">URL</span><span class="p">(</span><span class="s1">'./src'</span><span class="p">,</span><span class="w"> </span><span class="k">import</span><span class="p">.</span><span class="nx">meta</span><span class="p">.</span><span class="nx">url</span><span class="p">))</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">server</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">port</span><span class="o">:</span><span class="w"> </span><span class="kt">5173</span><span class="p">,</span><span class="w"> </span><span class="nx">proxy</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s1">'/api'</span><span class="o">:</span><span class="w"> </span><span class="s1">'http://localhost:3000'</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">build</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">sourcemap</span><span class="o">:</span><span class="w"> </span><span class="s1">'hidden'</span><span class="w"> </span><span class="p">},</span><span class="w">          </span><span class="c1">// có sourcemap để tra lỗi nhưng không công khai đường dẫn</span>
+<span class="p">});</span>
+</pre></div>
+<p><strong>HMR</strong> (Hot Module Replacement) thay đúng module vừa sửa mà không tải lại trang, nên dữ liệu đang nhập trong form vẫn còn.</p>
+<h3 id="s3.1"><span class="n">3.1</span> Biến môi trường</h3>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl"># .env.production
+VITE_API_URL=https://api.example.com
+DATABASE_URL=postgres://...          (không có tiền tố VITE_ nên không lọt ra trình duyệt)
+</pre></div>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">/// &lt;reference types="vite/client" /&gt;</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">api</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">import</span><span class="p">.</span><span class="nx">meta</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">VITE_API_URL</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s1">'/api'</span><span class="p">;</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">import</span><span class="p">.</span><span class="nx">meta</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">DEV</span><span class="p">)</span><span class="w"> </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="s1">'Đang dùng API'</span><span class="p">,</span><span class="w"> </span><span class="nx">api</span><span class="p">);</span>
+<span class="k">export</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">api</span><span class="w"> </span><span class="p">};</span>
+</pre></div>
+<p>Giá trị được <strong>thay thẳng vào code lúc build</strong>. Mọi thứ có tiền tố <code>VITE_</code> đều công khai.</p>
+<h2 id="s4"><span class="n">4</span> Tách mã</h2>
+<div class="code"><div class="cb"><span>tsx</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">lazy</span><span class="p">,</span><span class="w"> </span><span class="nx">Suspense</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'react'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">BaoCao</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">lazy</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="k">import</span><span class="p">(</span><span class="s1">'./BaoCao'</span><span class="p">));</span><span class="w">      </span><span class="c1">// thành một chunk riêng</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">App</span><span class="p">({</span><span class="w"> </span><span class="nx">hien</span><span class="w"> </span><span class="p">}</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">hien</span><span class="o">:</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">hien</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">Suspense</span><span class="w"> </span><span class="na">fallback</span><span class="o">=</span><span class="p">{&lt;</span><span class="nt">p</span><span class="p">&gt;</span><span class="nx">Đang</span><span class="w"> </span><span class="nx">tải</span><span class="p">...&lt;/</span><span class="nt">p</span><span class="p">&gt;}&gt;&lt;</span><span class="nt">BaoCao</span><span class="w"> </span><span class="p">/&gt;&lt;/</span><span class="nt">Suspense</span><span class="p">&gt;</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="p">}</span>
+</pre></div>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:52px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;khi m\u1edf b\u00e1o c\u00e1o&quot;, &quot;d&quot;: true, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;khi l\u00e0 admin&quot;, &quot;d&quot;: true, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;khi so\u1ea1n b\u00e0i&quot;, &quot;d&quot;: true, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-green" data-id="a" data-r="0"><b>index.js</b><span>80 KB, luôn tải</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-amber" data-id="b" data-r="1"><b>BaoCao.js</b><span>biểu đồ, 300 KB</span></div></div><div class="cl"><div class="nd k-amber" data-id="c" data-r="1"><b>QuanTri.js</b><span>120 KB</span></div></div><div class="cl"><div class="nd k-amber" data-id="d" data-r="1"><b>Editor.js</b><span>250 KB</span></div></div></div></div></div><figcaption><b>Hình 4.</b> Người dùng chỉ tải phần mình cần</figcaption></figure>
+
+<p>Tên file có mã băm theo nội dung (<code>index-9f3a.js</code>), nên có thể cache một năm; nội dung đổi thì tên đổi.</p>
+<h2 id="s5"><span class="n">5</span> Webpack</h2>
+<p>Nhiều dự án lớn vẫn chạy Webpack 5. Cần nắm bốn khái niệm: <strong>entry</strong> (điểm bắt đầu), <strong>output</strong> (nơi ghi), <strong>loader</strong> (biến đổi từng file), <strong>plugin</strong> (can thiệp toàn quá trình).</p>
+<div class="code"><div class="cb"><span>js</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// webpack.config.js</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">HtmlWebpackPlugin</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'html-webpack-plugin'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">MiniCssExtractPlugin</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'mini-css-extract-plugin'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">path</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'node:path'</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="p">(</span><span class="nx">_env</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">mode</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span>
+<span class="w">  </span><span class="nx">entry</span><span class="o">:</span><span class="w"> </span><span class="s1">'./src/main.tsx'</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">output</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">path</span><span class="o">:</span><span class="w"> </span><span class="nx">path</span><span class="p">.</span><span class="nx">resolve</span><span class="p">(</span><span class="s1">'dist'</span><span class="p">),</span>
+<span class="w">    </span><span class="nx">filename</span><span class="o">:</span><span class="w"> </span><span class="s1">'[name].[contenthash:8].js'</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">clean</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">resolve</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">extensions</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'.tsx'</span><span class="p">,</span><span class="w"> </span><span class="s1">'.ts'</span><span class="p">,</span><span class="w"> </span><span class="s1">'.js'</span><span class="p">]</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">module</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">rules</span><span class="o">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nx">test</span><span class="o">:</span><span class="w"> </span><span class="sr">/\.tsx?$/</span><span class="p">,</span><span class="w"> </span><span class="nx">use</span><span class="o">:</span><span class="w"> </span><span class="s1">'swc-loader'</span><span class="p">,</span><span class="w"> </span><span class="nx">exclude</span><span class="o">:</span><span class="w"> </span><span class="sr">/node_modules/</span><span class="w"> </span><span class="p">},</span>
+<span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nx">test</span><span class="o">:</span><span class="w"> </span><span class="sr">/\.css$/</span><span class="p">,</span><span class="w"> </span><span class="nx">use</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="nx">MiniCssExtractPlugin</span><span class="p">.</span><span class="nx">loader</span><span class="p">,</span><span class="w"> </span><span class="s1">'css-loader'</span><span class="p">]</span><span class="w"> </span><span class="p">},</span><span class="w">   </span><span class="c1">// chạy từ phải sang trái</span>
+<span class="w">      </span><span class="p">{</span><span class="w"> </span><span class="nx">test</span><span class="o">:</span><span class="w"> </span><span class="sr">/\.(png|svg|webp)$/</span><span class="p">,</span><span class="w"> </span><span class="nx">type</span><span class="o">:</span><span class="w"> </span><span class="s1">'asset'</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">],</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">plugins</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="ow">new</span><span class="w"> </span><span class="nx">HtmlWebpackPlugin</span><span class="p">({</span><span class="w"> </span><span class="nx">template</span><span class="o">:</span><span class="w"> </span><span class="s1">'index.html'</span><span class="w"> </span><span class="p">}),</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">MiniCssExtractPlugin</span><span class="p">()],</span>
+<span class="w">  </span><span class="nx">optimization</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">splitChunks</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">chunks</span><span class="o">:</span><span class="w"> </span><span class="s1">'all'</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">devtool</span><span class="o">:</span><span class="w"> </span><span class="nx">mode</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s1">'production'</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s1">'hidden-source-map'</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s1">'eval-cheap-module-source-map'</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">devServer</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">hot</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nx">historyApiFallback</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">},</span>
+<span class="p">});</span>
+</pre></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th></th>
+<th>Vite</th>
+<th>Webpack</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Khởi động dev</td>
+<td>Rất nhanh</td>
+<td>Chậm dần theo dự án</td>
+</tr>
+<tr>
+<td>Cấu hình</td>
+<td>Gần như không</td>
+<td>Nhiều, linh hoạt</td>
+</tr>
+<tr>
+<td>Hợp với</td>
+<td>Dự án mới</td>
+<td>Dự án có sẵn, Module Federation, plugin riêng</td>
+</tr>
+</tbody>
+</table></div>
+<p>Muốn nhanh hơn mà ít sửa cấu hình Webpack, xem <strong>Rspack</strong>, có API tương thích phần lớn.</p>
+<h2 id="s6"><span class="n">6</span> Bundle quá lớn thì làm gì</h2>
+<ol>
+<li>Nhìn trước khi đoán: <code>npx vite-bundle-visualizer</code>, hoặc <code>webpack-bundle-analyzer</code>.</li>
+<li>Import đúng phần cần: <code>import debounce from 'lodash-es/debounce'</code>.</li>
+<li>Thay thư viện nặng bằng bản nhẹ hoặc API có sẵn như <code>Intl</code>.</li>
+<li>Tách theo route bằng <code>import()</code>.</li>
+</ol>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Dùng <code>process.env</code> trong code Vite: không tồn tại trong trình duyệt. Dùng <code>import.meta.env</code>.</li>
+<li>Vite <strong>không</strong> kiểm tra kiểu, chỉ xoá kiểu. Thêm <code>tsc --noEmit</code> vào build và CI.</li>
+<li>Triển khai bản mới xoá ngay chunk cũ: người đang mở trang gặp lỗi "Failed to fetch dynamically imported module". Giữ file cũ một thời gian, hoặc bắt sự kiện <code>vite:preloadError</code> để tải lại trang.</li>
+</ul>
+</div>
+<h2 id="s7"><span class="n">7</span> Mô phỏng: sửa một file khi dev server đang chạy</h2>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="HMR chỉ thay module vừa đổi, state của trang còn nguyên" viewBox="0 0 672 323"><defs><marker id="g5" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b5" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v5" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="112.0" y1="36" x2="112.0" y2="323" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="37.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="112.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Editor</text><line x1="336.0" y1="36" x2="336.0" y2="323" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="261.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="336.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">Vite dev server</text><line x1="560.0" y1="36" x2="560.0" y2="323" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="485.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="560.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">Trình duyệt</text><g class="st"><text x="448.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">GET /src/main.tsx</text><line x1="559.0" y1="70" x2="338.0" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b5)"/></g><g class="st"><text x="448.0" y="90" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">JavaScript đã bỏ kiểu</text><line x1="337.0" y1="95" x2="558.0" y2="95" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g5)"/></g><g class="st"><text x="448.0" y="115" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">GET /src/App.tsx, /src/GioHang.tsx</text><line x1="559.0" y1="120" x2="338.0" y2="120" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b5)"/></g><g class="st"><text x="448.0" y="140" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">từng module, chỉ khi được import</text><line x1="337.0" y1="145" x2="558.0" y2="145" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g5)"/></g><g class="st"><rect x="14" y="158" width="644" height="22" rx="5" fill="var(--amber-b)" stroke="var(--amber)" stroke-opacity=".5"/><text x="336.0" y="173" font-size="10.8" fill="var(--amber)" text-anchor="middle">Bạn sửa GioHang.tsx và lưu</text></g><g class="st"><text x="224.0" y="199" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">file thay đổi</text><line x1="113.0" y1="204" x2="334.0" y2="204" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b5)"/></g><g class="st"><path d="M336.0 217h18v14h-13" fill="none" stroke="var(--violet)" stroke-width="1.4" marker-end="url(#v5)"/><text x="361.0" y="228" font-size="10.8" fill="var(--violet)" text-anchor="start" class="h">biến đổi lại đúng một module</text></g><g class="st"><text x="448.0" y="250" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">WebSocket: GioHang.tsx đã đổi</text><line x1="337.0" y1="255" x2="558.0" y2="255" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b5)"/></g><g class="st"><text x="448.0" y="275" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">GET /src/GioHang.tsx?t=1735</text><line x1="559.0" y1="280" x2="338.0" y2="280" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b5)"/></g><g class="st"><path d="M560.0 293h-18v14h13" fill="none" stroke="var(--violet)" stroke-width="1.4" marker-end="url(#v5)"/><text x="535.0" y="304" font-size="10.8" fill="var(--violet)" text-anchor="end" class="h">thay component, giữ nguyên state form</text></g></svg></div><figcaption><b>Hình 5.</b> HMR chỉ thay module vừa đổi, state của trang còn nguyên</figcaption></figure>
+
+<h2 id="s8"><span class="n">8</span> Làm từng bước: giảm một bundle quá lớn</h2>
+<h3 id="s8.1"><span class="n">8.1</span> Đo điểm xuất phát</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npm<span class="w"> </span>run<span class="w"> </span>build
+</pre></div>
+<p>Vite in kích thước từng file, kèm cột gzip. Ghi lại con số của chunk lớn nhất.</p>
+<h3 id="s8.2"><span class="n">8.2</span> Nhìn xem bên trong có gì</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npx<span class="w"> </span>vite-bundle-visualizer
+</pre></div>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Bản đồ bundle: ô càng lớn càng nặng (số minh hoạ)" viewBox="0 0 672 190"><g font-size="12" font-weight="700" text-anchor="middle"><rect x="10" y="10" width="270" height="170" rx="4" fill="var(--red-s)"/><text x="145" y="92" fill="#fff">thư viện biểu đồ</text><text x="145" y="110" fill="#fff" font-weight="400">420 kB</text><rect x="286" y="10" width="180" height="104" rx="4" fill="var(--amber-s)"/><text x="376" y="58" fill="#fff">thư viện ngày giờ</text><text x="376" y="76" fill="#fff" font-weight="400">kèm mọi ngôn ngữ, 170 kB</text><rect x="286" y="120" width="180" height="60" rx="4" fill="var(--blue-s)"/><text x="376" y="154" fill="#fff">react-dom 100 kB</text><rect x="472" y="10" width="190" height="84" rx="4" fill="var(--green-s)"/><text x="567" y="56" fill="#fff">code của bạn 130 kB</text><rect x="472" y="100" width="190" height="80" rx="4" fill="var(--gray-s)"/><text x="567" y="144" fill="#fff">phần còn lại 120 kB</text></g></svg></div><figcaption><b>Hình 6.</b> Bản đồ bundle: ô càng lớn càng nặng (số minh hoạ)</figcaption></figure>
+
+<h3 id="s8.3"><span class="n">8.3</span> Xử lý theo thứ tự từ to xuống nhỏ</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Phát hiện</th>
+<th>Cách xử lý</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Biểu đồ chỉ dùng ở trang báo cáo</td>
+<td><code>lazy(() =&gt; import('./BaoCao'))</code></td>
+</tr>
+<tr>
+<td>Thư viện ngày kèm mọi ngôn ngữ</td>
+<td>Dùng <code>Intl.DateTimeFormat</code> có sẵn trong trình duyệt</td>
+</tr>
+<tr>
+<td>Cùng một thư viện xuất hiện hai phiên bản</td>
+<td><code>npm ls ten-goi</code>, nâng cho khớp</td>
+</tr>
+<tr>
+<td>Icon nạp cả bộ</td>
+<td>Import từng icon</td>
+</tr>
+</tbody>
+</table></div>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kd">const</span><span class="w"> </span><span class="nx">ngay</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Intl</span><span class="p">.</span><span class="nx">DateTimeFormat</span><span class="p">(</span><span class="s1">'vi-VN'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">dateStyle</span><span class="o">:</span><span class="w"> </span><span class="s1">'full'</span><span class="p">,</span><span class="w"> </span><span class="nx">timeZone</span><span class="o">:</span><span class="w"> </span><span class="s1">'Asia/Ho_Chi_Minh'</span><span class="w"> </span><span class="p">});</span>
+<span class="nx">ngay</span><span class="p">.</span><span class="nx">format</span><span class="p">(</span><span class="ow">new</span><span class="w"> </span><span class="nb">Date</span><span class="p">());</span><span class="w">        </span><span class="c1">// không tốn thêm byte thư viện nào</span>
+</pre></div>
+<h3 id="s8.4"><span class="n">8.4</span> Đặt ngưỡng để không phình lại</h3>
+<p>Thêm công cụ như <code>size-limit</code> vào CI: PR nào làm bundle vượt ngưỡng thì đỏ, và người viết phải giải thích hoặc sửa.</p>
+<h2 id="s9"><span class="n">9</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Tạo dự án Vite, thêm alias, proxy và biến môi trường.</li>
+<li>Đo dung lượng trước và sau khi tách một trang bằng <code>lazy</code>.</li>
+<li>Viết một plugin Vite đơn giản in ra thời gian build.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Gợi ý bài 3</div>
+<p>Plugin là object có <code>name</code> và các hook. Lưu thời điểm trong <code>buildStart()</code>, in chênh lệch trong <code>closeBundle()</code>.</p>
+</div>
+<h2 id="s10"><span class="n">10</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Đổi <code>VITE_API_URL</code> trên server đang chạy nhưng trang vẫn gọi địa chỉ cũ. Vì sao?</legend><button type="button" data-ok="1">Giá trị được ghi thẳng vào file lúc build, phải build lại</button><button type="button" data-ok="0">Trình duyệt chặn</button><button type="button" data-ok="0">Vite không hỗ trợ biến môi trường</button><p class="why" hidden>Đó là chuỗi cố định trong JavaScript, không phải biến đọc lúc chạy.</p></fieldset><fieldset><legend>Vì sao file build có tên như <code>index-9f3a.js</code>?</legend><button type="button" data-ok="0">Để che giấu code</button><button type="button" data-ok="1">Để cache lâu dài, nội dung đổi thì tên đổi</button><button type="button" data-ok="0">Để tránh trùng với file nguồn</button><p class="why" hidden>Trình duyệt giữ file cũ thoải mái vì bản mới luôn có địa chỉ mới.</p></fieldset><fieldset><legend><code>vite build</code> thành công dù có lỗi kiểu TypeScript. Đúng hay sai?</legend><button type="button" data-ok="1">Đúng, Vite chỉ xoá kiểu</button><button type="button" data-ok="0">Sai, build sẽ dừng</button><button type="button" data-ok="0">Chỉ đúng ở chế độ dev</button><p class="why" hidden>Thêm <code>tsc --noEmit</code> trước <code>vite build</code> để chặn.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://vite.dev">vite.dev</a>, <a target="_blank" rel="noopener" href="https://webpack.js.org">webpack.js.org</a>, <a target="_blank" rel="noopener" href="https://rolldown.rs">rolldown.rs</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="56-npm-pnpm-yarn.html"><span>Bài trước</span><b>npm / pnpm / Yarn</b></a><a class="nx" href="58-eslint.html"><span>Bài tiếp theo</span><b>ESLint</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

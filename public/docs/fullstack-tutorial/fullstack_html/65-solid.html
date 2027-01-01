@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SOLID Principles | Full-stack tutorial</title>
+<meta name="description" content="Năm nguyên tắc thiết kế giúp code dễ thay đổi, giải thích bằng ví dụ TypeScript">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s10" data-n="65">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">10.4 SOLID Principles</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">10. Software Architecture &amp; Engineering, kiến trúc và kỹ thuật phần mềm</p><h1>SOLID Principles</h1><p class="vi">Năm nguyên tắc thiết kế giúp code dễ thay đổi, giải thích bằng ví dụ TypeScript</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="62-oop.html" data-n="62">OOP</a></li><li><a href="63-functional-programming.html" data-n="63">FP</a></li><li><a href="64-dsa.html" data-n="64">DSA</a></li><li><a href="65-solid.html" aria-current=page data-n="65">SOLID</a></li><li><a href="66-design-patterns.html" data-n="66">Patterns</a></li><li><a href="67-mvc.html" data-n="67">MVC</a></li><li><a href="68-clean-architecture.html" data-n="68">Clean</a></li><li><a href="69-microservices.html" data-n="69">Microservices</a></li><li><a href="70-system-design.html" data-n="70">System Design</a></li><li><a href="71-message-queues.html" data-n="71">Queues</a></li><li><a href="72-caching.html" data-n="72">Caching</a></li><li><a href="73-load-balancing.html" data-n="73">Load Balancing</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Mục tiêu: thay đổi dễ</a></li><li><a href="#s2">S: Single Responsibility</a></li><li><a href="#s3">O: Open/Closed</a></li><li><a href="#s4">L: Liskov Substitution</a></li><li><a href="#s5">I: Interface Segregation</a></li><li><a href="#s6">D: Dependency Inversion</a></li><li><a href="#s7">Áp dụng vừa đủ</a></li><li><a href="#s8">Thử ngay: thêm phương thức mà không sửa code cũ</a></li><li><a href="#s9">Đi tìm vi phạm trong code thật</a></li><li><a href="#s10">Làm từng bước: gỡ một class ôm quá nhiều việc</a></li><li><a href="#s11">Thực hành và ôn tập</a></li><li><a href="#s12">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">I: Interface Segregation</div><div class="lf"><span>Interface nhỏ, vừa đủ</span></div></div><div class="br k-rose"><div class="bl">D: Dependency Inversion</div><div class="lf"><span>Phụ thuộc trừu tượng</span><span>Tiêm phụ thuộc</span></div></div><div class="br k-teal"><div class="bl">Dùng đúng mức</div><div class="lf"><span>Tránh trừu tượng thừa</span></div></div></div><div class="ct">SOLID</div><div class="sd r"><div class="br k-blue"><div class="bl">S: Single Responsibility</div><div class="lf"><span>Một lý do để thay đổi</span></div></div><div class="br k-green"><div class="bl">O: Open/Closed</div><div class="lf"><span>Mở để thêm</span><span>Đóng với việc sửa</span></div></div><div class="br k-violet"><div class="bl">L: Liskov Substitution</div><div class="lf"><span>Lớp con thay được lớp cha</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: SOLID</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Mục tiêu: thay đổi dễ</h2>
+<p>Phần mềm nào cũng bị thay đổi. SOLID là năm gợi ý để một thay đổi nghiệp vụ chỉ chạm vào ít chỗ và ít làm hỏng thứ khác. Đó là hướng dẫn, không phải luật bắt buộc.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="s" data-r="0"><b>S</b><span>sửa một, hỏng ba</span></div></div><div class="cl"><div class="nd k-violet" data-id="o" data-r="0"><b>O</b><span>thêm loại mới phải sửa if khắp nơi</span></div></div><div class="cl"><div class="nd k-amber" data-id="l" data-r="0"><b>L</b><span>lớp con gây lỗi bất ngờ</span></div></div><div class="cl"><div class="nd k-rose" data-id="i" data-r="0"><b>I</b><span>phụ thuộc thứ không dùng</span></div></div><div class="cl"><div class="nd k-green" data-id="d" data-r="0"><b>D</b><span>không test được</span></div></div></div></div></div><figcaption><b>Hình 2.</b> Mỗi chữ cái giảm một loại đau</figcaption></figure>
+
+<h2 id="s2"><span class="n">2</span> S: Single Responsibility</h2>
+<p>Một module chỉ nên có <strong>một lý do để thay đổi</strong>, tức là phục vụ một nhóm người yêu cầu.</p>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// dat-hang.ts</span>
+<span class="kr">type</span><span class="w"> </span><span class="nx">Don</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span><span class="w"> </span><span class="nx">email</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">mon</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">gia</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span><span class="w"> </span><span class="nx">sl</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="w"> </span><span class="p">}[]</span><span class="w"> </span><span class="p">};</span>
+
+<span class="c1">// TRƯỚC: một class làm cả tính tiền, lưu DB, gửi thư. Ba nhóm người, ba lý do để sửa.</span>
+<span class="c1">// SAU: mỗi phần một việc, phần điều phối chỉ nối chúng lại.</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">tinhTong</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">d</span><span class="o">:</span><span class="w"> </span><span class="kt">Don</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">d</span><span class="p">.</span><span class="nx">mon</span><span class="p">.</span><span class="nx">reduce</span><span class="p">((</span><span class="nx">t</span><span class="p">,</span><span class="w"> </span><span class="nx">m</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">t</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">m</span><span class="p">.</span><span class="nx">gia</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">m</span><span class="p">.</span><span class="nx">sl</span><span class="p">,</span><span class="w"> </span><span class="mf">0</span><span class="p">);</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="nx">KhoDon</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">luu</span><span class="p">(</span><span class="nx">d</span><span class="o">:</span><span class="w"> </span><span class="kt">Don</span><span class="p">,</span><span class="w"> </span><span class="nx">tong</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="ow">void</span><span class="o">&gt;</span><span class="w"> </span><span class="p">}</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">interface</span><span class="w"> </span><span class="nx">HomThu</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">gui</span><span class="p">(</span><span class="nx">den</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">noiDung</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="ow">void</span><span class="o">&gt;</span><span class="w"> </span><span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">datHang</span><span class="p">(</span><span class="nx">d</span><span class="o">:</span><span class="w"> </span><span class="kt">Don</span><span class="p">,</span><span class="w"> </span><span class="nx">kho</span><span class="o">:</span><span class="w"> </span><span class="kt">KhoDon</span><span class="p">,</span><span class="w"> </span><span class="nx">thu</span><span class="o">:</span><span class="w"> </span><span class="kt">HomThu</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">tong</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">tinhTong</span><span class="p">(</span><span class="nx">d</span><span class="p">);</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">kho</span><span class="p">.</span><span class="nx">luu</span><span class="p">(</span><span class="nx">d</span><span class="p">,</span><span class="w"> </span><span class="nx">tong</span><span class="p">);</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">thu</span><span class="p">.</span><span class="nx">gui</span><span class="p">(</span><span class="nx">d</span><span class="p">.</span><span class="nx">email</span><span class="p">,</span><span class="w"> </span><span class="sb">`Đơn </span><span class="si">${</span><span class="nx">d</span><span class="p">.</span><span class="nx">id</span><span class="si">}</span><span class="sb">: </span><span class="si">${</span><span class="nx">tong</span><span class="p">.</span><span class="nx">toLocaleString</span><span class="p">(</span><span class="s1">'vi-VN'</span><span class="p">)</span><span class="si">}</span><span class="sb"> đ`</span><span class="p">);</span>
+<span class="p">}</span>
+</pre></div>
+<h2 id="s3"><span class="n">3</span> O: Open/Closed</h2>
+<p>Thêm khả năng mới bằng cách <strong>thêm code</strong>, không phải sửa code đang chạy tốt.</p>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kr">type</span><span class="w"> </span><span class="nx">Tinh</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">kg</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span>
+
+<span class="c1">// Thêm hãng mới: thêm một dòng, không đụng hàm tinhPhi</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">HANG</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">nhanh</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">kg</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="mf">30</span><span class="nx">_000</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">kg</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">8</span><span class="nx">_000</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">tietKiem</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">kg</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="mf">15</span><span class="nx">_000</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">kg</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">5</span><span class="nx">_000</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">laySach</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="mf">0</span><span class="p">,</span>
+<span class="p">}</span><span class="w"> </span><span class="nx">satisfies</span><span class="w"> </span><span class="nx">Record</span><span class="o">&lt;</span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">Tinh</span><span class="o">&gt;</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="nx">Hang</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">keyof</span><span class="w"> </span><span class="ow">typeof</span><span class="w"> </span><span class="nx">HANG</span><span class="p">;</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">tinhPhi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">hang</span><span class="o">:</span><span class="w"> </span><span class="kt">Hang</span><span class="p">,</span><span class="w"> </span><span class="nx">kg</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">HANG</span><span class="p">[</span><span class="nx">hang</span><span class="p">](</span><span class="nx">kg</span><span class="p">);</span>
+</pre></div>
+<p>Không cần class cho mọi thứ: một bảng tra hàm đã là "mở để thêm". Và đừng làm sẵn cho những thay đổi chưa chắc xảy ra; đợi đến khi có trường hợp thứ hai, thứ ba.</p>
+<h2 id="s4"><span class="n">4</span> L: Liskov Substitution</h2>
+<p>Mọi nơi dùng lớp cha phải chạy đúng khi nhận lớp con. Lớp con không được đòi hỏi nhiều hơn hay hứa ít hơn.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:52px;--g:20px" data-e="[{&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;a&quot;, &quot;t&quot;: &quot;vi ph\u1ea1m&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;r&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;r&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;w&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-violet" data-id="a" data-r="0"><b>Kho</b><span>doc(), ghi()</span></div></div><div class="cl"></div><div class="cl"><div class="nd k-green" data-id="r" data-r="0"><b>KhoDoc</b><span>doc()</span></div></div><div class="cl"><div class="nd k-green" data-id="w" data-r="0"><b>KhoGhi</b><span>ghi()</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-red" data-id="b" data-r="1"><b>KhoChiDoc extends Kho</b><span>ghi() ném lỗi</span></div></div><div class="cl"></div><div class="cl"><div class="nd k-blue" data-id="c" data-r="1"><b>SaoLuu</b><span>implements KhoDoc</span></div></div><div class="cl"><div class="nd k-blue" data-id="d" data-r="1"><b>S3</b><span>implements KhoDoc, KhoGhi</span></div></div></div></div></div><figcaption><b>Hình 3.</b> Kiểu con chỉ đọc không thể đóng vai kho đọc ghi</figcaption></figure>
+
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kd">interface</span><span class="w"> </span><span class="nx">KhoDoc</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">doc</span><span class="p">(</span><span class="nx">ten</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="kt">string</span><span class="o">&gt;</span><span class="w"> </span><span class="p">}</span>
+<span class="kd">interface</span><span class="w"> </span><span class="nx">KhoGhi</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ghi</span><span class="p">(</span><span class="nx">ten</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">nd</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="ow">void</span><span class="o">&gt;</span><span class="w"> </span><span class="p">}</span>
+
+<span class="c1">// Hàm chỉ cần đọc thì chỉ đòi KhoDoc: nhận được cả bản sao lưu lẫn S3</span>
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">demTu</span><span class="p">(</span><span class="nx">kho</span><span class="o">:</span><span class="w"> </span><span class="kt">KhoDoc</span><span class="p">,</span><span class="w"> </span><span class="nx">ten</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="nx">kho</span><span class="p">.</span><span class="nx">doc</span><span class="p">(</span><span class="nx">ten</span><span class="p">)).</span><span class="nx">split</span><span class="p">(</span><span class="sr">/\s+/</span><span class="p">).</span><span class="nx">filter</span><span class="p">(</span><span class="nb">Boolean</span><span class="p">).</span><span class="nx">length</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">saoChep</span><span class="p">(</span><span class="nx">tu</span><span class="o">:</span><span class="w"> </span><span class="kt">KhoDoc</span><span class="p">,</span><span class="w"> </span><span class="nx">sang</span><span class="o">:</span><span class="w"> </span><span class="kt">KhoGhi</span><span class="p">,</span><span class="w"> </span><span class="nx">ten</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">sang</span><span class="p">.</span><span class="nx">ghi</span><span class="p">(</span><span class="nx">ten</span><span class="p">,</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">tu</span><span class="p">.</span><span class="nx">doc</span><span class="p">(</span><span class="nx">ten</span><span class="p">));</span>
+<span class="p">}</span>
+</pre></div>
+<p>Dấu hiệu vi phạm: <code>if (x instanceof KhoChiDoc)</code>, hoặc method ném "Not supported".</p>
+<h2 id="s5"><span class="n">5</span> I: Interface Segregation</h2>
+<p>Đừng bắt ai phụ thuộc vào method họ không dùng. Ví dụ <code>KhoDoc</code> và <code>KhoGhi</code> ở trên chính là tách interface. Trong React cũng vậy:</p>
+<div class="code"><div class="cb"><span>tsx</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kr">type</span><span class="w"> </span><span class="nx">User</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span><span class="w"> </span><span class="nx">ten</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">avatar</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">email</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">soDuVi</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="w"> </span><span class="p">};</span>
+
+<span class="c1">// Chỉ xin đúng thứ cần: dễ dùng lại, dễ test, không lộ số dư ví</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Avatar</span><span class="p">({</span><span class="w"> </span><span class="nx">ten</span><span class="p">,</span><span class="w"> </span><span class="nx">avatar</span><span class="w"> </span><span class="p">}</span><span class="o">:</span><span class="w"> </span><span class="nx">Pick</span><span class="p">&lt;</span><span class="nt">User</span><span class="err">,</span><span class="w"> </span><span class="err">'</span><span class="na">ten</span><span class="err">'</span><span class="w"> </span><span class="err">|</span><span class="w"> </span><span class="err">'</span><span class="na">avatar</span><span class="err">'</span><span class="p">&gt;)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">img</span><span class="w"> </span><span class="na">src</span><span class="o">=</span><span class="p">{</span><span class="nx">avatar</span><span class="p">}</span><span class="w"> </span><span class="na">alt</span><span class="o">=</span><span class="p">{</span><span class="nx">ten</span><span class="p">}</span><span class="w"> </span><span class="na">width</span><span class="o">=</span><span class="p">{</span><span class="mf">40</span><span class="p">}</span><span class="w"> </span><span class="na">height</span><span class="o">=</span><span class="p">{</span><span class="mf">40</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;;</span>
+<span class="p">}</span>
+</pre></div>
+<h2 id="s6"><span class="n">6</span> D: Dependency Inversion</h2>
+<p>Phần nghiệp vụ không nên phụ thuộc vào chi tiết (PostgreSQL, SMTP). Cả hai cùng phụ thuộc vào một <strong>hợp đồng</strong> do phía nghiệp vụ đặt ra.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;a2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;b2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b3&quot;, &quot;b&quot;: &quot;b2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-red" data-id="a" data-r="0"><b>Trước: DatHang</b><span>import PostgresDonRepo</span></div></div><div class="cl"></div><div class="cl"><div class="nd k-green" data-id="b" data-r="0"><b>Sau: DatHang</b><span>cần KhoDon</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-gray" data-id="a2" data-r="1"><b>PostgresDonRepo</b></div></div><div class="cl"></div><div class="cl"><div class="nd k-violet" data-id="b2" data-r="1"><b>interface KhoDon</b><span>nằm cạnh DatHang</span></div></div></div><div class="rw"><div class="cl"></div><div class="cl"></div><div class="cl"><div class="nd k-gray" data-id="b3" data-r="2"><b>PostgresDonRepo</b><span>implements KhoDon</span></div></div></div></div></div><figcaption><b>Hình 4.</b> Mũi tên phụ thuộc quay về phía nghiệp vụ</figcaption></figure>
+
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">datHang</span><span class="p">,</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="nx">HomThu</span><span class="p">,</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="nx">KhoDon</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./dat-hang'</span><span class="p">;</span>
+
+<span class="c1">// Nơi duy nhất biết các bản cài đặt cụ thể (composition root)</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">khoGia</span><span class="o">:</span><span class="w"> </span><span class="kt">KhoDon</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">daLuu</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">[]</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">daLuu</span><span class="o">:</span><span class="w"> </span><span class="p">[],</span>
+<span class="w">  </span><span class="k">async</span><span class="w"> </span><span class="nx">luu</span><span class="p">(</span><span class="nx">_d</span><span class="p">,</span><span class="w"> </span><span class="nx">tong</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">daLuu</span><span class="p">.</span><span class="nx">push</span><span class="p">(</span><span class="nx">tong</span><span class="p">);</span><span class="w"> </span><span class="p">},</span>
+<span class="p">};</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">thuGia</span><span class="o">:</span><span class="w"> </span><span class="kt">HomThu</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="nx">gui</span><span class="p">(</span><span class="nx">den</span><span class="p">,</span><span class="w"> </span><span class="nx">nd</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">den</span><span class="p">,</span><span class="w"> </span><span class="nx">nd</span><span class="p">);</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">};</span>
+
+<span class="k">await</span><span class="w"> </span><span class="nx">datHang</span><span class="p">({</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">1</span><span class="p">,</span><span class="w"> </span><span class="nx">email</span><span class="o">:</span><span class="w"> </span><span class="s1">'lan@example.com'</span><span class="p">,</span><span class="w"> </span><span class="nx">mon</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">gia</span><span class="o">:</span><span class="w"> </span><span class="kt">100</span><span class="p">,</span><span class="w"> </span><span class="nx">sl</span><span class="o">:</span><span class="w"> </span><span class="kt">2</span><span class="w"> </span><span class="p">}]</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">khoGia</span><span class="p">,</span><span class="w"> </span><span class="nx">thuGia</span><span class="p">);</span>
+<span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">khoGia</span><span class="p">.</span><span class="nx">daLuu</span><span class="p">);</span><span class="w">      </span><span class="c1">// [ 200 ]: test được mà không cần database</span>
+</pre></div>
+<p><strong>Dependency Injection</strong> là kỹ thuật (truyền phụ thuộc vào). <strong>Dependency Inversion</strong> là nguyên tắc (ai định nghĩa hợp đồng). NestJS, Spring, Angular có sẵn bộ chứa DI, nhưng truyền qua tham số như trên cũng là DI.</p>
+<h2 id="s7"><span class="n">7</span> Áp dụng vừa đủ</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Dấu hiệu nên áp dụng</th>
+<th>Dấu hiệu làm quá</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mỗi lần thêm loại mới phải sửa 5 file</td>
+<td>Interface chỉ có đúng một bản cài đặt, không ai thay</td>
+</tr>
+<tr>
+<td>Không test nổi vì dính DB</td>
+<td>Phải mở 8 file để hiểu một phép cộng</td>
+</tr>
+<tr>
+<td>Hai nhóm liên tục sửa chung một file</td>
+<td>Class <code>AbstractBaseManagerFactory</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Bắt đầu đơn giản. Khi thay đổi thật sự gây đau, dùng nguyên tắc phù hợp để tách.</p>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Hiểu S là "mỗi class chỉ có một hàm". Đúng hơn là một <em>lý do thay đổi</em>.</li>
+<li>Tạo interface cho mọi class ngay từ đầu.</li>
+<li>Tách theo tầng kỹ thuật nhưng nghiệp vụ vẫn rải ở mọi tầng.</li>
+</ul>
+</div>
+<h2 id="s8"><span class="n">8</span> Thử ngay: thêm phương thức mà không sửa code cũ</h2>
+
+<section class="play pc" data-k="js"><div class="ph"><b>Thêm một dòng vào HANG rồi chạy. Hàm chon không phải đụng tới</b><span>Sửa rồi bấm Chạy</span></div><div class="pb"><textarea id="play37" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="17">const HANG = {
+  nhanh:    { ngay: 1, phi: (kg) =&gt; 30000 + kg * 8000 },
+  tietKiem: { ngay: 4, phi: (kg) =&gt; 15000 + kg * 5000 },
+  // sieuToc: { ngay: 0, phi: (kg) =&gt; 60000 + kg * 12000 },
+};
+
+function chon(kg, hanTrongNgay) {
+  return Object.entries(HANG)
+    .filter(([, h]) =&gt; h.ngay &lt;= hanTrongNgay)
+    .map(([ten, h]) =&gt; ({ ten, phi: h.phi(kg) }))
+    .toSorted((a, b) =&gt; a.phi - b.phi)[0] ?? null;
+}
+
+console.log(&#x27;Trong 5 ngày:&#x27;, chon(2, 5));
+console.log(&#x27;Trong 1 ngày:&#x27;, chon(2, 1));
+console.log(&#x27;Trong ngày:  &#x27;, chon(2, 0));</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<h2 id="s9"><span class="n">9</span> Đi tìm vi phạm trong code thật</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;f&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-red" data-id="a" data-r="0"><b>Sửa một chỗ</b><span>hỏng ba chỗ khác</span></div></div><div class="cl"><div class="nd k-red" data-id="b" data-r="0"><b>Thêm loại mới</b><span>sửa năm file</span></div></div><div class="cl"><div class="nd k-red" data-id="c" data-r="0"><b>Test phải bật</b><span>cả database</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="d" data-r="1"><b>S: tách theo</b><span>lý do thay đổi</span></div></div><div class="cl"><div class="nd k-green" data-id="e" data-r="1"><b>O: bảng tra</b><span>hoặc đa hình</span></div></div><div class="cl"><div class="nd k-green" data-id="f" data-r="1"><b>D: truyền</b><span>phụ thuộc vào</span></div></div></div></div></div><figcaption><b>Hình 5.</b> Triệu chứng bạn cảm thấy dẫn tới nguyên tắc cần xem lại</figcaption></figure>
+
+<h2 id="s10"><span class="n">10</span> Làm từng bước: gỡ một class ôm quá nhiều việc</h2>
+<h3 id="s10.1"><span class="n">10.1</span> Xem lịch sử thay đổi</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">git<span class="w"> </span>log<span class="w"> </span>--oneline<span class="w"> </span>--follow<span class="w"> </span>--<span class="w"> </span>src/don-hang.service.ts<span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-30
+</pre></div>
+<p>Gom các commit theo người yêu cầu: kế toán, vận chuyển, marketing. Mỗi nhóm là một <strong>lý do thay đổi</strong>.</p>
+<h3 id="s10.2"><span class="n">10.2</span> Vẽ xem method nào dùng trường nào</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th><code>db</code></th>
+<th><code>mailer</code></th>
+<th><code>bangGia</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tinhTong</code></td>
+<td></td>
+<td></td>
+<td>Có</td>
+</tr>
+<tr>
+<td><code>apMaGiam</code></td>
+<td></td>
+<td></td>
+<td>Có</td>
+</tr>
+<tr>
+<td><code>luu</code></td>
+<td>Có</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>guiXacNhan</code></td>
+<td></td>
+<td>Có</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>Bảng tự tách thành ba khối. Đó là ba module.</p>
+<h3 id="s10.3"><span class="n">10.3</span> Tách từng khối, giữ class cũ làm mặt tiền</h3>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">export</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nx">DonHangService</span><span class="w"> </span><span class="p">{</span><span class="w">                       </span><span class="c1">// giữ nguyên tên để nơi gọi chưa phải sửa</span>
+<span class="w">  </span><span class="kr">constructor</span><span class="p">(</span><span class="k">private</span><span class="w"> </span><span class="nx">gia</span><span class="o">:</span><span class="w"> </span><span class="kt">TinhGia</span><span class="p">,</span><span class="w"> </span><span class="k">private</span><span class="w"> </span><span class="nx">kho</span><span class="o">:</span><span class="w"> </span><span class="kt">KhoDon</span><span class="p">,</span><span class="w"> </span><span class="k">private</span><span class="w"> </span><span class="nx">thu</span><span class="o">:</span><span class="w"> </span><span class="kt">ThuXacNhan</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+<span class="w">  </span><span class="k">async</span><span class="w"> </span><span class="nx">dat</span><span class="p">(</span><span class="nx">input</span><span class="o">:</span><span class="w"> </span><span class="kt">DatHang</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">don</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">gia</span><span class="p">.</span><span class="nx">tinh</span><span class="p">(</span><span class="nx">input</span><span class="p">);</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">kho</span><span class="p">.</span><span class="nx">luu</span><span class="p">(</span><span class="nx">don</span><span class="p">);</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="nx">thu</span><span class="p">.</span><span class="nx">gui</span><span class="p">(</span><span class="nx">don</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">don</span><span class="p">;</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+<h3 id="s10.4"><span class="n">10.4</span> Dừng đúng lúc</h3>
+<p>Ba module, mỗi module test được riêng. Chưa cần interface cho <code>TinhGia</code> vì nó là tính toán thuần, không ai cần thay nó. Bước kế tiếp nếu nghiệp vụ còn lớn thêm là <a href="68-clean-architecture.html">Clean Architecture</a>.</p>
+<h2 id="s11"><span class="n">11</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Lấy một file trên 300 dòng, liệt kê các lý do khiến nó bị sửa trong 6 tháng qua (<code>git log</code>).</li>
+<li>Thay một <code>switch</code> tính giá bằng bảng tra hàm.</li>
+<li>Tìm một chỗ <code>new</code> trực tiếp dịch vụ ngoài trong nghiệp vụ và đảo phụ thuộc.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>SOLID có dùng cho lập trình hàm?</strong> Có. Hàm nhỏ một nhiệm vụ (S), truyền hàm vào (O, D), chỉ nhận tham số cần thiết (I).</p>
+</div>
+<h2 id="s12"><span class="n">12</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Lớp <code>KhoChiDoc extends Kho</code> ném lỗi &quot;Not supported&quot; ở method <code>ghi</code>. Vi phạm nguyên tắc nào?</legend><button type="button" data-ok="0">S</button><button type="button" data-ok="1">L</button><button type="button" data-ok="0">D</button><p class="why" hidden>Nơi nhận <code>Kho</code> tin rằng ghi được. Lớp con hứa ít hơn lớp cha.</p></fieldset><fieldset><legend>Hàm chỉ cần tên và ảnh mà nhận cả object <code>User</code> có số dư ví. Nên?</legend><button type="button" data-ok="1">Chỉ nhận đúng các trường cần dùng</button><button type="button" data-ok="0">Nhận thêm cả <code>Request</code></button><button type="button" data-ok="0">Giữ nguyên cho tiện</button><p class="why" hidden>Đó là tinh thần của Interface Segregation: đừng đòi nhiều hơn mức cần.</p></fieldset><fieldset><legend>Tạo interface cho mọi class ngay từ đầu có phải SOLID?</legend><button type="button" data-ok="0">Có, càng nhiều càng tốt</button><button type="button" data-ok="1">Không, chỉ tạo khi có nhu cầu thay thế thật</button><button type="button" data-ok="0">Chỉ trong Java</button><p class="why" hidden>Trừu tượng thừa cũng là một loại nợ: phải mở nhiều file hơn để hiểu cùng một việc.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://blog.cleancoder.com/uncle-bob/2014/05/08/SingleReponsibilityPrinciple.html">Robert C. Martin: SRP</a>, <a target="_blank" rel="noopener" href="https://cupid.dev">CUPID</a>, một góc nhìn bổ sung.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="64-dsa.html"><span>Bài trước</span><b>Data Structures &amp; Algorithms (DSA)</b></a><a class="nx" href="66-design-patterns.html"><span>Bài tiếp theo</span><b>Design Patterns</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

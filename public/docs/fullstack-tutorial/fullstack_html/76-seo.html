@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SEO | Full-stack tutorial</title>
+<meta name="description" content="Giúp công cụ tìm kiếm hiểu trang: render, metadata, dữ liệu có cấu trúc và sitemap">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s11" data-n="76">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">11.3 SEO</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">11. Performance &amp; Monitoring, hiệu năng và giám sát</p><h1>SEO</h1><p class="vi">Giúp công cụ tìm kiếm hiểu trang: render, metadata, dữ liệu có cấu trúc và sitemap</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="74-lighthouse.html" data-n="74">Lighthouse</a></li><li><a href="75-core-web-vitals.html" data-n="75">Web Vitals</a></li><li><a href="76-seo.html" aria-current=page data-n="76">SEO</a></li><li><a href="77-cdn.html" data-n="77">CDN</a></li><li><a href="78-sentry.html" data-n="78">Sentry</a></li><li><a href="79-prometheus.html" data-n="79">Prometheus</a></li><li><a href="80-grafana.html" data-n="80">Grafana</a></li><li><a href="81-opentelemetry.html" data-n="81">OpenTelemetry</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Công cụ tìm kiếm làm việc thế nào</a></li><li><a href="#s2">Chọn cách render</a></li><li><a href="#s3">Phần head đầy đủ</a></li><li><a href="#s4">Dữ liệu có cấu trúc</a></li><li><a href="#s5">Next.js</a></li><li><a href="#s6">robots.txt, noindex và mã trạng thái</a></li><li><a href="#s7">Nội dung và cấu trúc</a></li><li><a href="#s8">Mô phỏng: bot ghé hai trang giống hệt nhau</a></li><li><a href="#s9">Làm từng bước: đưa một trang mới lên Google</a></li><li><a href="#s10">Thực hành và ôn tập</a></li><li><a href="#s11">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-violet"><div class="bl">Hiểu</div><div class="lf"><span>title, description</span><span>canonical, hreflang</span><span>JSON-LD</span></div></div><div class="br k-amber"><div class="bl">Trải nghiệm</div><div class="lf"><span>Core Web Vitals</span><span>Thân thiện di động</span></div></div><div class="br k-rose"><div class="bl">Chia sẻ</div><div class="lf"><span>Open Graph</span></div></div><div class="br k-teal"><div class="bl">Theo dõi</div><div class="lf"><span>Search Console</span></div></div></div><div class="ct">SEO kỹ thuật</div><div class="sd r"><div class="br k-blue"><div class="bl">Tìm thấy</div><div class="lf"><span>robots.txt</span><span>sitemap.xml</span><span>Liên kết nội bộ</span></div></div><div class="br k-green"><div class="bl">Đọc được</div><div class="lf"><span>SSR, SSG</span><span>HTML ngữ nghĩa</span><span>Mã trạng thái đúng</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: SEO kỹ thuật</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Công cụ tìm kiếm làm việc thế nào</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>Crawl</b><span>tải trang, lần theo link</span></div></div><div class="cl"><div class="nd k-violet" data-id="b" data-r="0"><b>Render</b><span>chạy JavaScript</span></div></div><div class="cl"><div class="nd k-green" data-id="c" data-r="0"><b>Index</b><span>hiểu và lưu</span></div></div><div class="cl"><div class="nd k-amber" data-id="d" data-r="0"><b>Rank</b><span>xếp hạng theo truy vấn</span></div></div></div></div></div><figcaption><b>Hình 2.</b> Bốn bước, hỏng bước nào là không lên kết quả</figcaption></figure>
+
+<p>Lập trình viên lo phần <strong>kỹ thuật</strong>: để trang được tìm thấy, đọc được và hiểu đúng. Nội dung hữu ích cho người đọc vẫn là yếu tố chính, không kỹ thuật nào thay được.</p>
+<h2 id="s2"><span class="n">2</span> Chọn cách render</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Cách</th>
+<th>Bot thấy gì</th>
+<th>Dùng cho</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CSR (SPA thuần)</td>
+<td>HTML gần như rỗng, phải chờ chạy JS</td>
+<td>Trang quản trị</td>
+</tr>
+<tr>
+<td>SSR</td>
+<td>HTML đầy đủ</td>
+<td>Trang sản phẩm, dữ liệu đổi nhanh</td>
+</tr>
+<tr>
+<td>SSG, ISR</td>
+<td>HTML đầy đủ, rất nhanh</td>
+<td>Blog, tài liệu, danh mục</td>
+</tr>
+</tbody>
+</table></div>
+<p>Google chạy được JavaScript nhưng tốn thêm thời gian; nhiều bot khác, gồm bot mạng xã hội và nhiều bot AI, thì không. Trang cần được tìm thấy nên có HTML đầy đủ từ server. Kiểm tra nhanh: <code>curl -s https://trang.vn | grep "tên sản phẩm"</code>.</p>
+<h2 id="s3"><span class="n">3</span> Phần head đầy đủ</h2>
+<div class="code"><div class="cb"><span>html</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="cp">&lt;!doctype html&gt;</span>
+<span class="p">&lt;</span><span class="nt">html</span> <span class="na">lang</span><span class="o">=</span><span class="s">"vi"</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">head</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">meta</span> <span class="na">charset</span><span class="o">=</span><span class="s">"utf-8"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">meta</span> <span class="na">name</span><span class="o">=</span><span class="s">"viewport"</span> <span class="na">content</span><span class="o">=</span><span class="s">"width=device-width, initial-scale=1"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">title</span><span class="p">&gt;</span>Áo thun cotton nam | Shop Lan<span class="p">&lt;/</span><span class="nt">title</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">meta</span> <span class="na">name</span><span class="o">=</span><span class="s">"description"</span> <span class="na">content</span><span class="o">=</span><span class="s">"Áo thun cotton 100%, 5 màu, giao trong 2 giờ tại Huế. Đổi trả 30 ngày."</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">link</span> <span class="na">rel</span><span class="o">=</span><span class="s">"canonical"</span> <span class="na">href</span><span class="o">=</span><span class="s">"https://shoplan.vn/ao-thun-cotton-nam"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">meta</span> <span class="na">property</span><span class="o">=</span><span class="s">"og:title"</span> <span class="na">content</span><span class="o">=</span><span class="s">"Áo thun cotton nam"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">meta</span> <span class="na">property</span><span class="o">=</span><span class="s">"og:description"</span> <span class="na">content</span><span class="o">=</span><span class="s">"5 màu, giao trong 2 giờ tại Huế."</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">meta</span> <span class="na">property</span><span class="o">=</span><span class="s">"og:image"</span> <span class="na">content</span><span class="o">=</span><span class="s">"https://shoplan.vn/og/ao-thun.jpg"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">meta</span> <span class="na">property</span><span class="o">=</span><span class="s">"og:url"</span> <span class="na">content</span><span class="o">=</span><span class="s">"https://shoplan.vn/ao-thun-cotton-nam"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">meta</span> <span class="na">property</span><span class="o">=</span><span class="s">"og:type"</span> <span class="na">content</span><span class="o">=</span><span class="s">"website"</span><span class="p">&gt;</span>
+  <span class="p">&lt;</span><span class="nt">meta</span> <span class="na">name</span><span class="o">=</span><span class="s">"twitter:card"</span> <span class="na">content</span><span class="o">=</span><span class="s">"summary_large_image"</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">head</span><span class="p">&gt;</span>
+</pre></div>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Title và description hiện thế nào trên trang kết quả" viewBox="0 0 672 130"><rect x="90" y="8" width="492" height="112" rx="8" fill="var(--bg)" stroke="var(--line2)"/><circle cx="116" cy="34" r="11" fill="var(--green-s)"/><text x="116" y="38" text-anchor="middle" font-size="11" fill="#fff" font-weight="700">S</text><text x="136" y="32" font-size="11.5" fill="var(--ink)">Shop Lan</text><text x="136" y="46" font-size="10" fill="var(--gray)">https://shoplan.vn › ao-thun-cotton-nam</text><text x="106" y="74" font-size="16" fill="var(--blue)">Áo thun cotton nam | Shop Lan</text><text x="106" y="94" font-size="11.5" fill="var(--ink)">★ 4,8 (128)  ·  150.000 ₫  ·  Còn hàng</text><text x="106" y="111" font-size="11.5" fill="var(--gray)">Áo thun cotton 100%, 5 màu, giao trong 2 giờ tại Huế. Đổi trả 30 ngày.</text><g font-size="10.5" font-weight="700" fill="var(--red)"><text x="18" y="74">title</text><text x="18" y="94">JSON-LD</text><text x="18" y="111">description</text></g></svg></div><figcaption><b>Hình 3.</b> Title và description hiện thế nào trên trang kết quả</figcaption></figure>
+
+<ul>
+<li><strong>Title:</strong> mỗi trang một khác, thông tin quan trọng đứng trước, khoảng 60 ký tự.</li>
+<li><strong>Description:</strong> không trực tiếp tăng hạng nhưng ảnh hưởng tỉ lệ bấm.</li>
+<li><strong>Canonical:</strong> khi nhiều URL cùng nội dung (<code>?sort=gia</code>, <code>?utm_source=...</code>), chỉ ra bản chính.</li>
+</ul>
+
+<section class="play pc" data-k="js"><div class="ph"><b>Chấm phần head của một trang. Dán HTML của bạn vào biến trang</b><span>Sửa rồi bấm Chạy</span></div><div class="pb"><textarea id="play48" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="24">const trang = `
+&lt;html lang=&quot;vi&quot;&gt;&lt;head&gt;
+  &lt;title&gt;Trang chủ&lt;/title&gt;
+  &lt;meta name=&quot;robots&quot; content=&quot;noindex&quot;&gt;
+  &lt;meta property=&quot;og:title&quot; content=&quot;Áo thun&quot;&gt;
+&lt;/head&gt;&lt;body&gt;&lt;h1&gt;Áo thun&lt;/h1&gt;&lt;h1&gt;Sản phẩm khác&lt;/h1&gt;
+  &lt;img src=&quot;a.jpg&quot;&gt;&lt;a onclick=&quot;di()&quot;&gt;Xem thêm&lt;/a&gt;&lt;/body&gt;&lt;/html&gt;`;
+
+const d = new DOMParser().parseFromString(trang, &#x27;text/html&#x27;);
+const lay = (s, a = &#x27;content&#x27;) =&gt; d.querySelector(s)?.getAttribute(a);
+const kiem = [
+  [&#x27;lang trên &lt;html&gt;&#x27;, !!d.documentElement.lang],
+  [&#x27;title dài 15 đến 60 ký tự&#x27;, d.title.length &gt;= 15 &amp;&amp; d.title.length &lt;= 60],
+  [&#x27;có description&#x27;, !!lay(&#x27;meta[name=description]&#x27;)],
+  [&#x27;có canonical&#x27;, !!lay(&#x27;link[rel=canonical]&#x27;, &#x27;href&#x27;)],
+  [&#x27;không bị noindex&#x27;, !/noindex/.test(lay(&#x27;meta[name=robots]&#x27;) ?? &#x27;&#x27;)],
+  [&#x27;đúng một h1&#x27;, d.querySelectorAll(&#x27;h1&#x27;).length === 1],
+  [&#x27;mọi ảnh có alt&#x27;, [...d.images].every(i =&gt; i.hasAttribute(&#x27;alt&#x27;))],
+  [&#x27;mọi thẻ a có href&#x27;, [...d.querySelectorAll(&#x27;a&#x27;)].every(a =&gt; a.hasAttribute(&#x27;href&#x27;))],
+  [&#x27;có og:image&#x27;, !!lay(&#x27;meta[property=&quot;og:image&quot;]&#x27;)],
+];
+for (const [ten, ok] of kiem) (ok ? console.log : console.warn)(ok ? &#x27;đạt &#x27; : &#x27;THIẾU&#x27;, ten);
+console.log(`${kiem.filter(k =&gt; k[1]).length}/${kiem.length}`);</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<h2 id="s4"><span class="n">4</span> Dữ liệu có cấu trúc</h2>
+<div class="code"><div class="cb"><span>html</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">&lt;</span><span class="nt">script</span> <span class="na">type</span><span class="o">=</span><span class="s">"application/ld+json"</span><span class="p">&gt;</span>
+<span class="p">{</span>
+<span class="w">  </span><span class="s2">"@context"</span><span class="o">:</span><span class="w"> </span><span class="s2">"https://schema.org"</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"@type"</span><span class="o">:</span><span class="w"> </span><span class="s2">"Product"</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"name"</span><span class="o">:</span><span class="w"> </span><span class="s2">"Áo thun cotton nam"</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"image"</span><span class="o">:</span><span class="w"> </span><span class="s2">"https://shoplan.vn/og/ao-thun.jpg"</span><span class="p">,</span>
+<span class="w">  </span><span class="s2">"offers"</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"@type"</span><span class="o">:</span><span class="w"> </span><span class="s2">"Offer"</span><span class="p">,</span><span class="w"> </span><span class="s2">"price"</span><span class="o">:</span><span class="w"> </span><span class="s2">"150000"</span><span class="p">,</span><span class="w"> </span><span class="s2">"priceCurrency"</span><span class="o">:</span><span class="w"> </span><span class="s2">"VND"</span><span class="p">,</span><span class="w"> </span><span class="s2">"availability"</span><span class="o">:</span><span class="w"> </span><span class="s2">"https://schema.org/InStock"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="s2">"aggregateRating"</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"@type"</span><span class="o">:</span><span class="w"> </span><span class="s2">"AggregateRating"</span><span class="p">,</span><span class="w"> </span><span class="s2">"ratingValue"</span><span class="o">:</span><span class="w"> </span><span class="s2">"4.8"</span><span class="p">,</span><span class="w"> </span><span class="s2">"reviewCount"</span><span class="o">:</span><span class="w"> </span><span class="s2">"128"</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+<span class="p">&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+</pre></div>
+<p>Chỉ khai những gì <strong>thật sự hiển thị</strong> trên trang. Kiểm tra bằng <a target="_blank" rel="noopener" href="https://search.google.com/test/rich-results">Rich Results Test</a>. Khi chèn từ dữ liệu người dùng, thay <code>&lt;</code> bằng <code>\u003c</code> để tránh XSS.</p>
+<h2 id="s5"><span class="n">5</span> Next.js</h2>
+<div class="code"><div class="cb"><span>tsx</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Metadata</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'next'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">notFound</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'next/navigation'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">laySanPham</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@/lib/san-pham'</span><span class="p">;</span>
+
+<span class="kr">type</span><span class="w"> </span><span class="nx">Props</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">params</span><span class="o">:</span><span class="w"> </span><span class="kt">Promise</span><span class="o">&lt;</span><span class="p">{</span><span class="w"> </span><span class="nx">slug</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">}</span><span class="o">&gt;</span><span class="w"> </span><span class="p">};</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">generateMetadata</span><span class="p">({</span><span class="w"> </span><span class="nx">params</span><span class="w"> </span><span class="p">}</span><span class="o">:</span><span class="w"> </span><span class="nx">Props</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="p">&lt;</span><span class="nt">Metadata</span><span class="p">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">sp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">laySanPham</span><span class="p">((</span><span class="k">await</span><span class="w"> </span><span class="nx">params</span><span class="p">).</span><span class="nx">slug</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">sp</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">{};</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">title</span><span class="o">:</span><span class="w"> </span><span class="kt">sp.ten</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="kt">sp.moTa.slice</span><span class="p">(</span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="mf">155</span><span class="p">),</span>
+<span class="w">    </span><span class="nx">alternates</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">canonical</span><span class="o">:</span><span class="w"> </span><span class="sb">`/san-pham/</span><span class="si">${</span><span class="nx">sp</span><span class="p">.</span><span class="nx">slug</span><span class="si">}</span><span class="sb">`</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">openGraph</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">images</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="nx">sp</span><span class="p">.</span><span class="nx">anh</span><span class="p">]</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">};</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Page</span><span class="p">({</span><span class="w"> </span><span class="nx">params</span><span class="w"> </span><span class="p">}</span><span class="o">:</span><span class="w"> </span><span class="nx">Props</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">sp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">laySanPham</span><span class="p">((</span><span class="k">await</span><span class="w"> </span><span class="nx">params</span><span class="p">).</span><span class="nx">slug</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">sp</span><span class="p">)</span><span class="w"> </span><span class="nx">notFound</span><span class="p">();</span><span class="w">                      </span><span class="c1">// trả đúng mã 404</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">main</span><span class="p">&gt;&lt;</span><span class="nt">h1</span><span class="p">&gt;{</span><span class="nx">sp</span><span class="p">.</span><span class="nx">ten</span><span class="p">}&lt;/</span><span class="nt">h1</span><span class="p">&gt;&lt;</span><span class="nt">p</span><span class="p">&gt;{</span><span class="nx">sp</span><span class="p">.</span><span class="nx">moTa</span><span class="p">}&lt;/</span><span class="nt">p</span><span class="p">&gt;&lt;/</span><span class="nt">main</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+</pre></div>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// app/sitemap.ts</span>
+<span class="k">import</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">MetadataRoute</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'next'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">moiSanPham</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@/lib/san-pham'</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">sitemap</span><span class="p">()</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="nx">MetadataRoute</span><span class="p">.</span><span class="nx">Sitemap</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">ds</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">moiSanPham</span><span class="p">();</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">ds</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">p</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">url</span><span class="o">:</span><span class="w"> </span><span class="sb">`https://shoplan.vn/san-pham/</span><span class="si">${</span><span class="nx">p</span><span class="p">.</span><span class="nx">slug</span><span class="si">}</span><span class="sb">`</span><span class="p">,</span><span class="w"> </span><span class="nx">lastModified</span><span class="o">:</span><span class="w"> </span><span class="kt">p.suaLuc</span><span class="w"> </span><span class="p">}));</span>
+<span class="p">}</span>
+</pre></div>
+<h2 id="s6"><span class="n">6</span> robots.txt, noindex và mã trạng thái</h2>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl"># robots.txt
+User-agent: *
+Disallow: /gio-hang
+Disallow: /tim-kiem
+Sitemap: https://shoplan.vn/sitemap.xml
+</pre></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Muốn</th>
+<th>Dùng</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bot đừng tốn công tải</td>
+<td><code>Disallow</code> trong robots.txt</td>
+</tr>
+<tr>
+<td>Trang <strong>không xuất hiện</strong> trên kết quả</td>
+<td><code>&lt;meta name="robots" content="noindex"&gt;</code> và <strong>không</strong> chặn trong robots.txt</td>
+</tr>
+<tr>
+<td>Đổi địa chỉ vĩnh viễn</td>
+<td>Chuyển hướng 301 hoặc 308</td>
+</tr>
+<tr>
+<td>Trang đã xoá</td>
+<td>404 hoặc 410</td>
+</tr>
+</tbody>
+</table></div>
+<p>Nếu chặn bằng robots.txt, bot không đọc được thẻ <code>noindex</code>, và URL vẫn có thể hiện ra khi nơi khác trỏ tới.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-gray" data-id="a" data-r="0"><b>/sp?id=42</b></div></div><div class="cl"><div class="nd k-violet" data-id="b" data-r="0"><b>301</b></div></div><div class="cl"><div class="nd k-green" data-id="c" data-r="0"><b>/ao-thun-cotton-nam</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-blue" data-id="d" data-r="1"><b>Cập nhật link nội bộ, sitemap, canonical</b></div></div></div></div></div><figcaption><b>Hình 4.</b> Đổi URL mà không mất thứ hạng</figcaption></figure>
+
+<h2 id="s7"><span class="n">7</span> Nội dung và cấu trúc</h2>
+<ul>
+<li>Một <code>&lt;h1&gt;</code> rõ ràng, <code>&lt;h2&gt;</code>, <code>&lt;h3&gt;</code> theo thứ bậc.</li>
+<li>Link bằng thẻ <code>&lt;a href&gt;</code>. Nút <code>onClick</code> điều hướng thì bot không đi theo được.</li>
+<li><code>alt</code> mô tả ảnh. URL ngắn, không dấu: <code>/ao-thun-cotton-nam</code>.</li>
+<li>Trang đa ngôn ngữ: mỗi bản một URL và khai <code>hreflang</code>.</li>
+</ul>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Quên gỡ <code>noindex</code> của môi trường thử nghiệm khi lên production. Hãy viết test cho việc này.</li>
+<li>SPA trả 200 cho mọi đường dẫn, kể cả trang không tồn tại ("soft 404").</li>
+<li>Chuyển sang giao diện mới, URL mới mà không có chuyển hướng.</li>
+<li>Mua backlink, nhồi từ khoá, sinh hàng loạt trang vô giá trị: có thể bị phạt.</li>
+</ul>
+</div>
+<h2 id="s8"><span class="n">8</span> Mô phỏng: bot ghé hai trang giống hệt nhau</h2>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Cùng nội dung, khác cách render" viewBox="0 0 672 306"><defs><marker id="g5" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b5" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v5" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="112.0" y1="36" x2="112.0" y2="306" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="37.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="112.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Bot</text><line x1="336.0" y1="36" x2="336.0" y2="306" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="261.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="336.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">Trang CSR</text><line x1="560.0" y1="36" x2="560.0" y2="306" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="485.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="560.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">Trang SSR</text><g class="st"><text x="224.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">GET /ao-thun</text><line x1="113.0" y1="70" x2="334.0" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b5)"/></g><g class="st"><text x="224.0" y="90" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">200, &lt;div id=&quot;root&quot;&gt;&lt;/div&gt;</text><line x1="335.0" y1="95" x2="114.0" y2="95" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g5)"/></g><g class="st"><rect x="14" y="108" width="644" height="22" rx="5" fill="var(--amber-b)" stroke="var(--amber)" stroke-opacity=".5"/><text x="336.0" y="123" font-size="10.8" fill="var(--amber)" text-anchor="middle">Bot không chạy JavaScript dừng ở đây với một trang rỗng</text></g><g class="st"><path d="M112.0 142h18v14h-13" fill="none" stroke="var(--violet)" stroke-width="1.4" marker-end="url(#v5)"/><text x="137.0" y="153" font-size="10.8" fill="var(--violet)" text-anchor="start" class="h">bot chạy được JS: xếp hàng chờ render</text></g><g class="st"><text x="224.0" y="175" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">tải JS, gọi API</text><line x1="113.0" y1="180" x2="334.0" y2="180" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b5)"/></g><g class="st"><text x="224.0" y="200" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">giờ mới thấy tên sản phẩm</text><line x1="335.0" y1="205" x2="114.0" y2="205" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g5)"/></g><g class="st"><text x="336.0" y="225" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">GET /ao-thun</text><line x1="113.0" y1="230" x2="558.0" y2="230" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b5)"/></g><g class="st"><text x="336.0" y="250" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">200, HTML đủ tên, giá, mô tả, link</text><line x1="559.0" y1="255" x2="114.0" y2="255" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g5)"/></g><g class="st"><rect x="14" y="268" width="644" height="22" rx="5" fill="var(--amber-b)" stroke="var(--amber)" stroke-opacity=".5"/><text x="336.0" y="283" font-size="10.8" fill="var(--amber)" text-anchor="middle">Lập chỉ mục được ngay, link bên trong cũng được lần theo ngay</text></g></svg></div><figcaption><b>Hình 5.</b> Cùng nội dung, khác cách render</figcaption></figure>
+
+<h2 id="s9"><span class="n">9</span> Làm từng bước: đưa một trang mới lên Google</h2>
+<h3 id="s9.1"><span class="n">9.1</span> Tự nhìn trang như bot</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">curl<span class="w"> </span>-s<span class="w"> </span>https://shoplan.vn/ao-thun-cotton-nam<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-iE<span class="w"> </span><span class="s1">'&lt;title|canonical|noindex|&lt;h1'</span>
+curl<span class="w"> </span>-s<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-w<span class="w"> </span><span class="s1">'%{http_code}\n'</span><span class="w"> </span>https://shoplan.vn/trang-khong-ton-tai
+</pre></div>
+<p>Lệnh thứ hai phải in <code>404</code>. Nếu in <code>200</code>, bạn đang có "soft 404".</p>
+<h3 id="s9.2"><span class="n">9.2</span> Xác minh tên miền trong Search Console</h3>
+<p>Chọn loại <em>Domain</em>, thêm bản ghi TXT vào DNS. Cách này gồm cả <code>http</code>, <code>https</code> và mọi tên miền con.</p>
+<h3 id="s9.3"><span class="n">9.3</span> Gửi sitemap và kiểm tra một URL</h3>
+<p>Dán URL vào <em>URL Inspection</em>, chọn <em>Test live URL</em> rồi xem ảnh chụp và HTML mà Google nhận được. Sau đó mới bấm <em>Request indexing</em>.</p>
+<h3 id="s9.4"><span class="n">9.4</span> Đọc báo cáo sau vài ngày</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Trạng thái</th>
+<th>Nghĩa là</th>
+<th>Việc cần làm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Crawled, currently not indexed</td>
+<td>Đã đọc nhưng thấy chưa đáng lưu</td>
+<td>Nội dung mỏng hoặc trùng: viết tốt hơn, gộp trang</td>
+</tr>
+<tr>
+<td>Discovered, currently not indexed</td>
+<td>Biết có URL nhưng chưa đọc</td>
+<td>Thêm link nội bộ, server trả nhanh hơn</td>
+</tr>
+<tr>
+<td>Duplicate without user-selected canonical</td>
+<td>Nhiều bản giống nhau</td>
+<td>Khai canonical</td>
+</tr>
+<tr>
+<td>Excluded by noindex</td>
+<td>Bạn đang chặn</td>
+<td>Gỡ thẻ nếu không cố ý</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="s9.5"><span class="n">9.5</span> Chặn lỗi quay lại bằng test</h3>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">expect</span><span class="p">,</span><span class="w"> </span><span class="nx">test</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@playwright/test'</span><span class="p">;</span>
+
+<span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">const</span><span class="w"> </span><span class="nx">url</span><span class="w"> </span><span class="k">of</span><span class="w"> </span><span class="p">[</span><span class="s1">'/'</span><span class="p">,</span><span class="w"> </span><span class="s1">'/ao-thun-cotton-nam'</span><span class="p">])</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">test</span><span class="p">(</span><span class="sb">`SEO cơ bản: </span><span class="si">${</span><span class="nx">url</span><span class="si">}</span><span class="sb">`</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">page</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">res</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">page</span><span class="p">.</span><span class="kr">goto</span><span class="p">(</span><span class="nx">url</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">expect</span><span class="p">(</span><span class="nx">res</span><span class="o">?</span><span class="p">.</span><span class="nx">status</span><span class="p">()).</span><span class="nx">toBe</span><span class="p">(</span><span class="mf">200</span><span class="p">);</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nx">expect</span><span class="p">(</span><span class="nx">page</span><span class="p">.</span><span class="nx">locator</span><span class="p">(</span><span class="s1">'meta[name="robots"][content*="noindex"]'</span><span class="p">)).</span><span class="nx">toHaveCount</span><span class="p">(</span><span class="mf">0</span><span class="p">);</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nx">expect</span><span class="p">(</span><span class="nx">page</span><span class="p">.</span><span class="nx">locator</span><span class="p">(</span><span class="s1">'link[rel="canonical"]'</span><span class="p">)).</span><span class="nx">toHaveCount</span><span class="p">(</span><span class="mf">1</span><span class="p">);</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nx">expect</span><span class="p">(</span><span class="nx">page</span><span class="p">.</span><span class="nx">locator</span><span class="p">(</span><span class="s1">'h1'</span><span class="p">)).</span><span class="nx">toHaveCount</span><span class="p">(</span><span class="mf">1</span><span class="p">);</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="p">}</span>
+</pre></div>
+<p>Viết và chạy test này ở bài <a href="52-cypress-playwright.html">Cypress / Playwright</a>. Chọn SSR hay SSG ở bài <a href="07-nextjs.html">Next.js</a>.</p>
+<h2 id="s10"><span class="n">10</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Đăng ký Search Console, gửi sitemap, dùng URL Inspection xem Google thấy gì.</li>
+<li>Thêm JSON-LD cho bài viết (<code>Article</code>) và kiểm tra.</li>
+<li>Viết test E2E: trang chính không có <code>noindex</code>, có canonical và đúng một <code>&lt;h1&gt;</code>.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>Bao lâu thì có kết quả?</strong> Vài ngày đến vài tuần để được index, vài tháng để thấy thay đổi rõ về thứ hạng.</p>
+</div>
+<h2 id="s11"><span class="n">11</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Muốn một trang biến khỏi kết quả tìm kiếm. Cách đúng?</legend><button type="button" data-ok="0">Chỉ thêm <code>Disallow</code> vào robots.txt</button><button type="button" data-ok="1">Thêm <code>noindex</code> và vẫn cho bot đọc trang</button><button type="button" data-ok="0">Xoá trang khỏi sitemap</button><p class="why" hidden>Bị chặn trong robots.txt thì bot không đọc được thẻ <code>noindex</code>.</p></fieldset><fieldset><legend><code>/ao?sort=gia</code> và <code>/ao</code> cùng nội dung. Dùng gì?</legend><button type="button" data-ok="1"><code>rel=&quot;canonical&quot;</code> trỏ về <code>/ao</code></button><button type="button" data-ok="0">Chuyển hướng mọi người dùng</button><button type="button" data-ok="0">Hai sitemap</button><p class="why" hidden>Người dùng vẫn sắp xếp được, còn công cụ tìm kiếm biết đâu là bản chính.</p></fieldset><fieldset><legend>Đổi đường dẫn vĩnh viễn thì server nên trả gì?</legend><button type="button" data-ok="0">302</button><button type="button" data-ok="1">301 hoặc 308</button><button type="button" data-ok="0">200 kèm thông báo</button><p class="why" hidden>Mã vĩnh viễn báo cho công cụ tìm kiếm chuyển tín hiệu sang URL mới.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://developers.google.com/search/docs/fundamentals/seo-starter-guide">Google SEO Starter Guide</a>, <a target="_blank" rel="noopener" href="https://schema.org">schema.org</a>, <a target="_blank" rel="noopener" href="https://ahrefs.com/seo">Ahrefs SEO Basics</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="75-core-web-vitals.html"><span>Bài trước</span><b>Core Web Vitals</b></a><a class="nx" href="77-cdn.html"><span>Bài tiếp theo</span><b>Content Delivery Network (CDN)</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

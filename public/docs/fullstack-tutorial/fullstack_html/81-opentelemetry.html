@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenTelemetry | Full-stack tutorial</title>
+<meta name="description" content="Chuẩn chung cho trace, metric và log: instrumentation, context, Collector">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s11" data-n="81">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">11.8 OpenTelemetry</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">11. Performance &amp; Monitoring, hiệu năng và giám sát</p><h1>OpenTelemetry</h1><p class="vi">Chuẩn chung cho trace, metric và log: instrumentation, context, Collector</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="74-lighthouse.html" data-n="74">Lighthouse</a></li><li><a href="75-core-web-vitals.html" data-n="75">Web Vitals</a></li><li><a href="76-seo.html" data-n="76">SEO</a></li><li><a href="77-cdn.html" data-n="77">CDN</a></li><li><a href="78-sentry.html" data-n="78">Sentry</a></li><li><a href="79-prometheus.html" data-n="79">Prometheus</a></li><li><a href="80-grafana.html" data-n="80">Grafana</a></li><li><a href="81-opentelemetry.html" aria-current=page data-n="81">OpenTelemetry</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Vấn đề: request đi qua năm dịch vụ</a></li><li><a href="#s2">Gắn tự động</a></li><li><a href="#s3">Thêm span cho nghiệp vụ</a></li><li><a href="#s4">Context đi qua mạng thế nào</a></li><li><a href="#s5">Nối log với trace</a></li><li><a href="#s6">Collector</a></li><li><a href="#s7">Bắt đầu từ đâu</a></li><li><a href="#s8">Làm từng bước: tìm chỗ chậm chỉ bằng trace</a></li><li><a href="#s9">Thực hành và ôn tập</a></li><li><a href="#s10">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Collector</div><div class="lf"><span>Nhận, xử lý, chuyển</span><span>Lấy mẫu</span></div></div><div class="br k-rose"><div class="bl">Giao thức</div><div class="lf"><span>OTLP</span><span>traceparent</span></div></div><div class="br k-teal"><div class="bl">Nơi nhận</div><div class="lf"><span>Jaeger, Tempo</span><span>Datadog, Sentry...</span></div></div></div><div class="ct">Open Telemetry</div><div class="sd r"><div class="br k-blue"><div class="bl">Ba tín hiệu</div><div class="lf"><span>Trace</span><span>Metric</span><span>Log</span></div></div><div class="br k-green"><div class="bl">Khái niệm</div><div class="lf"><span>Span, trace_id</span><span>Attribute</span><span>Context propagation</span></div></div><div class="br k-violet"><div class="bl">Gắn vào code</div><div class="lf"><span>Tự động</span><span>Thủ công</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Open Telemetry</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Vấn đề: request đi qua năm dịch vụ</h2>
+<p>Người dùng than "đặt hàng chậm". Request đi qua API, kho, thanh toán, hàng đợi. Chậm ở đâu? <strong>Distributed tracing</strong> vẽ lại toàn bộ hành trình. OpenTelemetry (OTel) là <strong>chuẩn mở</strong> để tạo và gửi dữ liệu này, không phụ thuộc nhà cung cấp: gắn một lần, đổi nơi nhận chỉ cần đổi cấu hình.</p>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Một trace gồm nhiều span lồng nhau" viewBox="0 0 672 186"><g font-size="11"><text x="8" y="28">POST /orders</text><text x="22" y="56">kiểm tra kho</text><text x="36" y="84">SELECT ton_kho</text><text x="22" y="112">thu tiền</text><text x="36" y="140">POST pay.example.com</text><text x="22" y="168">INSERT don_hang</text></g><path d="M170 8V176" stroke="var(--line2)"/><g font-size="10.5" font-weight="700"><rect x="170" y="14" width="480" height="20" rx="3" fill="var(--blue-s)"/><text x="640" y="28" fill="#fff" text-anchor="end">980 ms</text><rect x="180" y="42" width="60" height="20" rx="3" fill="var(--green-s)"/><text x="246" y="56">120 ms</text><rect x="186" y="70" width="44" height="20" rx="3" fill="var(--teal-s)"/><text x="246" y="84">90 ms</text><rect x="244" y="98" width="370" height="20" rx="3" fill="var(--amber-s)"/><text x="620" y="112" fill="var(--amber)">760</text><rect x="250" y="126" width="358" height="20" rx="3" fill="var(--red-s)"/><text x="600" y="140" fill="#fff" text-anchor="end">740 ms: thủ phạm</text><rect x="618" y="154" width="26" height="20" rx="3" fill="var(--green-s)"/><text x="612" y="168" text-anchor="end">50 ms</text></g></svg></div><figcaption><b>Hình 2.</b> Một trace gồm nhiều span lồng nhau</figcaption></figure>
+
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Khái niệm</th>
+<th>Ý nghĩa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Trace</strong></td>
+<td>Toàn bộ hành trình của một request, có <code>trace_id</code></td>
+</tr>
+<tr>
+<td><strong>Span</strong></td>
+<td>Một đoạn việc: tên, bắt đầu, kết thúc, span cha</td>
+</tr>
+<tr>
+<td><strong>Attribute</strong></td>
+<td>Thông tin kèm theo: <code>http.route</code>, <code>db.system.name</code></td>
+</tr>
+<tr>
+<td><strong>Context</strong></td>
+<td>Thứ được truyền giữa các hàm và dịch vụ để nối span lại</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s2"><span class="n">2</span> Gắn tự động</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npm<span class="w"> </span>install<span class="w"> </span>@opentelemetry/api<span class="w"> </span>@opentelemetry/sdk-node<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>@opentelemetry/auto-instrumentations-node<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>@opentelemetry/exporter-trace-otlp-http
+</pre></div>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// otel.ts: nạp trước ứng dụng</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">getNodeAutoInstrumentations</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@opentelemetry/auto-instrumentations-node'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">OTLPTraceExporter</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@opentelemetry/exporter-trace-otlp-http'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">NodeSDK</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@opentelemetry/sdk-node'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">sdk</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">NodeSDK</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">serviceName</span><span class="o">:</span><span class="w"> </span><span class="s1">'api-don-hang'</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">traceExporter</span><span class="o">:</span><span class="w"> </span><span class="kt">new</span><span class="w"> </span><span class="nx">OTLPTraceExporter</span><span class="p">(),</span><span class="w">        </span><span class="c1">// đọc OTEL_EXPORTER_OTLP_ENDPOINT</span>
+<span class="w">  </span><span class="nx">instrumentations</span><span class="o">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="nx">getNodeAutoInstrumentations</span><span class="p">({</span><span class="w"> </span><span class="s1">'@opentelemetry/instrumentation-fs'</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">enabled</span><span class="o">:</span><span class="w"> </span><span class="kt">false</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}),</span>
+<span class="w">  </span><span class="p">],</span>
+<span class="p">});</span>
+<span class="nx">sdk</span><span class="p">.</span><span class="nx">start</span><span class="p">();</span>
+<span class="nx">process</span><span class="p">.</span><span class="nx">on</span><span class="p">(</span><span class="s1">'SIGTERM'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="ow">void</span><span class="w"> </span><span class="nx">sdk</span><span class="p">.</span><span class="nx">shutdown</span><span class="p">();</span><span class="w"> </span><span class="p">});</span><span class="w">   </span><span class="c1">// gửi nốt dữ liệu còn trong bộ đệm</span>
+</pre></div>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--name<span class="w"> </span>jaeger<span class="w"> </span>-p<span class="w"> </span><span class="m">16686</span>:16686<span class="w"> </span>-p<span class="w"> </span><span class="m">4318</span>:4318<span class="w"> </span>jaegertracing/jaeger:latest
+<span class="nv">OTEL_EXPORTER_OTLP_ENDPOINT</span><span class="o">=</span>http://localhost:4318<span class="w"> </span>node<span class="w"> </span>--import<span class="w"> </span>./dist/otel.js<span class="w"> </span>dist/server.js
+<span class="c1"># gọi vài request rồi mở http://localhost:16686</span>
+</pre></div>
+<p>Không sửa dòng nào trong nghiệp vụ mà đã có span cho HTTP, Express, PostgreSQL, Redis, <code>fetch</code>.</p>
+<h2 id="s3"><span class="n">3</span> Thêm span cho nghiệp vụ</h2>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">SpanStatusCode</span><span class="p">,</span><span class="w"> </span><span class="nx">trace</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@opentelemetry/api'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">tracer</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">trace</span><span class="p">.</span><span class="nx">getTracer</span><span class="p">(</span><span class="s1">'don-hang'</span><span class="p">);</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">tinhGiaCuoi</span><span class="p">(</span><span class="nx">gio</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">mon</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">gia</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span><span class="w"> </span><span class="nx">sl</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="w"> </span><span class="p">}[];</span><span class="w"> </span><span class="nx">ma?</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">tracer</span><span class="p">.</span><span class="nx">startActiveSpan</span><span class="p">(</span><span class="s1">'tinh-gia'</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">span</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">span</span><span class="p">.</span><span class="nx">setAttribute</span><span class="p">(</span><span class="s1">'gio.so_mon'</span><span class="p">,</span><span class="w"> </span><span class="nx">gio</span><span class="p">.</span><span class="nx">mon</span><span class="p">.</span><span class="nx">length</span><span class="p">);</span>
+<span class="w">      </span><span class="nx">span</span><span class="p">.</span><span class="nx">setAttribute</span><span class="p">(</span><span class="s1">'gio.co_ma_giam'</span><span class="p">,</span><span class="w"> </span><span class="nb">Boolean</span><span class="p">(</span><span class="nx">gio</span><span class="p">.</span><span class="nx">ma</span><span class="p">));</span>
+<span class="w">      </span><span class="kd">const</span><span class="w"> </span><span class="nx">tong</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">gio</span><span class="p">.</span><span class="nx">mon</span><span class="p">.</span><span class="nx">reduce</span><span class="p">((</span><span class="nx">t</span><span class="p">,</span><span class="w"> </span><span class="nx">m</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">t</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">m</span><span class="p">.</span><span class="nx">gia</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">m</span><span class="p">.</span><span class="nx">sl</span><span class="p">,</span><span class="w"> </span><span class="mf">0</span><span class="p">);</span>
+<span class="w">      </span><span class="nx">span</span><span class="p">.</span><span class="nx">addEvent</span><span class="p">(</span><span class="s1">'da-tinh-tam-tinh'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">tong</span><span class="w"> </span><span class="p">});</span>
+<span class="w">      </span><span class="k">return</span><span class="w"> </span><span class="nx">gio</span><span class="p">.</span><span class="nx">ma</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">apDungMa</span><span class="p">(</span><span class="nx">tong</span><span class="p">,</span><span class="w"> </span><span class="nx">gio</span><span class="p">.</span><span class="nx">ma</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="nx">tong</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">span</span><span class="p">.</span><span class="nx">recordException</span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="ne">Error</span><span class="p">);</span>
+<span class="w">      </span><span class="nx">span</span><span class="p">.</span><span class="nx">setStatus</span><span class="p">({</span><span class="w"> </span><span class="nx">code</span><span class="o">:</span><span class="w"> </span><span class="kt">SpanStatusCode.ERROR</span><span class="w"> </span><span class="p">});</span>
+<span class="w">      </span><span class="k">throw</span><span class="w"> </span><span class="nx">e</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">finally</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">span</span><span class="p">.</span><span class="nx">end</span><span class="p">();</span><span class="w">                                  </span><span class="c1">// quên dòng này là span không được gửi</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="p">}</span>
+<span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">apDungMa</span><span class="p">(</span><span class="nx">tong</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">,</span><span class="w"> </span><span class="nx">ma</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">ma</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="s1">'GIAM10'</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s1">'Mã không hợp lệ'</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">tong</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">0.9</span><span class="p">;</span>
+<span class="p">}</span>
+</pre></div>
+<h2 id="s4"><span class="n">4</span> Context đi qua mạng thế nào</h2>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Header traceparent nối các dịch vụ thành một trace" viewBox="0 0 672 226"><defs><marker id="g3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="84.0" y1="36" x2="84.0" y2="226" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="9.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="84.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">API</text><line x1="252.0" y1="36" x2="252.0" y2="226" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="177.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="252.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">Kho</text><line x1="420.0" y1="36" x2="420.0" y2="226" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="345.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="420.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">Hàng đợi</text><line x1="588.0" y1="36" x2="588.0" y2="226" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="513.0" y="8" width="150" height="28" rx="6" fill="var(--amber-b)" stroke="var(--amber)" stroke-width="1.4"/><text x="588.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--amber)" text-anchor="middle">Worker</text><g class="st"><text x="168.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">GET /stock, traceparent:</text><text x="168.0" y="77" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">00-4bf9...-00f0...-01</text><line x1="85.0" y1="82" x2="250.0" y2="82" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><path d="M252.0 95h18v14h-13" fill="none" stroke="var(--violet)" stroke-width="1.4" marker-end="url(#v3)"/><text x="277.0" y="106" font-size="10.8" fill="var(--violet)" text-anchor="start" class="h">tạo span con, cùng trace_id 4bf9...</text></g><g class="st"><text x="168.0" y="128" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">200</text><line x1="251.0" y1="133" x2="86.0" y2="133" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g3)"/></g><g class="st"><text x="252.0" y="153" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">tin nhắn, traceparent trong header</text><line x1="85.0" y1="158" x2="418.0" y2="158" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><text x="504.0" y="178" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">giao tin</text><line x1="421.0" y1="183" x2="586.0" y2="183" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><path d="M588.0 196h-18v14h13" fill="none" stroke="var(--violet)" stroke-width="1.4" marker-end="url(#v3)"/><text x="563.0" y="207" font-size="10.8" fill="var(--violet)" text-anchor="end" class="h">span nối với trace 4bf9...</text></g></svg></div><figcaption><b>Hình 3.</b> Header traceparent nối các dịch vụ thành một trace</figcaption></figure>
+
+<p><code>traceparent</code> là chuẩn W3C gồm phiên bản, <code>trace_id</code>, <code>span_id</code> cha và cờ lấy mẫu. HTTP được lo tự động; hàng đợi tự viết thì phải tự đính kèm bằng <code>propagation.inject</code> và <code>propagation.extract</code>.</p>
+
+<section class="play pc" data-k="js"><div class="ph"><b>Tự nối trace qua hai dịch vụ bằng traceparent</b><span>Sửa rồi bấm Chạy</span></div><div class="pb"><textarea id="play55" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="26">const hex = (n) =&gt; [...crypto.getRandomValues(new Uint8Array(n))].map(b =&gt; b.toString(16).padStart(2, &#x27;0&#x27;)).join(&#x27;&#x27;);
+const daGhi = [];
+
+function batDau(ten, cha) {
+  const s = { ten, trace: cha?.trace ?? hex(16), id: hex(8), cha: cha?.id ?? null, bd: performance.now() };
+  s.xong = () =&gt; { s.ms = Math.round(performance.now() - s.bd); daGhi.push(s); };
+  return s;
+}
+const inject  = (s) =&gt; ({ traceparent: `00-${s.trace}-${s.id}-01` });
+const extract = (h) =&gt; {
+  const m = /^00-([0-9a-f]{32})-([0-9a-f]{16})-[0-9a-f]{2}$/.exec(h.traceparent ?? &#x27;&#x27;);
+  return m ? { trace: m[1], id: m[2] } : undefined;       // không có header: bắt đầu trace mới
+};
+const cho = (ms) =&gt; new Promise(r =&gt; setTimeout(r, ms));
+
+async function dichVuKho(headers) {
+  const s = batDau(&#x27;kho: GET /stock&#x27;, extract(headers)); await cho(60); s.xong();
+}
+async function dichVuDon() {
+  const s = batDau(&#x27;don: POST /orders&#x27;);
+  await dichVuKho(inject(s));            // thử đổi thành dichVuKho({}) để thấy trace bị đứt
+  await cho(30); s.xong();
+}
+await dichVuDon();
+
+const ve = (cha, thut = 0) =&gt; daGhi.filter(s =&gt; s.cha === cha).forEach(s =&gt; {
+  console.log(&#x27; &#x27;.repeat(thut) + s.ten, s.ms + &#x27; ms&#x27;, &#x27;| trace&#x27;, s.trace.slice(0, 8)); ve(s.id, thut + 3);
+});
+ve(null);
+console.log(&#x27;Số trace:&#x27;, new Set(daGhi.map(s =&gt; s.trace)).size);</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<h2 id="s5"><span class="n">5</span> Nối log với trace</h2>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">trace</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@opentelemetry/api'</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">log</span><span class="p">(</span><span class="nx">muc</span><span class="o">:</span><span class="w"> </span><span class="s1">'info'</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="s1">'error'</span><span class="p">,</span><span class="w"> </span><span class="nx">msg</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">them</span><span class="o">:</span><span class="w"> </span><span class="kt">object</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">ctx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">trace</span><span class="p">.</span><span class="nx">getActiveSpan</span><span class="p">()</span><span class="o">?</span><span class="p">.</span><span class="nx">spanContext</span><span class="p">();</span>
+<span class="w">  </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">({</span>
+<span class="w">    </span><span class="nx">luc</span><span class="o">:</span><span class="w"> </span><span class="kt">new</span><span class="w"> </span><span class="nb">Date</span><span class="p">().</span><span class="nx">toISOString</span><span class="p">(),</span><span class="w"> </span><span class="nx">muc</span><span class="p">,</span><span class="w"> </span><span class="nx">msg</span><span class="p">,</span><span class="w"> </span><span class="nx">trace_id</span><span class="o">:</span><span class="w"> </span><span class="kt">ctx?.traceId</span><span class="p">,</span><span class="w"> </span><span class="nx">span_id</span><span class="o">:</span><span class="w"> </span><span class="kt">ctx?.spanId</span><span class="p">,</span><span class="w"> </span><span class="p">...</span><span class="nx">them</span><span class="p">,</span>
+<span class="w">  </span><span class="p">}));</span>
+<span class="p">}</span>
+</pre></div>
+<p>Từ một dòng log lỗi, bạn mở được đúng trace của request đó.</p>
+<h2 id="s6"><span class="n">6</span> Collector</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:52px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;o&quot;, &quot;t&quot;: &quot;OTLP&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;o&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;o&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;t&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;p&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;l&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>API</b></div></div><div class="cl"><div class="nd k-blue" data-id="b" data-r="0"><b>Worker</b></div></div><div class="cl"><div class="nd k-blue" data-id="c" data-r="0"><b>Web</b></div></div></div><div class="rw"><div class="cl"></div><div class="cl"><div class="nd k-violet" data-id="o" data-r="1"><b>OTel Collector</b><span>gom lô, lọc, lấy mẫu</span></div></div><div class="cl"></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="t" data-r="2"><b>Tempo, Jaeger</b><span>trace</span></div></div><div class="cl"><div class="nd k-amber" data-id="p" data-r="2"><b>Prometheus</b><span>metric</span></div></div><div class="cl"><div class="nd k-rose" data-id="l" data-r="2"><b>Loki</b><span>log</span></div></div></div></div></div><figcaption><b>Hình 4.</b> Ứng dụng gửi tới Collector, Collector lo phần còn lại</figcaption></figure>
+
+<div class="code"><div class="cb"><span>yaml</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nt">receivers</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">otlp</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> protocols</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> http</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> endpoint</span><span class="p">:</span><span class="w"> </span><span class="nv">0.0.0.0</span><span class="p p-Indicator">:</span><span class="nv">4318</span><span class="w"> </span><span class="p p-Indicator">},</span><span class="nt"> grpc</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> endpoint</span><span class="p">:</span><span class="w"> </span><span class="nv">0.0.0.0</span><span class="p p-Indicator">:</span><span class="nv">4317</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="nt">processors</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">memory_limiter</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> check_interval</span><span class="p">:</span><span class="w"> </span><span class="nv">1s</span><span class="p p-Indicator">,</span><span class="nt"> limit_mib</span><span class="p">:</span><span class="w"> </span><span class="nv">512</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">tail_sampling</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">policies</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="nv">loi</span><span class="p p-Indicator">,</span><span class="nt"> type</span><span class="p">:</span><span class="w"> </span><span class="nv">status_code</span><span class="p p-Indicator">,</span><span class="nt"> status_code</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> status_codes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">ERROR</span><span class="p p-Indicator">]</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="nv">cham</span><span class="p p-Indicator">,</span><span class="nt"> type</span><span class="p">:</span><span class="w"> </span><span class="nv">latency</span><span class="p p-Indicator">,</span><span class="nt"> latency</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> threshold_ms</span><span class="p">:</span><span class="w"> </span><span class="nv">1000</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="nv">con-lai</span><span class="p p-Indicator">,</span><span class="nt"> type</span><span class="p">:</span><span class="w"> </span><span class="nv">probabilistic</span><span class="p p-Indicator">,</span><span class="nt"> probabilistic</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> sampling_percentage</span><span class="p">:</span><span class="w"> </span><span class="nv">5</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">batch</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{}</span>
+<span class="nt">exporters</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">otlp_http</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> endpoint</span><span class="p">:</span><span class="w"> </span><span class="nv">http</span><span class="p p-Indicator">:</span><span class="nv">//tempo</span><span class="p p-Indicator">:</span><span class="nv">4318</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="nt">service</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">pipelines</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">traces</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">receivers</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">otlp</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">processors</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">memory_limiter</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">tail_sampling</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">batch</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">exporters</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">otlp_http</span><span class="p p-Indicator">]</span>
+</pre></div>
+<p><strong>Tail sampling</strong> quyết định sau khi trace đã xong: giữ 100% trace lỗi hoặc chậm, chỉ 5% phần còn lại. Tính năng này nằm trong bản phân phối <code>contrib</code> của Collector.</p>
+
+<figure class="trf"><div class="fs"><div class="trace" data-s="[{&quot;l&quot;: [1], &quot;v&quot;: [[&quot;khoảng 0 hoặc 1&quot;], [&quot;đủ 10&quot;]], &quot;t&quot;: &quot;Lấy mẫu ở đầu phải quyết định khi chưa biết request sẽ lỗi, nên mất gần hết trace quan trọng.&quot;}, {&quot;l&quot;: [2], &quot;v&quot;: [[&quot;khoảng 1&quot;], [&quot;đủ 20&quot;]], &quot;t&quot;: &quot;Độ trễ cũng chỉ biết được khi request đã xong.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;khoảng 48&quot;], [&quot;khoảng 48&quot;]], &quot;t&quot;: &quot;Phần bình thường chỉ cần một ít để so sánh. Đổi lại, Collector phải giữ trace trong bộ nhớ vài giây rồi mới quyết định.&quot;}]"><pre class="tc hl"><span class="ln" data-n="1"><i>1</i>Trace lỗi 500: 10 cái</span><span class="ln" data-n="2"><i>2</i>Trace chậm trên 1 giây: 20 cái</span><span class="ln" data-n="3"><i>3</i>Trace bình thường: 970 cái</span></pre><div class="tg" style="--n:2"><div class="tcl k-blue"><h4>Head sampling 5% giữ</h4><div class="tv"></div></div><div class="tcl k-green"><h4>Tail sampling giữ</h4><div class="tv"></div></div></div><p class="tn" aria-live="polite"></p><div class="ctl"><button type="button" data-a="p">Bước trước</button><button type="button" data-a="n" class="pri">Bước tiếp</button><span class="tk"></span></div></div></div><figcaption><b>Hình 5.</b> Tail sampling giữ lại gì trong 1.000 trace?</figcaption></figure>
+
+<h2 id="s7"><span class="n">7</span> Bắt đầu từ đâu</h2>
+<ol>
+<li>Gắn tự động cho một dịch vụ, xem bằng Jaeger trên máy.</li>
+<li>Thêm <code>trace_id</code> vào log.</li>
+<li>Gắn các dịch vụ còn lại, kiểm tra trace nối liền.</li>
+<li>Thêm Collector và lấy mẫu.</li>
+<li>Chỉ thêm span thủ công ở chỗ nghiệp vụ quan trọng.</li>
+</ol>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Nạp SDK sau khi đã import <code>express</code>, <code>pg</code>: không có span nào. Dùng <code>--import</code>.</li>
+<li>Tạo span cho từng vòng lặp: hàng nghìn span vô nghĩa.</li>
+<li>Đưa dữ liệu cá nhân vào attribute.</li>
+<li>Dùng tên tuỳ hứng. Theo <strong>semantic conventions</strong> để công cụ hiểu: <code>http.request.method</code>, không phải <code>method</code>.</li>
+<li>Tên span chứa id (<code>GET /orders/42</code>): không gom nhóm được. Dùng <code>GET /orders/{id}</code>.</li>
+</ul>
+</div>
+<h2 id="s8"><span class="n">8</span> Làm từng bước: tìm chỗ chậm chỉ bằng trace</h2>
+<h3 id="s8.1"><span class="n">8.1</span> Chạy Jaeger và hai dịch vụ</h3>
+<p>Dùng <code>otel.ts</code> ở mục 2 cho cả hai, chỉ khác <code>serviceName</code>. Bạn cũng có thể đặt tên bằng biến môi trường:</p>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nb">export</span><span class="w"> </span><span class="nv">OTEL_EXPORTER_OTLP_ENDPOINT</span><span class="o">=</span>http://localhost:4318
+<span class="nv">OTEL_SERVICE_NAME</span><span class="o">=</span>kho<span class="w"> </span><span class="nv">PORT</span><span class="o">=</span><span class="m">3001</span><span class="w"> </span>node<span class="w"> </span>--import<span class="w"> </span>./dist/otel.js<span class="w"> </span>dist/kho.js<span class="w"> </span><span class="p">&amp;</span>
+<span class="nv">OTEL_SERVICE_NAME</span><span class="o">=</span>don<span class="w"> </span><span class="nv">PORT</span><span class="o">=</span><span class="m">3000</span><span class="w"> </span>node<span class="w"> </span>--import<span class="w"> </span>./dist/otel.js<span class="w"> </span>dist/don.js
+</pre></div>
+<p>Giá trị <code>serviceName</code> viết trong code được ưu tiên hơn biến môi trường, nên hãy bỏ dòng đó nếu dùng cách này.</p>
+<h3 id="s8.2"><span class="n">8.2</span> Cài một chỗ chậm mà bạn "không biết"</h3>
+<p>Nhờ đồng nghiệp thêm một trong ba thứ: <code>pg_sleep(0.5)</code> trong truy vấn, vòng lặp gọi database 40 lần, hoặc hai lời gọi HTTP nối tiếp nhau.</p>
+<h3 id="s8.3"><span class="n">8.3</span> Đọc hình dạng của trace</h3>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Ba hình dạng, ba căn bệnh" viewBox="0 0 672 150"><g font-size="12" font-weight="700" text-anchor="middle"><text x="112" y="16" fill="var(--red)">Một thanh dài</text><text x="336" y="16" fill="var(--amber)">Răng lược (N+1)</text><text x="560" y="16" fill="var(--violet)">Bậc thang</text></g><g fill="var(--line2)"><rect x="16" y="28" width="192" height="14" rx="3"/><rect x="240" y="28" width="192" height="14" rx="3"/><rect x="464" y="28" width="192" height="14" rx="3"/></g><g fill="var(--red)"><rect x="30" y="50" width="164" height="14" rx="3"/></g><g fill="var(--green)"><rect x="196" y="72" width="10" height="14" rx="3"/></g><g fill="var(--amber)"><rect x="248" y="50" width="16" height="12" rx="2"/><rect x="267" y="58" width="16" height="12" rx="2"/><rect x="286" y="66" width="16" height="12" rx="2"/><rect x="305" y="74" width="16" height="12" rx="2"/><rect x="324" y="82" width="16" height="12" rx="2"/><rect x="343" y="90" width="16" height="12" rx="2"/><rect x="362" y="98" width="16" height="12" rx="2"/><rect x="381" y="106" width="16" height="12" rx="2"/></g><g fill="var(--violet)"><rect x="472" y="50" width="58" height="14" rx="3"/><rect x="532" y="70" width="58" height="14" rx="3"/><rect x="592" y="90" width="58" height="14" rx="3"/></g><g font-size="10.5" text-anchor="middle"><text x="112" y="140">truy vấn thiếu index</text><text x="336" y="140">gộp thành một truy vấn</text><text x="560" y="140">chạy song song bằng Promise.all</text></g></svg></div><figcaption><b>Hình 6.</b> Ba hình dạng, ba căn bệnh</figcaption></figure>
+
+<h3 id="s8.4"><span class="n">8.4</span> Sửa rồi so hai trace</h3>
+<p>Jaeger có chức năng <em>Compare</em> hai trace. Chụp trước và sau rồi đính kèm vào Pull Request.</p>
+<h3 id="s8.5"><span class="n">8.5</span> Tạo thói quen</h3>
+<p>Khi có người báo chậm, xin <code>trace_id</code> thay vì xin mô tả. Cách nhanh nhất là trả nó trong header phản hồi:</p>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">trace</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@opentelemetry/api'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">RequestHandler</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'express'</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">traTraceId</span><span class="o">:</span><span class="w"> </span><span class="kt">RequestHandler</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">_req</span><span class="p">,</span><span class="w"> </span><span class="nx">res</span><span class="p">,</span><span class="w"> </span><span class="nx">next</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">trace</span><span class="p">.</span><span class="nx">getActiveSpan</span><span class="p">()</span><span class="o">?</span><span class="p">.</span><span class="nx">spanContext</span><span class="p">().</span><span class="nx">traceId</span><span class="p">;</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">id</span><span class="p">)</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">setHeader</span><span class="p">(</span><span class="s1">'x-trace-id'</span><span class="p">,</span><span class="w"> </span><span class="nx">id</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">next</span><span class="p">();</span>
+<span class="p">};</span>
+</pre></div>
+<p>Lỗi N+1 được giải thích kỹ ở bài <a href="25-prisma.html">Prisma</a>, còn cách ghép trace với metric và log ở bài <a href="80-grafana.html">Grafana</a>.</p>
+<h2 id="s9"><span class="n">9</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Gắn OTel cho hai dịch vụ gọi nhau, tìm trace đi qua cả hai.</li>
+<li>Thêm độ trễ giả 500 ms vào một truy vấn và tìm ra nó chỉ bằng Jaeger.</li>
+<li>Truyền context qua RabbitMQ bằng <code>propagation.inject</code>.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>OTel thay Prometheus được không?</strong> OTel lo việc tạo và chuyển số đo. Vẫn cần nơi lưu và truy vấn, và Prometheus nhận được OTLP.</p>
+<p><strong>Có làm ứng dụng chậm?</strong> Thường chỉ vài phần trăm. Lấy mẫu và tắt instrumentation không cần (như <code>fs</code>) giúp giảm thêm.</p>
+</div>
+<h2 id="s10"><span class="n">10</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Trace đứt đoạn giữa API và worker đọc hàng đợi. Nguyên nhân thường gặp?</legend><button type="button" data-ok="1">Context không được đính kèm vào tin nhắn</button><button type="button" data-ok="0">Jaeger hết bộ nhớ</button><button type="button" data-ok="0">Worker chạy quá nhanh</button><p class="why" hidden>HTTP được lo tự động, còn tin nhắn tự gửi thì phải <code>inject</code> và <code>extract</code>.</p></fieldset><fieldset><legend>Chạy ứng dụng mà không thấy span nào của Express. Kiểm tra gì trước?</legend><button type="button" data-ok="0">Phiên bản trình duyệt</button><button type="button" data-ok="1">SDK có được nạp trước ứng dụng bằng <code>--import</code> không</button><button type="button" data-ok="0">Màu của dashboard</button><p class="why" hidden>Instrumentation phải chèn vào module trước khi module được dùng.</p></fieldset><fieldset><legend>Tên span nào tốt?</legend><button type="button" data-ok="0"><code>GET /orders/42</code></button><button type="button" data-ok="1"><code>GET /orders/{id}</code></button><button type="button" data-ok="0"><code>request</code></button><p class="why" hidden>Tên có ít giá trị khác nhau thì mới gom nhóm và thống kê được.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://opentelemetry.io/docs/">opentelemetry.io/docs</a>, <a target="_blank" rel="noopener" href="https://opentelemetry.io/docs/specs/semconv/">Semantic Conventions</a>, <a target="_blank" rel="noopener" href="https://www.jaegertracing.io">Jaeger</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="80-grafana.html"><span>Bài trước</span><b>Grafana</b></a><a class="nx" href="82-llm-apis.html"><span>Bài tiếp theo</span><b>LLM APIs</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MVC Architecture | Full-stack tutorial</title>
+<meta name="description" content="Tách Model, View, Controller: luồng xử lý, tầng Service và biến thể hiện đại">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s10" data-n="67">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">10.6 MVC Architecture</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">10. Software Architecture &amp; Engineering, kiến trúc và kỹ thuật phần mềm</p><h1>MVC Architecture</h1><p class="vi">Tách Model, View, Controller: luồng xử lý, tầng Service và biến thể hiện đại</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="62-oop.html" data-n="62">OOP</a></li><li><a href="63-functional-programming.html" data-n="63">FP</a></li><li><a href="64-dsa.html" data-n="64">DSA</a></li><li><a href="65-solid.html" data-n="65">SOLID</a></li><li><a href="66-design-patterns.html" data-n="66">Patterns</a></li><li><a href="67-mvc.html" aria-current=page data-n="67">MVC</a></li><li><a href="68-clean-architecture.html" data-n="68">Clean</a></li><li><a href="69-microservices.html" data-n="69">Microservices</a></li><li><a href="70-system-design.html" data-n="70">System Design</a></li><li><a href="71-message-queues.html" data-n="71">Queues</a></li><li><a href="72-caching.html" data-n="72">Caching</a></li><li><a href="73-load-balancing.html" data-n="73">Load Balancing</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Ba vai trò</a></li><li><a href="#s2">Ví dụ nhỏ với Express</a></li><li><a href="#s3">Khi ứng dụng lớn lên: thêm Service và Repository</a></li><li><a href="#s4">Biến thể</a></li><li><a href="#s5">Tổ chức thư mục</a></li><li><a href="#s6">Mô phỏng: một quy tắc, nhiều cửa vào</a></li><li><a href="#s7">Làm từng bước: làm mỏng một controller béo</a></li><li><a href="#s8">Thực hành và ôn tập</a></li><li><a href="#s9">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Mở rộng</div><div class="lf"><span>Service</span><span>Repository</span><span>DTO</span></div></div><div class="br k-rose"><div class="bl">Biến thể</div><div class="lf"><span>MVVM, MVP</span><span>MVT của Django</span></div></div><div class="br k-teal"><div class="bl">Trong thực tế</div><div class="lf"><span>Laravel, Rails, Spring</span><span>Express tự tổ chức</span></div></div></div><div class="ct">MVC</div><div class="sd r"><div class="br k-blue"><div class="bl">Model</div><div class="lf"><span>Dữ liệu</span><span>Quy tắc nghiệp vụ</span></div></div><div class="br k-green"><div class="bl">View</div><div class="lf"><span>HTML, JSON</span><span>Không có logic nặng</span></div></div><div class="br k-violet"><div class="bl">Controller</div><div class="lf"><span>Nhận request</span><span>Gọi model, chọn view</span><span>Càng mỏng càng tốt</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: MVC</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Ba vai trò</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Phần</th>
+<th>Trách nhiệm</th>
+<th>Không nên</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Model</strong></td>
+<td>Dữ liệu và quy tắc của nó</td>
+<td>Biết về HTTP, HTML</td>
+</tr>
+<tr>
+<td><strong>View</strong></td>
+<td>Trình bày cho người dùng hoặc client</td>
+<td>Truy vấn database</td>
+</tr>
+<tr>
+<td><strong>Controller</strong></td>
+<td>Dịch request thành lời gọi, chọn phản hồi</td>
+<td>Chứa quy tắc nghiệp vụ</td>
+</tr>
+</tbody>
+</table></div>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Một request đi qua MVC" viewBox="0 0 672 187"><defs><marker id="g2" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b2" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v2" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="84.0" y1="36" x2="84.0" y2="187" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="9.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="84.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Trình duyệt</text><line x1="252.0" y1="36" x2="252.0" y2="187" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="177.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="252.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">Controller</text><line x1="420.0" y1="36" x2="420.0" y2="187" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="345.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="420.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">Model</text><line x1="588.0" y1="36" x2="588.0" y2="187" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="513.0" y="8" width="150" height="28" rx="6" fill="var(--amber-b)" stroke="var(--amber)" stroke-width="1.4"/><text x="588.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--amber)" text-anchor="middle">View</text><g class="st"><text x="168.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">GET /products?q=ao</text><line x1="85.0" y1="70" x2="250.0" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b2)"/></g><g class="st"><text x="336.0" y="90" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">tim(&#x27;ao&#x27;)</text><line x1="253.0" y1="95" x2="418.0" y2="95" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b2)"/></g><g class="st"><text x="336.0" y="115" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">danh sách sản phẩm</text><line x1="419.0" y1="120" x2="254.0" y2="120" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g2)"/></g><g class="st"><text x="420.0" y="140" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">render(danh sách)</text><line x1="253.0" y1="145" x2="586.0" y2="145" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b2)"/></g><g class="st"><text x="336.0" y="165" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">HTML</text><line x1="587.0" y1="170" x2="86.0" y2="170" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g2)"/></g></svg></div><figcaption><b>Hình 2.</b> Một request đi qua MVC</figcaption></figure>
+
+<p>Lợi ích: người làm giao diện và người làm nghiệp vụ ít giẫm chân nhau, và cùng một model phục vụ được cả trang HTML lẫn API JSON.</p>
+<h2 id="s2"><span class="n">2</span> Ví dụ nhỏ với Express</h2>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// product.model.ts: quy tắc nghiệp vụ, không biết gì về HTTP</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nx">LoiNghiepVu</span><span class="w"> </span><span class="k">extends</span><span class="w"> </span><span class="ne">Error</span><span class="w"> </span><span class="p">{}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="nx">Product</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span><span class="w"> </span><span class="nx">ten</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">gia</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span><span class="w"> </span><span class="nx">ton</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="w"> </span><span class="p">};</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nx">ProductModel</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">#ds</span><span class="o">:</span><span class="w"> </span><span class="nx">Product</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">1</span><span class="p">,</span><span class="w"> </span><span class="nx">ten</span><span class="o">:</span><span class="w"> </span><span class="s1">'Áo thun'</span><span class="p">,</span><span class="w"> </span><span class="nx">gia</span><span class="o">:</span><span class="w"> </span><span class="kt">150000</span><span class="p">,</span><span class="w"> </span><span class="nx">ton</span><span class="o">:</span><span class="w"> </span><span class="kt">2</span><span class="w"> </span><span class="p">}];</span>
+
+<span class="w">  </span><span class="nx">tim</span><span class="p">(</span><span class="nx">q</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">''</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="n">#ds</span><span class="p">.</span><span class="nx">filter</span><span class="p">((</span><span class="nx">p</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">p</span><span class="p">.</span><span class="nx">ten</span><span class="p">.</span><span class="nx">toLowerCase</span><span class="p">().</span><span class="nx">includes</span><span class="p">(</span><span class="nx">q</span><span class="p">.</span><span class="nx">toLowerCase</span><span class="p">()));</span><span class="w"> </span><span class="p">}</span>
+
+<span class="w">  </span><span class="nx">ban</span><span class="p">(</span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">,</span><span class="w"> </span><span class="nx">sl</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="n">#ds</span><span class="p">.</span><span class="nx">find</span><span class="p">((</span><span class="nx">x</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">x</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">id</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">p</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">LoiNghiepVu</span><span class="p">(</span><span class="s1">'Không có sản phẩm'</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nb">Number</span><span class="p">.</span><span class="nx">isInteger</span><span class="p">(</span><span class="nx">sl</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nx">sl</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mf">1</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">LoiNghiepVu</span><span class="p">(</span><span class="s1">'Số lượng không hợp lệ'</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">p</span><span class="p">.</span><span class="nx">ton</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="nx">sl</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">LoiNghiepVu</span><span class="p">(</span><span class="sb">`Chỉ còn </span><span class="si">${</span><span class="nx">p</span><span class="p">.</span><span class="nx">ton</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">p</span><span class="p">.</span><span class="nx">ton</span><span class="w"> </span><span class="o">-=</span><span class="w"> </span><span class="nx">sl</span><span class="p">;</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">p</span><span class="p">;</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// product.view.ts: trình bày, tự escape dữ liệu</span>
+<span class="k">import</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Product</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./product.model.js'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">KY_TU</span><span class="o">:</span><span class="w"> </span><span class="kt">Record</span><span class="o">&lt;</span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="kt">string</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s1">'&amp;'</span><span class="o">:</span><span class="w"> </span><span class="s1">'&amp;amp;'</span><span class="p">,</span><span class="w"> </span><span class="s1">'&lt;'</span><span class="o">:</span><span class="w"> </span><span class="s1">'&amp;lt;'</span><span class="p">,</span><span class="w"> </span><span class="s1">'&gt;'</span><span class="o">:</span><span class="w"> </span><span class="s1">'&amp;gt;'</span><span class="p">,</span><span class="w"> </span><span class="s1">'"'</span><span class="o">:</span><span class="w"> </span><span class="s1">'&amp;quot;'</span><span class="p">,</span><span class="w"> </span><span class="s2">"'"</span><span class="o">:</span><span class="w"> </span><span class="s1">'&amp;#39;'</span><span class="w"> </span><span class="p">};</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">esc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">s</span><span class="p">.</span><span class="nx">replace</span><span class="p">(</span><span class="sr">/[&amp;&lt;&gt;"']/g</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">c</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">KY_TU</span><span class="p">[</span><span class="nx">c</span><span class="p">]</span><span class="o">!</span><span class="p">);</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">tien</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Intl</span><span class="p">.</span><span class="nx">NumberFormat</span><span class="p">(</span><span class="s1">'vi-VN'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">style</span><span class="o">:</span><span class="w"> </span><span class="s1">'currency'</span><span class="p">,</span><span class="w"> </span><span class="nx">currency</span><span class="o">:</span><span class="w"> </span><span class="s1">'VND'</span><span class="w"> </span><span class="p">});</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">trangDanhSach</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">ds</span><span class="o">:</span><span class="w"> </span><span class="kt">Product</span><span class="p">[])</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="sb">`&lt;!doctype html&gt;&lt;html lang="vi"&gt;&lt;title&gt;Sản phẩm&lt;/title&gt;</span>
+<span class="sb">&lt;ul&gt;</span><span class="si">${</span><span class="nx">ds</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">p</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="sb">`&lt;li&gt;</span><span class="si">${</span><span class="nx">esc</span><span class="p">(</span><span class="nx">p</span><span class="p">.</span><span class="nx">ten</span><span class="p">)</span><span class="si">}</span><span class="sb">: </span><span class="si">${</span><span class="nx">tien</span><span class="p">.</span><span class="nx">format</span><span class="p">(</span><span class="nx">p</span><span class="p">.</span><span class="nx">gia</span><span class="p">)</span><span class="si">}</span><span class="sb">&lt;/li&gt;`</span><span class="p">).</span><span class="nx">join</span><span class="p">(</span><span class="s1">''</span><span class="p">)</span><span class="si">}</span><span class="sb">&lt;/ul&gt;&lt;/html&gt;`</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">dangJson</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">p</span><span class="o">:</span><span class="w"> </span><span class="kt">Product</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">p.id</span><span class="p">,</span><span class="w"> </span><span class="nx">ten</span><span class="o">:</span><span class="w"> </span><span class="kt">p.ten</span><span class="p">,</span><span class="w"> </span><span class="nx">gia</span><span class="o">:</span><span class="w"> </span><span class="kt">p.gia</span><span class="p">,</span><span class="w"> </span><span class="nx">conHang</span><span class="o">:</span><span class="w"> </span><span class="kt">p.ton</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">0</span><span class="w"> </span><span class="p">});</span>
+</pre></div>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// product.controller.ts: mỏng, chỉ dịch qua lại</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Router</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'express'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">LoiNghiepVu</span><span class="p">,</span><span class="w"> </span><span class="nx">ProductModel</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./product.model.js'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">dangJson</span><span class="p">,</span><span class="w"> </span><span class="nx">trangDanhSach</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./product.view.js'</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">productRoutes</span><span class="p">(</span><span class="nx">model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">ProductModel</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Router</span><span class="p">();</span>
+<span class="w">  </span><span class="nx">r</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s1">'/products'</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">req</span><span class="p">,</span><span class="w"> </span><span class="nx">res</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">send</span><span class="p">(</span><span class="nx">trangDanhSach</span><span class="p">(</span><span class="nx">model</span><span class="p">.</span><span class="nx">tim</span><span class="p">(</span><span class="nb">String</span><span class="p">(</span><span class="nx">req</span><span class="p">.</span><span class="nx">query</span><span class="p">.</span><span class="nx">q</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s1">''</span><span class="p">))));</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="nx">r</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s1">'/api/products'</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">req</span><span class="p">,</span><span class="w"> </span><span class="nx">res</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">json</span><span class="p">(</span><span class="nx">model</span><span class="p">.</span><span class="nx">tim</span><span class="p">(</span><span class="nb">String</span><span class="p">(</span><span class="nx">req</span><span class="p">.</span><span class="nx">query</span><span class="p">.</span><span class="nx">q</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s1">''</span><span class="p">)).</span><span class="nx">map</span><span class="p">(</span><span class="nx">dangJson</span><span class="p">));</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="nx">r</span><span class="p">.</span><span class="nx">post</span><span class="p">(</span><span class="s1">'/api/products/:id/sell'</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">req</span><span class="p">,</span><span class="w"> </span><span class="nx">res</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">try</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">json</span><span class="p">(</span><span class="nx">dangJson</span><span class="p">(</span><span class="nx">model</span><span class="p">.</span><span class="nx">ban</span><span class="p">(</span><span class="nb">Number</span><span class="p">(</span><span class="nx">req</span><span class="p">.</span><span class="nx">params</span><span class="p">.</span><span class="nx">id</span><span class="p">),</span><span class="w"> </span><span class="nx">req</span><span class="p">.</span><span class="nx">body</span><span class="o">?</span><span class="p">.</span><span class="nx">sl</span><span class="p">)));</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="p">(</span><span class="nx">e</span><span class="w"> </span><span class="ow">instanceof</span><span class="w"> </span><span class="nx">LoiNghiepVu</span><span class="p">))</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="nx">e</span><span class="p">;</span>
+<span class="w">      </span><span class="nx">res</span><span class="p">.</span><span class="nx">status</span><span class="p">(</span><span class="mf">422</span><span class="p">).</span><span class="nx">json</span><span class="p">({</span><span class="w"> </span><span class="nx">error</span><span class="o">:</span><span class="w"> </span><span class="kt">e.message</span><span class="w"> </span><span class="p">});</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">r</span><span class="p">;</span>
+<span class="p">}</span>
+</pre></div>
+<p>Hai đường dẫn, một trả HTML, một trả JSON, dùng <strong>chung một model</strong>.</p>
+<h2 id="s3"><span class="n">3</span> Khi ứng dụng lớn lên: thêm Service và Repository</h2>
+<p>Trong thực tế "Model" phình ra thành nhiều việc, nên thường được tách tiếp.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;v&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;s&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;s&quot;, &quot;b&quot;: &quot;r&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;s&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;r&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="c" data-r="0"><b>Controller</b><span>HTTP, kiểm tra đầu vào</span></div></div><div class="cl"><div class="nd k-amber" data-id="v" data-r="0"><b>View, DTO</b><span>hình dạng phản hồi</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-violet" data-id="s" data-r="1"><b>Service</b><span>quy tắc, transaction</span></div></div><div class="cl"></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="r" data-r="2"><b>Repository</b><span>truy vấn</span></div></div><div class="cl"><div class="nd k-green" data-id="e" data-r="2"><b>API ngoài</b><span>qua adapter</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-gray" data-id="d" data-r="3"><b>Database</b></div></div><div class="cl"></div></div></div></div><figcaption><b>Hình 3.</b> MVC mở rộng thành các tầng</figcaption></figure>
+
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Dấu hiệu</th>
+<th>Hướng xử lý</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Controller dài hơn 50 dòng</td>
+<td>Chuyển quy tắc xuống Service</td>
+</tr>
+<tr>
+<td>Cùng một truy vấn chép ở ba nơi</td>
+<td>Đưa vào Repository</td>
+</tr>
+<tr>
+<td>API lộ <code>passwordHash</code></td>
+<td>Dùng DTO, liệt kê trường được trả</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s4"><span class="n">4</span> Biến thể</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Kiến trúc</th>
+<th>Khác biệt</th>
+<th>Gặp ở</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MVC phía server</td>
+<td>Mỗi request render một view</td>
+<td>Laravel, Rails, Spring MVC, ASP.NET Core</td>
+</tr>
+<tr>
+<td>MVT</td>
+<td>"View" của Django là controller, "Template" là view</td>
+<td>Django</td>
+</tr>
+<tr>
+<td>MVP</td>
+<td>Presenter cập nhật view qua interface</td>
+<td>Android thời đầu</td>
+</tr>
+<tr>
+<td>MVVM</td>
+<td>View tự đồng bộ với ViewModel qua binding</td>
+<td>Vue, SwiftUI</td>
+</tr>
+<tr>
+<td>Component</td>
+<td>Giao diện và hành vi nằm chung, dữ liệu một chiều</td>
+<td>React</td>
+</tr>
+</tbody>
+</table></div>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:62px" data-e="[{&quot;a&quot;: &quot;v&quot;, &quot;b&quot;: &quot;vm&quot;, &quot;t&quot;: &quot;binding&quot;, &quot;d&quot;: false, &quot;w&quot;: true, &quot;n&quot;: false}, {&quot;a&quot;: &quot;vm&quot;, &quot;b&quot;: &quot;m&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: true, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-amber" data-id="v" data-r="0"><b>View</b><span>template</span></div></div><div class="cl"><div class="nd k-violet" data-id="vm" data-r="0"><b>ViewModel</b><span>ref, computed</span></div></div><div class="cl"><div class="nd k-green" data-id="m" data-r="0"><b>Model</b><span>API, store</span></div></div></div></div></div><figcaption><b>Hình 4.</b> MVVM: ràng buộc hai chiều thay cho lời gọi cập nhật thủ công</figcaption></figure>
+
+<h2 id="s5"><span class="n">5</span> Tổ chức thư mục</h2>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl">Theo loại (dự án nhỏ)            Theo tính năng (dự án lớn)
+controllers/                     orders/
+  order.controller.ts              order.controller.ts
+  product.controller.ts            order.service.ts
+models/                            order.repository.ts
+views/                           products/
+                                   product.controller.ts ...
+</pre></div>
+<p>Theo tính năng thì mọi thứ của "đơn hàng" ở cùng chỗ, sửa một tính năng không phải nhảy qua năm thư mục.</p>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li><strong>Fat controller:</strong> quy tắc kẹt trong tầng HTTP, không dùng lại được cho CLI hay hàng đợi.</li>
+<li>View gọi database (thường do lazy loading của ORM): sinh truy vấn N+1 mà không hay.</li>
+</ul>
+</div>
+<h2 id="s6"><span class="n">6</span> Mô phỏng: một quy tắc, nhiều cửa vào</h2>
+
+<figure class="trf"><div class="fs"><div class="trace" data-s="[{&quot;l&quot;: [1], &quot;v&quot;: [[&quot;được kiểm tra&quot;], [&quot;được kiểm tra&quot;]], &quot;t&quot;: &quot;Cả hai cách đều đúng khi chỉ có một cửa vào.&quot;}, {&quot;l&quot;: [2], &quot;v&quot;: [[&quot;lọt lưới&quot;], [&quot;được kiểm tra&quot;]], &quot;t&quot;: &quot;Chức năng nhập Excel có controller khác, không ai nhớ chép quy tắc sang.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;lọt lưới&quot;], [&quot;được kiểm tra&quot;]], &quot;t&quot;: &quot;API cho di động lại là một controller nữa.&quot;}, {&quot;l&quot;: [4], &quot;v&quot;: [[&quot;lọt lưới&quot;], [&quot;được kiểm tra&quot;]], &quot;t&quot;: &quot;Script không đi qua HTTP nên không có controller nào. Quy tắc ở model thì không ai vượt qua được.&quot;}]"><pre class="tc hl"><span class="ln" data-n="1"><i>1</i>Quản trị viên sửa giá trên web</span><span class="ln" data-n="2"><i>2</i>Nhập 500 sản phẩm từ Excel</span><span class="ln" data-n="3"><i>3</i>Ứng dụng di động gọi API</span><span class="ln" data-n="4"><i>4</i>Script chạy lúc nửa đêm</span></pre><div class="tg" style="--n:2"><div class="tcl k-blue"><h4>Đặt ở controller web</h4><div class="tv"></div></div><div class="tcl k-green"><h4>Đặt ở model</h4><div class="tv"></div></div></div><p class="tn" aria-live="polite"></p><div class="ctl"><button type="button" data-a="p">Bước trước</button><button type="button" data-a="n" class="pri">Bước tiếp</button><span class="tk"></span></div></div></div><figcaption><b>Hình 5.</b> Quy tắc &quot;không giảm giá quá 50% một lần&quot; đặt ở đâu?</figcaption></figure>
+
+<h2 id="s7"><span class="n">7</span> Làm từng bước: làm mỏng một controller béo</h2>
+<h3 id="s7.1"><span class="n">7.1</span> Nhìn controller hiện tại</h3>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nx">router</span><span class="p">.</span><span class="nx">post</span><span class="p">(</span><span class="s1">'/orders'</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">req</span><span class="p">,</span><span class="w"> </span><span class="nx">res</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">items</span><span class="p">,</span><span class="w"> </span><span class="nx">ma</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">req</span><span class="p">.</span><span class="nx">body</span><span class="p">;</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">items</span><span class="o">?</span><span class="p">.</span><span class="nx">length</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">status</span><span class="p">(</span><span class="mf">400</span><span class="p">).</span><span class="nx">json</span><span class="p">({</span><span class="w"> </span><span class="nx">error</span><span class="o">:</span><span class="w"> </span><span class="s1">'Giỏ trống'</span><span class="w"> </span><span class="p">});</span><span class="w">     </span><span class="c1">// HTTP</span>
+<span class="w">  </span><span class="kd">let</span><span class="w"> </span><span class="nx">tong</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span>
+<span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">const</span><span class="w"> </span><span class="nx">i</span><span class="w"> </span><span class="k">of</span><span class="w"> </span><span class="nx">items</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">query</span><span class="p">(</span><span class="s1">'SELECT gia, ton FROM products WHERE id = $1'</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="nx">i</span><span class="p">.</span><span class="nx">id</span><span class="p">]);</span><span class="w">   </span><span class="c1">// truy vấn</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">p</span><span class="p">.</span><span class="nx">rows</span><span class="p">[</span><span class="mf">0</span><span class="p">].</span><span class="nx">ton</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="nx">i</span><span class="p">.</span><span class="nx">sl</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">status</span><span class="p">(</span><span class="mf">409</span><span class="p">).</span><span class="nx">json</span><span class="p">({</span><span class="w"> </span><span class="nx">error</span><span class="o">:</span><span class="w"> </span><span class="s1">'Hết hàng'</span><span class="w"> </span><span class="p">});</span><span class="w">      </span><span class="c1">// nghiệp vụ</span>
+<span class="w">    </span><span class="nx">tong</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="nx">p</span><span class="p">.</span><span class="nx">rows</span><span class="p">[</span><span class="mf">0</span><span class="p">].</span><span class="nx">gia</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">i</span><span class="p">.</span><span class="nx">sl</span><span class="p">;</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">ma</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s1">'GIAM10'</span><span class="p">)</span><span class="w"> </span><span class="nx">tong</span><span class="w"> </span><span class="o">*=</span><span class="w"> </span><span class="mf">0.9</span><span class="p">;</span><span class="w">                                              </span><span class="c1">// nghiệp vụ</span>
+<span class="w">  </span><span class="c1">// ... thêm 40 dòng nữa</span>
+<span class="p">});</span>
+</pre></div>
+<h3 id="s7.2"><span class="n">7.2</span> Tô màu từng dòng</h3>
+<p>Đánh dấu mỗi dòng là <strong>HTTP</strong>, <strong>nghiệp vụ</strong> hay <strong>truy vấn</strong>. Ba màu là ba nơi khác nhau.</p>
+<h3 id="s7.3"><span class="n">7.3</span> Chuyển nghiệp vụ và truy vấn đi</h3>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:38px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;g\u1ecdi&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;g\u1ecdi&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>Controller</b><span>đọc request, chọn mã trạng thái</span></div></div><div class="cl"><div class="nd k-green" data-id="b" data-r="0"><b>OrderService</b><span>kiểm tra tồn, tính giảm giá</span></div></div><div class="cl"><div class="nd k-violet" data-id="c" data-r="0"><b>OrderRepository</b><span>SQL</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-amber" data-id="d" data-r="1"><b>DTO</b><span>trường được phép trả ra</span></div></div><div class="cl"></div><div class="cl"></div></div></div></div><figcaption><b>Hình 6.</b> Mỗi màu về đúng tầng</figcaption></figure>
+
+<h3 id="s7.4"><span class="n">7.4</span> Controller còn lại</h3>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nx">router</span><span class="p">.</span><span class="nx">post</span><span class="p">(</span><span class="s1">'/orders'</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">req</span><span class="p">,</span><span class="w"> </span><span class="nx">res</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">input</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">DatHangSchema</span><span class="p">.</span><span class="nx">parse</span><span class="p">(</span><span class="nx">req</span><span class="p">.</span><span class="nx">body</span><span class="p">);</span><span class="w">                    </span><span class="c1">// sai thì middleware lỗi trả 422</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">don</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">orderService</span><span class="p">.</span><span class="nx">dat</span><span class="p">(</span><span class="nx">req</span><span class="p">.</span><span class="nx">user</span><span class="p">.</span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="nx">input</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">res</span><span class="p">.</span><span class="nx">status</span><span class="p">(</span><span class="mf">201</span><span class="p">).</span><span class="nx">location</span><span class="p">(</span><span class="sb">`/orders/</span><span class="si">${</span><span class="nx">don</span><span class="p">.</span><span class="nx">id</span><span class="si">}</span><span class="sb">`</span><span class="p">).</span><span class="nx">json</span><span class="p">(</span><span class="nx">donDto</span><span class="p">(</span><span class="nx">don</span><span class="p">));</span>
+<span class="p">});</span>
+</pre></div>
+<p>Bốn dòng, đọc một lần là hiểu. Service giờ dùng được cho cả hàng đợi và lệnh nhập Excel.</p>
+<h3 id="s7.5"><span class="n">7.5</span> Khoá lại bằng test</h3>
+<p>Viết <a href="47-unit-testing.html">unit test</a> cho service với kho giả, và một <a href="48-integration-testing.html">integration test</a> cho đường đi đầy đủ.</p>
+<h2 id="s8"><span class="n">8</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Lấy ví dụ trên, thêm chức năng sửa giá với quy tắc "không giảm quá 50% một lần". Quy tắc đặt ở đâu?</li>
+<li>Viết test cho <code>ProductModel</code> mà không khởi động server.</li>
+<li>Chuyển một controller dài của bạn thành controller mỏng cộng service.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Đáp án bài 1</div>
+<p>Trong model (hoặc service), vì đó là quy tắc nghiệp vụ. Nếu đặt ở controller, lệnh nhập giá từ Excel sẽ bỏ qua nó.</p>
+</div>
+<h2 id="s9"><span class="n">9</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Quy tắc &quot;mỗi khách tối đa 5 đơn chưa thanh toán&quot; nên đặt ở?</legend><button type="button" data-ok="0">View</button><button type="button" data-ok="0">Controller</button><button type="button" data-ok="1">Model hoặc Service</button><p class="why" hidden>Quy tắc nghiệp vụ phải đúng với mọi cửa vào, không riêng gì HTTP.</p></fieldset><fieldset><legend>Trong Django, phần nào đóng vai trò controller?</legend><button type="button" data-ok="1">View</button><button type="button" data-ok="0">Template</button><button type="button" data-ok="0">Model</button><p class="why" hidden>Django gọi là MVT: view nhận request, template mới là phần trình bày.</p></fieldset><fieldset><legend>Template lặp qua đơn hàng và gọi <code>don.khach.ten</code> làm trang chậm. Vì sao?</legend><button type="button" data-ok="0">Template engine chậm</button><button type="button" data-ok="1">Mỗi vòng lặp sinh một truy vấn (N+1)</button><button type="button" data-ok="0">HTML quá dài</button><p class="why" hidden>Nạp sẵn dữ liệu liên quan trước khi đưa cho view.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://developer.mozilla.org/en-US/docs/Glossary/MVC">MDN: MVC</a>, <a target="_blank" rel="noopener" href="https://martinfowler.com/eaaDev/uiArchs.html">Martin Fowler: GUI Architectures</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="66-design-patterns.html"><span>Bài trước</span><b>Design Patterns</b></a><a class="nx" href="68-clean-architecture.html"><span>Bài tiếp theo</span><b>Clean Architecture</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Django | Full-stack tutorial</title>
+<meta name="description" content="Framework Python đầy đủ: ORM, trang quản trị, đăng nhập và bảo mật có sẵn">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s3" data-n="17">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">3.5 Django</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">3. Backend Development, phát triển máy chủ</p><h1>Django</h1><p class="vi">Framework Python đầy đủ: ORM, trang quản trị, đăng nhập và bảo mật có sẵn</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="13-nodejs.html" data-n="13">Node.js</a></li><li><a href="14-expressjs.html" data-n="14">Express</a></li><li><a href="15-nestjs.html" data-n="15">NestJS</a></li><li><a href="16-flask.html" data-n="16">Flask</a></li><li><a href="17-django.html" aria-current=page data-n="17">Django</a></li><li><a href="18-fastapi.html" data-n="18">FastAPI</a></li><li><a href="19-restful-api.html" data-n="19">REST</a></li><li><a href="20-graphql.html" data-n="20">GraphQL</a></li><li><a href="21-websocket.html" data-n="21">WebSocket</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">"Batteries included"</a></li><li><a href="#s2">Tạo dự án</a></li><li><a href="#s3">Model và migration</a></li><li><a href="#s4">QuerySet: truy vấn lười</a></li><li><a href="#s5">View, URL và template</a></li><li><a href="#s6">Trang quản trị trong vài dòng</a></li><li><a href="#s7">API với Django REST Framework</a></li><li><a href="#s8">Làm từng bước: giỏ hàng lưu trong session</a></li><li><a href="#s9">Thực hành và ôn tập</a></li><li><a href="#s10">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">API</div><div class="lf"><span>Django REST Framework</span><span>Serializer, ViewSet</span></div></div><div class="br k-rose"><div class="bl">Bảo mật</div><div class="lf"><span>CSRF, XSS</span><span>SQL injection</span><span>CSP</span></div></div><div class="br k-teal"><div class="bl">Vận hành</div><div class="lf"><span>settings, biến môi trường</span><span>collectstatic</span></div></div></div><div class="ct">Django</div><div class="sd r"><div class="br k-blue"><div class="bl">Kiến trúc MVT</div><div class="lf"><span>Model: dữ liệu</span><span>View: xử lý</span><span>Template: giao diện</span></div></div><div class="br k-green"><div class="bl">ORM</div><div class="lf"><span>Model, migration</span><span>QuerySet lười</span><span>select_related</span></div></div><div class="br k-violet"><div class="bl">Có sẵn</div><div class="lf"><span>Admin</span><span>Auth, session</span><span>Form, validation</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Django</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> "Batteries included"</h2>
+<p>Django kèm gần như mọi thứ một trang web cần: ORM, migration, trang quản trị, đăng nhập, form, bảo vệ CSRF. Đổi lại, bạn làm theo quy ước của nó. Django 6.1 là bản mới nhất lúc viết; <strong>5.2 là bản LTS</strong>, được hỗ trợ đến tháng 4/2028.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;u&quot;, &quot;b&quot;: &quot;r&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;r&quot;, &quot;b&quot;: &quot;v&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;v&quot;, &quot;b&quot;: &quot;m&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: true, &quot;n&quot;: false}, {&quot;a&quot;: &quot;m&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: true, &quot;n&quot;: false}, {&quot;a&quot;: &quot;v&quot;, &quot;b&quot;: &quot;t&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="u" data-r="0"><b>Trình duyệt</b></div></div><div class="cl"><div class="nd k-gray" data-id="r" data-r="0"><b>urls.py</b><span>khớp đường dẫn</span></div></div><div class="cl"><div class="nd k-green" data-id="v" data-r="0"><b>View</b><span>xử lý</span></div></div><div class="cl"><div class="nd k-violet" data-id="m" data-r="0"><b>Model (ORM)</b></div></div></div><div class="rw"><div class="cl"></div><div class="cl"></div><div class="cl"><div class="nd k-amber" data-id="t" data-r="1"><b>Template</b><span>HTML</span></div></div><div class="cl"><div class="nd k-rose" data-id="d" data-r="1"><b>Database</b></div></div></div></div></div><figcaption><b>Hình 2.</b> MVT: URL chọn View, View dùng Model và Template</figcaption></figure>
+
+<h2 id="s2"><span class="n">2</span> Tạo dự án</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">uv<span class="w"> </span>init<span class="w"> </span>cua-hang<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>cua-hang
+uv<span class="w"> </span>add<span class="w"> </span>django
+uv<span class="w"> </span>run<span class="w"> </span>django-admin<span class="w"> </span>startproject<span class="w"> </span>config<span class="w"> </span>.
+uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>manage.py<span class="w"> </span>startapp<span class="w"> </span>san_pham<span class="w">     </span><span class="c1"># nhớ thêm "san_pham" vào INSTALLED_APPS</span>
+</pre></div>
+<h2 id="s3"><span class="n">3</span> Model và migration</h2>
+<div class="code"><div class="cb"><span>python</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1"># san_pham/models.py</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">models</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">DanhMuc</span><span class="p">(</span><span class="n">models</span><span class="o">.</span><span class="n">Model</span><span class="p">):</span>
+    <span class="n">ten</span> <span class="o">=</span> <span class="n">models</span><span class="o">.</span><span class="n">CharField</span><span class="p">(</span><span class="n">max_length</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">unique</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">ten</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">SanPham</span><span class="p">(</span><span class="n">models</span><span class="o">.</span><span class="n">Model</span><span class="p">):</span>
+    <span class="n">ten</span> <span class="o">=</span> <span class="n">models</span><span class="o">.</span><span class="n">CharField</span><span class="p">(</span><span class="n">max_length</span><span class="o">=</span><span class="mi">200</span><span class="p">)</span>
+    <span class="n">slug</span> <span class="o">=</span> <span class="n">models</span><span class="o">.</span><span class="n">SlugField</span><span class="p">(</span><span class="n">unique</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">gia</span> <span class="o">=</span> <span class="n">models</span><span class="o">.</span><span class="n">PositiveIntegerField</span><span class="p">(</span><span class="n">help_text</span><span class="o">=</span><span class="s2">"Đồng"</span><span class="p">)</span>
+    <span class="n">con_ban</span> <span class="o">=</span> <span class="n">models</span><span class="o">.</span><span class="n">BooleanField</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">danh_muc</span> <span class="o">=</span> <span class="n">models</span><span class="o">.</span><span class="n">ForeignKey</span><span class="p">(</span><span class="n">DanhMuc</span><span class="p">,</span> <span class="n">on_delete</span><span class="o">=</span><span class="n">models</span><span class="o">.</span><span class="n">PROTECT</span><span class="p">,</span> <span class="n">related_name</span><span class="o">=</span><span class="s2">"san_pham"</span><span class="p">)</span>
+    <span class="n">tao_luc</span> <span class="o">=</span> <span class="n">models</span><span class="o">.</span><span class="n">DateTimeField</span><span class="p">(</span><span class="n">auto_now_add</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+
+    <span class="k">class</span><span class="w"> </span><span class="nc">Meta</span><span class="p">:</span>
+        <span class="n">ordering</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"-tao_luc"</span><span class="p">]</span>
+        <span class="n">indexes</span> <span class="o">=</span> <span class="p">[</span><span class="n">models</span><span class="o">.</span><span class="n">Index</span><span class="p">(</span><span class="n">fields</span><span class="o">=</span><span class="p">[</span><span class="s2">"con_ban"</span><span class="p">,</span> <span class="s2">"-tao_luc"</span><span class="p">])]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="fm">__str__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">ten</span>
+</pre></div>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>manage.py<span class="w"> </span>makemigrations<span class="w">   </span><span class="c1"># sinh file migration từ model</span>
+uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>manage.py<span class="w"> </span>migrate<span class="w">          </span><span class="c1"># áp dụng vào database</span>
+uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>manage.py<span class="w"> </span>createsuperuser
+</pre></div>
+<h2 id="s4"><span class="n">4</span> QuerySet: truy vấn lười</h2>
+<div class="code"><div class="cb"><span>python</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kn">from</span><span class="w"> </span><span class="nn">django.db.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">Avg</span><span class="p">,</span> <span class="n">Count</span><span class="p">,</span> <span class="n">F</span><span class="p">,</span> <span class="n">Q</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">san_pham.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">DanhMuc</span><span class="p">,</span> <span class="n">SanPham</span>
+
+<span class="n">qs</span> <span class="o">=</span> <span class="n">SanPham</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">con_ban</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">gia__lte</span><span class="o">=</span><span class="mi">200_000</span><span class="p">)</span>   <span class="c1"># chưa chạy SQL</span>
+<span class="n">qs</span> <span class="o">=</span> <span class="n">qs</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">Q</span><span class="p">(</span><span class="n">ten__icontains</span><span class="o">=</span><span class="s2">"áo"</span><span class="p">)</span> <span class="o">|</span> <span class="n">Q</span><span class="p">(</span><span class="n">danh_muc__ten</span><span class="o">=</span><span class="s2">"Áo"</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">sp</span> <span class="ow">in</span> <span class="n">qs</span><span class="o">.</span><span class="n">select_related</span><span class="p">(</span><span class="s2">"danh_muc"</span><span class="p">)[:</span><span class="mi">20</span><span class="p">]:</span>                  <span class="c1"># SQL chạy tại đây, một lần</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">sp</span><span class="o">.</span><span class="n">ten</span><span class="p">,</span> <span class="n">sp</span><span class="o">.</span><span class="n">danh_muc</span><span class="o">.</span><span class="n">ten</span><span class="p">)</span>
+
+<span class="n">DanhMuc</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">annotate</span><span class="p">(</span><span class="n">so_sp</span><span class="o">=</span><span class="n">Count</span><span class="p">(</span><span class="s2">"san_pham"</span><span class="p">),</span> <span class="n">gia_tb</span><span class="o">=</span><span class="n">Avg</span><span class="p">(</span><span class="s2">"san_pham__gia"</span><span class="p">))</span>
+<span class="n">SanPham</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">pk</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">gia</span><span class="o">=</span><span class="n">F</span><span class="p">(</span><span class="s2">"gia"</span><span class="p">)</span> <span class="o">+</span> <span class="mi">10_000</span><span class="p">)</span>     <span class="c1"># cộng ngay trong DB</span>
+</pre></div>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Vấn đề N+1: lấy 20 sản phẩm rồi hỏi danh mục từng cái" viewBox="0 0 672 118"><g font-size="11" font-weight="700"><text x="12" y="34" fill="var(--red)">Không tối ưu: 21 câu SQL</text><g fill="var(--red)"><rect x="200" y="18" width="60" height="24" rx="3"/><rect x="266" y="18" width="14" height="24" rx="2"/><rect x="284" y="18" width="14" height="24" rx="2"/><rect x="302" y="18" width="14" height="24" rx="2"/><rect x="320" y="18" width="14" height="24" rx="2"/><rect x="338" y="18" width="14" height="24" rx="2"/><rect x="356" y="18" width="14" height="24" rx="2"/><rect x="374" y="18" width="14" height="24" rx="2"/><rect x="392" y="18" width="14" height="24" rx="2"/></g><text x="414" y="35" fill="var(--red)">... mỗi ô nhỏ là một câu hỏi danh mục</text>
+<text x="12" y="88" fill="var(--green)">select_related: 1 câu JOIN</text><rect x="200" y="72" width="84" height="24" rx="3" fill="var(--green-s)"/><text x="296" y="89" fill="var(--green)">quan hệ nhiều-nhiều dùng prefetch_related: 2 câu</text></g></svg></div><figcaption><b>Hình 3.</b> Vấn đề N+1: lấy 20 sản phẩm rồi hỏi danh mục từng cái</figcaption></figure>
+
+
+<figure class="trf"><div class="fs"><div class="trace" data-s="[{&quot;l&quot;: [1], &quot;v&quot;: [[&quot;WHERE con_ban&quot;], [&quot;0&quot;], []], &quot;t&quot;: &quot;&lt;code&gt;filter&lt;/code&gt; chỉ tạo mô tả truy vấn, chưa chạm database.&quot;}, {&quot;l&quot;: [2], &quot;v&quot;: [[&quot;WHERE con_ban AND gia &amp;lt;&amp;gt; 0&quot;], [&quot;0&quot;], []], &quot;t&quot;: &quot;Mỗi lần nối thêm trả về một QuerySet mới.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;... ORDER BY gia DESC LIMIT 3&quot;], [&quot;0&quot;], []], &quot;t&quot;: &quot;Cắt lát biến thành &lt;code&gt;LIMIT&lt;/code&gt;, vẫn chưa chạy.&quot;}, {&quot;l&quot;: [4], &quot;v&quot;: [[&quot;SELECT đã chạy&quot;], [&quot;1&quot;], [&quot;3 sản phẩm&quot;]], &quot;t&quot;: &quot;Vòng &lt;code&gt;for&lt;/code&gt; cần dữ liệu thật, SQL được gửi đi.&quot;}, {&quot;l&quot;: [5], &quot;v&quot;: [[&quot;SELECT danh mục × 3&quot;], [&quot;4&quot;], [&quot;3 sản phẩm&quot;, &quot;3 danh mục&quot;]], &quot;t&quot;: &quot;&lt;code&gt;sp.danh_muc&lt;/code&gt; chưa có sẵn nên mỗi vòng lặp hỏi thêm một lần: lỗi N+1.&quot;}, {&quot;l&quot;: [1], &quot;v&quot;: [[&quot;thêm select_related(&amp;quot;danh_muc&amp;quot;)&quot;], [&quot;1&quot;], [&quot;3 sản phẩm kèm danh mục&quot;]], &quot;t&quot;: &quot;Sửa một chỗ: lấy cả hai bảng bằng một câu JOIN, từ 4 truy vấn còn 1.&quot;}]"><pre class="tc hl"><span class="ln" data-n="1"><i>1</i><span class="n">qs</span> <span class="o">=</span> <span class="n">SanPham</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">con_ban</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span></span><span class="ln" data-n="2"><i>2</i><span class="n">qs</span> <span class="o">=</span> <span class="n">qs</span><span class="o">.</span><span class="n">exclude</span><span class="p">(</span><span class="n">gia</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span></span><span class="ln" data-n="3"><i>3</i><span class="n">qs</span> <span class="o">=</span> <span class="n">qs</span><span class="o">.</span><span class="n">order_by</span><span class="p">(</span><span class="s2">"-gia"</span><span class="p">)[:</span><span class="mi">3</span><span class="p">]</span></span><span class="ln" data-n="4"><i>4</i><span class="k">for</span> <span class="n">sp</span> <span class="ow">in</span> <span class="n">qs</span><span class="p">:</span></span><span class="ln" data-n="5"><i>5</i>    <span class="nb">print</span><span class="p">(</span><span class="n">sp</span><span class="o">.</span><span class="n">ten</span><span class="p">,</span> <span class="n">sp</span><span class="o">.</span><span class="n">danh_muc</span><span class="o">.</span><span class="n">ten</span><span class="p">)</span></span></pre><div class="tg" style="--n:3"><div class="tcl k-blue"><h4>Câu lệnh đang được dựng</h4><div class="tv"></div></div><div class="tcl k-green"><h4>Số truy vấn đã gửi</h4><div class="tv"></div></div><div class="tcl k-violet"><h4>Dữ liệu trong RAM</h4><div class="tv"></div></div></div><p class="tn" aria-live="polite"></p><div class="ctl"><button type="button" data-a="p">Bước trước</button><button type="button" data-a="n" class="pri">Bước tiếp</button><span class="tk"></span></div></div></div><figcaption><b>Hình 4.</b> QuerySet chỉ gửi SQL khi thật sự cần dữ liệu</figcaption></figure>
+
+<h2 id="s5"><span class="n">5</span> View, URL và template</h2>
+<div class="code"><div class="cb"><span>python</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1"># san_pham/views.py</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.shortcuts</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_object_or_404</span><span class="p">,</span> <span class="n">render</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.views.generic</span><span class="w"> </span><span class="kn">import</span> <span class="n">ListView</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">SanPham</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">DanhSach</span><span class="p">(</span><span class="n">ListView</span><span class="p">):</span>
+    <span class="n">queryset</span> <span class="o">=</span> <span class="n">SanPham</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">con_ban</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">select_related</span><span class="p">(</span><span class="s2">"danh_muc"</span><span class="p">)</span>
+    <span class="n">paginate_by</span> <span class="o">=</span> <span class="mi">12</span>
+    <span class="n">template_name</span> <span class="o">=</span> <span class="s2">"san_pham/danh_sach.html"</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">chi_tiet</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">slug</span><span class="p">):</span>
+    <span class="n">sp</span> <span class="o">=</span> <span class="n">get_object_or_404</span><span class="p">(</span><span class="n">SanPham</span><span class="p">,</span> <span class="n">slug</span><span class="o">=</span><span class="n">slug</span><span class="p">,</span> <span class="n">con_ban</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">render</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="s2">"san_pham/chi_tiet.html"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"sp"</span><span class="p">:</span> <span class="n">sp</span><span class="p">})</span>
+</pre></div>
+<div class="code"><div class="cb"><span>python</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1"># san_pham/urls.py</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.urls</span><span class="w"> </span><span class="kn">import</span> <span class="n">path</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.</span><span class="w"> </span><span class="kn">import</span> <span class="n">views</span>
+
+<span class="n">app_name</span> <span class="o">=</span> <span class="s2">"san_pham"</span>
+<span class="n">urlpatterns</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="n">path</span><span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="n">views</span><span class="o">.</span><span class="n">DanhSach</span><span class="o">.</span><span class="n">as_view</span><span class="p">(),</span> <span class="n">name</span><span class="o">=</span><span class="s2">"danh_sach"</span><span class="p">),</span>
+    <span class="n">path</span><span class="p">(</span><span class="s2">"&lt;slug:slug&gt;/"</span><span class="p">,</span> <span class="n">views</span><span class="o">.</span><span class="n">chi_tiet</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"chi_tiet"</span><span class="p">),</span>
+<span class="p">]</span>
+</pre></div>
+<h2 id="s6"><span class="n">6</span> Trang quản trị trong vài dòng</h2>
+<div class="code"><div class="cb"><span>python</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1"># san_pham/admin.py</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.contrib</span><span class="w"> </span><span class="kn">import</span> <span class="n">admin</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">DanhMuc</span><span class="p">,</span> <span class="n">SanPham</span>
+
+<span class="n">admin</span><span class="o">.</span><span class="n">site</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">DanhMuc</span><span class="p">)</span>
+
+<span class="nd">@admin</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">SanPham</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">SanPhamAdmin</span><span class="p">(</span><span class="n">admin</span><span class="o">.</span><span class="n">ModelAdmin</span><span class="p">):</span>
+    <span class="n">list_display</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"ten"</span><span class="p">,</span> <span class="s2">"gia"</span><span class="p">,</span> <span class="s2">"danh_muc"</span><span class="p">,</span> <span class="s2">"con_ban"</span><span class="p">]</span>
+    <span class="n">list_filter</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"con_ban"</span><span class="p">,</span> <span class="s2">"danh_muc"</span><span class="p">]</span>
+    <span class="n">search_fields</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"ten"</span><span class="p">]</span>
+    <span class="n">prepopulated_fields</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"slug"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"ten"</span><span class="p">]}</span>
+</pre></div>
+<p>Mở <code>/admin/</code> là có ngay giao diện thêm, sửa, lọc, tìm. Đây là lý do nhiều nhóm chọn Django cho hệ thống nội bộ.</p>
+<h2 id="s7"><span class="n">7</span> API với Django REST Framework</h2>
+<div class="code"><div class="cb"><span>python</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1"># uv add djangorestframework, thêm "rest_framework" vào INSTALLED_APPS</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">rest_framework</span><span class="w"> </span><span class="kn">import</span> <span class="n">permissions</span><span class="p">,</span> <span class="n">serializers</span><span class="p">,</span> <span class="n">viewsets</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">SanPham</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">SanPhamSerializer</span><span class="p">(</span><span class="n">serializers</span><span class="o">.</span><span class="n">ModelSerializer</span><span class="p">):</span>
+    <span class="k">class</span><span class="w"> </span><span class="nc">Meta</span><span class="p">:</span>
+        <span class="n">model</span> <span class="o">=</span> <span class="n">SanPham</span>
+        <span class="n">fields</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"id"</span><span class="p">,</span> <span class="s2">"ten"</span><span class="p">,</span> <span class="s2">"slug"</span><span class="p">,</span> <span class="s2">"gia"</span><span class="p">,</span> <span class="s2">"danh_muc"</span><span class="p">]</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">SanPhamViewSet</span><span class="p">(</span><span class="n">viewsets</span><span class="o">.</span><span class="n">ModelViewSet</span><span class="p">):</span>
+    <span class="n">queryset</span> <span class="o">=</span> <span class="n">SanPham</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">select_related</span><span class="p">(</span><span class="s2">"danh_muc"</span><span class="p">)</span>
+    <span class="n">serializer_class</span> <span class="o">=</span> <span class="n">SanPhamSerializer</span>
+    <span class="n">permission_classes</span> <span class="o">=</span> <span class="p">[</span><span class="n">permissions</span><span class="o">.</span><span class="n">DjangoModelPermissionsOrAnonReadOnly</span><span class="p">]</span>
+</pre></div>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Để <code>DEBUG = True</code> hoặc <code>SECRET_KEY</code> trong code khi chạy thật. Trước khi triển khai, chạy <code>python manage.py check --deploy</code>.</li>
+<li>Đổi model <code>User</code> giữa chừng rất đau. Dự án mới nên tạo custom user ngay từ migration đầu tiên.</li>
+<li>Sửa tay database mà không qua migration: các môi trường lệch nhau.</li>
+<li>Đánh dấu <code>|safe</code> cho nội dung người dùng nhập: mở cửa cho XSS.</li>
+</ul>
+</div>
+<h2 id="s8"><span class="n">8</span> Làm từng bước: giỏ hàng lưu trong session</h2>
+<h3 id="s8.1"><span class="n">8.1</span> Viết lớp giỏ hàng</h3>
+<div class="code"><div class="cb"><span>python</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1"># gio_hang/gio.py</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">san_pham.models</span><span class="w"> </span><span class="kn">import</span> <span class="n">SanPham</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Gio</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">request</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">session</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">session</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dong</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="s2">"gio"</span><span class="p">,</span> <span class="p">{})</span>      <span class="c1"># {"id sản phẩm": số lượng}</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">them</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">sp_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">sl</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">khoa</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">sp_id</span><span class="p">)</span>                                    <span class="c1"># session lưu bằng JSON nên khoá là chuỗi</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">dong</span><span class="p">[</span><span class="n">khoa</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">dong</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">khoa</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="n">sl</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">modified</span> <span class="o">=</span> <span class="kc">True</span>                         <span class="c1"># báo Django lưu lại object lồng nhau</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">chi_tiet</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">ds</span> <span class="o">=</span> <span class="n">SanPham</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">pk__in</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">dong</span><span class="p">,</span> <span class="n">con_ban</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+        <span class="k">return</span> <span class="p">[(</span><span class="n">sp</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">dong</span><span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">sp</span><span class="o">.</span><span class="n">pk</span><span class="p">)],</span> <span class="n">sp</span><span class="o">.</span><span class="n">gia</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">dong</span><span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">sp</span><span class="o">.</span><span class="n">pk</span><span class="p">)])</span> <span class="k">for</span> <span class="n">sp</span> <span class="ow">in</span> <span class="n">ds</span><span class="p">]</span>
+</pre></div>
+<p>Giỏ chỉ lưu id và số lượng. Giá luôn đọc từ database, nên khách không sửa được giá.</p>
+<h3 id="s8.2"><span class="n">8.2</span> View chỉ nhận POST</h3>
+<div class="code"><div class="cb"><span>python</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kn">from</span><span class="w"> </span><span class="nn">django.shortcuts</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_object_or_404</span><span class="p">,</span> <span class="n">redirect</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">django.views.decorators.http</span><span class="w"> </span><span class="kn">import</span> <span class="n">require_POST</span>
+
+<span class="nd">@require_POST</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">them_vao_gio</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">sp_id</span><span class="p">):</span>
+    <span class="n">sp</span> <span class="o">=</span> <span class="n">get_object_or_404</span><span class="p">(</span><span class="n">SanPham</span><span class="p">,</span> <span class="n">pk</span><span class="o">=</span><span class="n">sp_id</span><span class="p">,</span> <span class="n">con_ban</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">Gio</span><span class="p">(</span><span class="n">request</span><span class="p">)</span><span class="o">.</span><span class="n">them</span><span class="p">(</span><span class="n">sp</span><span class="o">.</span><span class="n">pk</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="s2">"gio_hang:xem"</span><span class="p">)</span>
+</pre></div>
+<h3 id="s8.3"><span class="n">8.3</span> Template có CSRF token</h3>
+<div class="code"><div class="cb"><span>html</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">&lt;</span><span class="nt">form</span> <span class="na">method</span><span class="o">=</span><span class="s">"post"</span> <span class="na">action</span><span class="o">=</span><span class="s">"{% url 'gio_hang:them' sp.pk %}"</span><span class="p">&gt;</span>
+  {% csrf_token %}
+  <span class="p">&lt;</span><span class="nt">button</span><span class="p">&gt;</span>Thêm vào giỏ<span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">form</span><span class="p">&gt;</span>
+</pre></div>
+<h3 id="s8.4"><span class="n">8.4</span> Kiểm thử</h3>
+<div class="code"><div class="cb"><span>python</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kn">from</span><span class="w"> </span><span class="nn">django.test</span><span class="w"> </span><span class="kn">import</span> <span class="n">TestCase</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">GioHangTests</span><span class="p">(</span><span class="n">TestCase</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">test_them_hai_lan_thi_cong_don</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+        <span class="n">dm</span> <span class="o">=</span> <span class="n">DanhMuc</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">ten</span><span class="o">=</span><span class="s2">"Áo"</span><span class="p">)</span>
+        <span class="n">sp</span> <span class="o">=</span> <span class="n">SanPham</span><span class="o">.</span><span class="n">objects</span><span class="o">.</span><span class="n">create</span><span class="p">(</span><span class="n">ten</span><span class="o">=</span><span class="s2">"Áo thun"</span><span class="p">,</span> <span class="n">slug</span><span class="o">=</span><span class="s2">"ao-thun"</span><span class="p">,</span> <span class="n">gia</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">danh_muc</span><span class="o">=</span><span class="n">dm</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">2</span><span class="p">):</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">client</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="sa">f</span><span class="s2">"/gio/them/</span><span class="si">{</span><span class="n">sp</span><span class="o">.</span><span class="n">pk</span><span class="si">}</span><span class="s2">/"</span><span class="p">)</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">assertEqual</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">client</span><span class="o">.</span><span class="n">session</span><span class="p">[</span><span class="s2">"gio"</span><span class="p">],</span> <span class="p">{</span><span class="nb">str</span><span class="p">(</span><span class="n">sp</span><span class="o">.</span><span class="n">pk</span><span class="p">):</span> <span class="mi">2</span><span class="p">})</span>
+</pre></div>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </span>manage.py<span class="w"> </span><span class="nb">test</span>
+</pre></div>
+<h2 id="s9"><span class="n">9</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Thêm giỏ hàng lưu trong session.</li>
+<li>Cài <code>django-debug-toolbar</code>, tìm và sửa một lỗi N+1.</li>
+<li>Viết <code>TestCase</code> kiểm tra sản phẩm ngừng bán trả về 404.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong><code>on_delete=PROTECT</code> khác <code>CASCADE</code>?</strong> <code>PROTECT</code> chặn xoá danh mục khi còn sản phẩm; <code>CASCADE</code> xoá luôn sản phẩm theo.</p>
+<p><strong>Django hay FastAPI?</strong> Django khi cần trang quản trị, đăng nhập, HTML. FastAPI khi chỉ cần API gọn và bất đồng bộ.</p>
+</div>
+<h2 id="s10"><span class="n">10</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend><code>SanPham.objects.filter(gia__gt=0)</code> đứng một mình gửi bao nhiêu truy vấn?</legend><button type="button" data-ok="1">0</button><button type="button" data-ok="0">1</button><button type="button" data-ok="0">Bằng số sản phẩm</button><p class="why" hidden>QuerySet lười. SQL chỉ chạy khi duyệt, <code>len()</code>, <code>list()</code>, <code>exists()</code>, <code>count()</code>...</p></fieldset><fieldset><legend>Quan hệ một nhiều ngược (danh mục có nhiều sản phẩm) nên nạp trước bằng gì?</legend><button type="button" data-ok="0"><code>select_related</code></button><button type="button" data-ok="1"><code>prefetch_related</code></button><button type="button" data-ok="0"><code>defer</code></button><p class="why" hidden><code>select_related</code> dùng JOIN cho quan hệ trỏ tới một dòng. <code>prefetch_related</code> chạy thêm một truy vấn rồi ghép trong Python.</p></fieldset><fieldset><legend>Tăng lượt xem an toàn khi nhiều người cùng vào?</legend><button type="button" data-ok="0"><code>sp.luot_xem += 1; sp.save()</code></button><button type="button" data-ok="1"><code>SanPham.objects.filter(pk=1).update(luot_xem=F(&quot;luot_xem&quot;) + 1)</code></button><button type="button" data-ok="0">Khoá cả bảng</button><p class="why" hidden><code>F()</code> để database tự cộng nên không mất lượt nào do đọc cùng một giá trị cũ.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://docs.djangoproject.com">docs.djangoproject.com</a>, <a target="_blank" rel="noopener" href="https://www.django-rest-framework.org">django-rest-framework.org</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="16-flask.html"><span>Bài trước</span><b>Flask</b></a><a class="nx" href="18-fastapi.html"><span>Bài tiếp theo</span><b>FastAPI</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

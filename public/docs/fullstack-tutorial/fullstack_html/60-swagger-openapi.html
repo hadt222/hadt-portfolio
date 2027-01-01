@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swagger / OpenAPI | Full-stack tutorial</title>
+<meta name="description" content="Mô tả API bằng chuẩn OpenAPI: tài liệu tương tác, sinh code và kiểm tra hợp đồng">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s9" data-n="60">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">9.7 Swagger / OpenAPI</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">9. Development Tools, công cụ phát triển</p><h1>Swagger / OpenAPI</h1><p class="vi">Mô tả API bằng chuẩn OpenAPI: tài liệu tương tác, sinh code và kiểm tra hợp đồng</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="54-vscode.html" data-n="54">VS Code</a></li><li><a href="55-chrome-devtools.html" data-n="55">DevTools</a></li><li><a href="56-npm-pnpm-yarn.html" data-n="56">npm, pnpm, Yarn</a></li><li><a href="57-vite-webpack.html" data-n="57">Vite, Webpack</a></li><li><a href="58-eslint.html" data-n="58">ESLint</a></li><li><a href="59-prettier.html" data-n="59">Prettier</a></li><li><a href="60-swagger-openapi.html" aria-current=page data-n="60">OpenAPI</a></li><li><a href="61-figma.html" data-n="61">Figma</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">OpenAPI là gì</a></li><li><a href="#s2">Đọc một file OpenAPI</a></li><li><a href="#s3">Design-first hay code-first</a></li><li><a href="#s4">Code-first: sinh từ Zod</a></li><li><a href="#s5">Sinh client có kiểu cho frontend</a></li><li><a href="#s6">Giữ spec khoẻ mạnh trong CI</a></li><li><a href="#s7">Thử ngay: kiểm tra dữ liệu theo schema</a></li><li><a href="#s8">Làm từng bước: thiết kế trước, hai nhóm làm song song</a></li><li><a href="#s9">Thực hành và ôn tập</a></li><li><a href="#s10">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Dùng để</div><div class="lf"><span>Swagger UI, Scalar</span><span>Sinh client có kiểu</span><span>Mock server</span></div></div><div class="br k-rose"><div class="bl">Kiểm tra</div><div class="lf"><span>Lint: Spectral, Redocly</span><span>Phát hiện phá vỡ</span><span>Contract test</span></div></div></div><div class="ct">Swagger và OpenAPI</div><div class="sd r"><div class="br k-blue"><div class="bl">Tên gọi</div><div class="lf"><span>OpenAPI: chuẩn mô tả</span><span>Swagger: bộ công cụ</span></div></div><div class="br k-green"><div class="bl">Cấu trúc</div><div class="lf"><span>info, servers</span><span>paths, operation</span><span>components, schema</span></div></div><div class="br k-violet"><div class="bl">Cách làm</div><div class="lf"><span>Design-first</span><span>Code-first</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Swagger và OpenAPI</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> OpenAPI là gì</h2>
+<p>OpenAPI là một file YAML hoặc JSON mô tả API: có đường dẫn nào, nhận gì, trả gì, xác thực ra sao. Người đọc được, máy cũng đọc được. <strong>Swagger</strong> là tên cũ của chuẩn này và nay là tên bộ công cụ quanh nó (Swagger UI, Swagger Editor).</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;a&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-violet" data-id="o" data-r="0"><b>openapi.yaml</b><span>nguồn sự thật</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="1"><b>Tài liệu tương tác</b><span>Swagger UI</span></div></div><div class="cl"><div class="nd k-green" data-id="b" data-r="1"><b>Client có kiểu</b><span>cho frontend</span></div></div><div class="cl"><div class="nd k-amber" data-id="c" data-r="1"><b>Mock server</b><span>làm song song</span></div></div><div class="cl"><div class="nd k-rose" data-id="d" data-r="1"><b>Kiểm tra</b><span>request, phản hồi</span></div></div></div></div></div><figcaption><b>Hình 2.</b> Một file mô tả, nhiều lợi ích</figcaption></figure>
+
+<h2 id="s2"><span class="n">2</span> Đọc một file OpenAPI</h2>
+<div class="code"><div class="cb"><span>yaml</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nt">openapi</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3.1.1</span>
+<span class="nt">info</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> title</span><span class="p">:</span><span class="w"> </span><span class="nv">Shop API</span><span class="p p-Indicator">,</span><span class="nt"> version</span><span class="p">:</span><span class="w"> </span><span class="nv">1.2.0</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="nt">servers</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://api.example.com/v1</span>
+<span class="nt">security</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">bearerAuth</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[]</span>
+<span class="nt">paths</span><span class="p">:</span>
+<span class="w">  </span><span class="l l-Scalar l-Scalar-Plain">/products/{id}</span><span class="p p-Indicator">:</span>
+<span class="w">    </span><span class="nt">get</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">operationId</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">getProduct</span>
+<span class="w">      </span><span class="nt">summary</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Lấy một sản phẩm</span>
+<span class="w">      </span><span class="nt">tags</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">Products</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">parameters</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="nv">id</span><span class="p p-Indicator">,</span><span class="nt"> in</span><span class="p">:</span><span class="w"> </span><span class="nv">path</span><span class="p p-Indicator">,</span><span class="nt"> required</span><span class="p">:</span><span class="w"> </span><span class="nv">true</span><span class="p p-Indicator">,</span><span class="nt"> schema</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> type</span><span class="p">:</span><span class="w"> </span><span class="nv">integer</span><span class="p p-Indicator">,</span><span class="nt"> minimum</span><span class="p">:</span><span class="w"> </span><span class="nv">1</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="nt">responses</span><span class="p">:</span>
+<span class="w">        </span><span class="s">"200"</span><span class="p p-Indicator">:</span>
+<span class="w">          </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Tìm thấy</span>
+<span class="w">          </span><span class="nt">content</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">application/json</span><span class="p">:</span>
+<span class="w">              </span><span class="nt">schema</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> $ref</span><span class="p">:</span><span class="w"> </span><span class="s">"#/components/schemas/Product"</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">        </span><span class="s">"404"</span><span class="p p-Indicator">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> $ref</span><span class="p">:</span><span class="w"> </span><span class="s">"#/components/responses/NotFound"</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">/products</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">post</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">operationId</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">createProduct</span>
+<span class="w">      </span><span class="nt">summary</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Tạo sản phẩm</span>
+<span class="w">      </span><span class="nt">tags</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">Products</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">requestBody</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">required</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+<span class="w">        </span><span class="nt">content</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">application/json</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">schema</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> $ref</span><span class="p">:</span><span class="w"> </span><span class="s">"#/components/schemas/ProductInput"</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">            </span><span class="nt">example</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> ten</span><span class="p">:</span><span class="w"> </span><span class="nv">Áo thun</span><span class="p p-Indicator">,</span><span class="nt"> gia</span><span class="p">:</span><span class="w"> </span><span class="nv">150000</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="nt">responses</span><span class="p">:</span>
+<span class="w">        </span><span class="s">"201"</span><span class="p p-Indicator">:</span>
+<span class="w">          </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Đã tạo</span>
+<span class="w">          </span><span class="nt">content</span><span class="p">:</span>
+<span class="w">            </span><span class="nt">application/json</span><span class="p">:</span>
+<span class="w">              </span><span class="nt">schema</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> $ref</span><span class="p">:</span><span class="w"> </span><span class="s">"#/components/schemas/Product"</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">        </span><span class="s">"400"</span><span class="p p-Indicator">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> $ref</span><span class="p">:</span><span class="w"> </span><span class="s">"#/components/responses/BadRequest"</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="nt">components</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">securitySchemes</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">bearerAuth</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> type</span><span class="p">:</span><span class="w"> </span><span class="nv">http</span><span class="p p-Indicator">,</span><span class="nt"> scheme</span><span class="p">:</span><span class="w"> </span><span class="nv">bearer</span><span class="p p-Indicator">,</span><span class="nt"> bearerFormat</span><span class="p">:</span><span class="w"> </span><span class="nv">JWT</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">schemas</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">ProductInput</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">object</span>
+<span class="w">      </span><span class="nt">required</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">ten</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">gia</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">properties</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">ten</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> type</span><span class="p">:</span><span class="w"> </span><span class="nv">string</span><span class="p p-Indicator">,</span><span class="nt"> minLength</span><span class="p">:</span><span class="w"> </span><span class="nv">1</span><span class="p p-Indicator">,</span><span class="nt"> maxLength</span><span class="p">:</span><span class="w"> </span><span class="nv">200</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">        </span><span class="nt">gia</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> type</span><span class="p">:</span><span class="w"> </span><span class="nv">integer</span><span class="p p-Indicator">,</span><span class="nt"> minimum</span><span class="p">:</span><span class="w"> </span><span class="nv">0</span><span class="p p-Indicator">,</span><span class="nt"> description</span><span class="p">:</span><span class="w"> </span><span class="nv">Giá theo đồng</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">        </span><span class="nt">moTa</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> type</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">string</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"null"</span><span class="p p-Indicator">]</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">Product</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">allOf</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">$ref</span><span class="p">:</span><span class="w"> </span><span class="s">"#/components/schemas/ProductInput"</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">object</span>
+<span class="w">          </span><span class="nt">required</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">id</span><span class="p p-Indicator">]</span>
+<span class="w">          </span><span class="nt">properties</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> id</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> type</span><span class="p">:</span><span class="w"> </span><span class="nv">integer</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">Problem</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">object</span>
+<span class="w">      </span><span class="nt">properties</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> title</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> type</span><span class="p">:</span><span class="w"> </span><span class="nv">string</span><span class="w"> </span><span class="p p-Indicator">},</span><span class="nt"> status</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> type</span><span class="p">:</span><span class="w"> </span><span class="nv">integer</span><span class="w"> </span><span class="p p-Indicator">},</span><span class="nt"> detail</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> type</span><span class="p">:</span><span class="w"> </span><span class="nv">string</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">responses</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">NotFound</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Không tìm thấy</span>
+<span class="w">      </span><span class="nt">content</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> application/problem+json</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> schema</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> $ref</span><span class="p">:</span><span class="w"> </span><span class="s">"#/components/schemas/Problem"</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">BadRequest</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Dữ liệu không hợp lệ</span>
+<span class="w">      </span><span class="nt">content</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> application/problem+json</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> schema</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> $ref</span><span class="p">:</span><span class="w"> </span><span class="s">"#/components/schemas/Problem"</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="p p-Indicator">}</span>
+</pre></div>
+<p><code>$ref</code> giúp dùng lại định nghĩa. <code>operationId</code> nên đặt cẩn thận vì nó thành tên hàm khi sinh client.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:52px;--g:44px" data-e="[{&quot;a&quot;: &quot;p&quot;, &quot;b&quot;: &quot;o&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;r&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;s&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: true, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;o&quot;, &quot;b&quot;: &quot;q&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;r&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;$ref&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;q&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;$ref&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="p" data-r="0"><b>paths</b><span>/products/{id}</span></div></div><div class="cl"><div class="nd k-blue" data-id="o" data-r="0"><b>operation</b><span>get, post</span></div></div><div class="cl"><div class="nd k-green" data-id="r" data-r="0"><b>responses</b><span>200, 404</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-amber" data-id="s" data-r="1"><b>securitySchemes</b></div></div><div class="cl"><div class="nd k-violet" data-id="q" data-r="1"><b>parameters, requestBody</b></div></div><div class="cl"><div class="nd k-green" data-id="c" data-r="1"><b>components.schemas</b><span>Product</span></div></div></div></div></div><figcaption><b>Hình 3.</b> Quan hệ giữa các phần</figcaption></figure>
+
+<h2 id="s3"><span class="n">3</span> Design-first hay code-first</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th></th>
+<th>Viết spec trước</th>
+<th>Sinh từ code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bắt đầu</td>
+<td><code>openapi.yaml</code></td>
+<td>Code có schema</td>
+</tr>
+<tr>
+<td>Ưu điểm</td>
+<td>Các nhóm thống nhất sớm, làm song song</td>
+<td>Không lệch với code</td>
+</tr>
+<tr>
+<td>Nhược điểm</td>
+<td>Phải giữ code khớp với spec</td>
+<td>API dễ bị thiết kế theo code nội bộ</td>
+</tr>
+<tr>
+<td>Hợp với</td>
+<td>API công khai, nhiều nhóm</td>
+<td>Nhóm nhỏ, API nội bộ</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s4"><span class="n">4</span> Code-first: sinh từ Zod</h2>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="nx">express</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'express'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">swaggerUi</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'swagger-ui-express'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">z</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'zod'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">ProductInput</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">z</span><span class="p">.</span><span class="nx">object</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">ten</span><span class="o">:</span><span class="w"> </span><span class="kt">z.string</span><span class="p">().</span><span class="nx">min</span><span class="p">(</span><span class="mf">1</span><span class="p">).</span><span class="nx">max</span><span class="p">(</span><span class="mf">200</span><span class="p">),</span>
+<span class="w">  </span><span class="nx">gia</span><span class="o">:</span><span class="w"> </span><span class="kt">z.int</span><span class="p">().</span><span class="nx">min</span><span class="p">(</span><span class="mf">0</span><span class="p">).</span><span class="nx">describe</span><span class="p">(</span><span class="s1">'Giá theo đồng'</span><span class="p">),</span>
+<span class="p">});</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">Product</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ProductInput</span><span class="p">.</span><span class="nx">extend</span><span class="p">({</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">z.int</span><span class="p">()</span><span class="w"> </span><span class="p">});</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">json</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">schema</span><span class="o">:</span><span class="w"> </span><span class="kt">z.ZodType</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="s1">'application/json'</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">schema</span><span class="o">:</span><span class="w"> </span><span class="kt">z.toJSONSchema</span><span class="p">(</span><span class="nx">schema</span><span class="p">)</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">spec</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">openapi</span><span class="o">:</span><span class="w"> </span><span class="s1">'3.1.1'</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">info</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">title</span><span class="o">:</span><span class="w"> </span><span class="s1">'Shop API'</span><span class="p">,</span><span class="w"> </span><span class="nx">version</span><span class="o">:</span><span class="w"> </span><span class="s1">'1.2.0'</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">paths</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="s1">'/products'</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">post</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nx">operationId</span><span class="o">:</span><span class="w"> </span><span class="s1">'createProduct'</span><span class="p">,</span>
+<span class="w">        </span><span class="nx">requestBody</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">required</span><span class="o">:</span><span class="w"> </span><span class="kt">true</span><span class="p">,</span><span class="w"> </span><span class="nx">content</span><span class="o">:</span><span class="w"> </span><span class="kt">json</span><span class="p">(</span><span class="nx">ProductInput</span><span class="p">)</span><span class="w"> </span><span class="p">},</span>
+<span class="w">        </span><span class="nx">responses</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="mf">201</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s1">'Đã tạo'</span><span class="p">,</span><span class="w"> </span><span class="nx">content</span><span class="o">:</span><span class="w"> </span><span class="kt">json</span><span class="p">(</span><span class="nx">Product</span><span class="p">)</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="mf">400</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s1">'Sai dữ liệu'</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">};</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">app</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">express</span><span class="p">();</span>
+<span class="nx">app</span><span class="p">.</span><span class="nx">use</span><span class="p">(</span><span class="nx">express</span><span class="p">.</span><span class="nx">json</span><span class="p">());</span>
+<span class="nx">app</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s1">'/openapi.json'</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">_req</span><span class="p">,</span><span class="w"> </span><span class="nx">res</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">json</span><span class="p">(</span><span class="nx">spec</span><span class="p">);</span><span class="w"> </span><span class="p">});</span>
+<span class="nx">app</span><span class="p">.</span><span class="nx">use</span><span class="p">(</span><span class="s1">'/docs'</span><span class="p">,</span><span class="w"> </span><span class="nx">swaggerUi</span><span class="p">.</span><span class="nx">serve</span><span class="p">,</span><span class="w"> </span><span class="nx">swaggerUi</span><span class="p">.</span><span class="nx">setup</span><span class="p">(</span><span class="nx">spec</span><span class="p">));</span><span class="w">      </span><span class="c1">// mở http://localhost:3000/docs</span>
+<span class="nx">app</span><span class="p">.</span><span class="nx">post</span><span class="p">(</span><span class="s1">'/products'</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">req</span><span class="p">,</span><span class="w"> </span><span class="nx">res</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">kq</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ProductInput</span><span class="p">.</span><span class="nx">safeParse</span><span class="p">(</span><span class="nx">req</span><span class="p">.</span><span class="nx">body</span><span class="p">);</span><span class="w">                 </span><span class="c1">// cùng schema cho tài liệu và kiểm tra</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">kq</span><span class="p">.</span><span class="nx">success</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">status</span><span class="p">(</span><span class="mf">400</span><span class="p">).</span><span class="nx">json</span><span class="p">(</span><span class="nx">z</span><span class="p">.</span><span class="nx">flattenError</span><span class="p">(</span><span class="nx">kq</span><span class="p">.</span><span class="nx">error</span><span class="p">));</span><span class="w"> </span><span class="k">return</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="nx">res</span><span class="p">.</span><span class="nx">status</span><span class="p">(</span><span class="mf">201</span><span class="p">).</span><span class="nx">json</span><span class="p">({</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">1</span><span class="p">,</span><span class="w"> </span><span class="p">...</span><span class="nx">kq</span><span class="p">.</span><span class="nx">data</span><span class="w"> </span><span class="p">});</span>
+<span class="p">});</span>
+<span class="nx">app</span><span class="p">.</span><span class="nx">listen</span><span class="p">(</span><span class="mf">3000</span><span class="p">);</span>
+</pre></div>
+<p>FastAPI và NestJS (<code>@nestjs/swagger</code>) tự sinh OpenAPI từ model và decorator.</p>
+<h2 id="s5"><span class="n">5</span> Sinh client có kiểu cho frontend</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npx<span class="w"> </span>openapi-typescript<span class="w"> </span>openapi.yaml<span class="w"> </span>-o<span class="w"> </span>src/api/schema.d.ts
+npm<span class="w"> </span>install<span class="w"> </span>openapi-fetch
+</pre></div>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="nx">createClient</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'openapi-fetch'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">paths</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./api/schema'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">api</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createClient</span><span class="o">&lt;</span><span class="nx">paths</span><span class="o">&gt;</span><span class="p">({</span><span class="w"> </span><span class="nx">baseUrl</span><span class="o">:</span><span class="w"> </span><span class="s1">'https://api.example.com/v1'</span><span class="w"> </span><span class="p">});</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">data</span><span class="p">,</span><span class="w"> </span><span class="nx">error</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">api</span><span class="p">.</span><span class="nx">GET</span><span class="p">(</span><span class="s1">'/products/{id}'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">params</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">path</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">7</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">error</span><span class="p">)</span><span class="w"> </span><span class="nx">console</span><span class="p">.</span><span class="nx">error</span><span class="p">(</span><span class="nx">error</span><span class="p">.</span><span class="nx">title</span><span class="p">);</span>
+<span class="k">else</span><span class="w"> </span><span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">data</span><span class="p">.</span><span class="nx">ten</span><span class="p">,</span><span class="w"> </span><span class="nx">data</span><span class="p">.</span><span class="nx">gia</span><span class="p">);</span><span class="w">        </span><span class="c1">// gõ sai tên trường là lỗi biên dịch</span>
+</pre></div>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Backend đổi tên trường, frontend biết ngay lúc biên dịch" viewBox="0 0 672 163"><defs><marker id="g4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="112.0" y1="36" x2="112.0" y2="163" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="37.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="112.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Backend</text><line x1="336.0" y1="36" x2="336.0" y2="163" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="261.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="336.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">openapi.yaml</text><line x1="560.0" y1="36" x2="560.0" y2="163" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="485.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="560.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">Frontend CI</text><g class="st"><text x="224.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">đổi &quot;gia&quot; thành &quot;donGia&quot;</text><line x1="113.0" y1="70" x2="334.0" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b4)"/></g><g class="st"><text x="448.0" y="90" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">sinh lại kiểu</text><line x1="559.0" y1="95" x2="338.0" y2="95" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b4)"/></g><g class="st"><path d="M560.0 108h-18v14h13" fill="none" stroke="var(--violet)" stroke-width="1.4" marker-end="url(#v4)"/><text x="535.0" y="119" font-size="10.8" fill="var(--violet)" text-anchor="end" class="h">tsc</text></g><g class="st"><text x="336.0" y="141" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">lỗi: Property &#x27;gia&#x27; does not exist</text><line x1="559.0" y1="146" x2="114.0" y2="146" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g4)"/></g></svg></div><figcaption><b>Hình 4.</b> Backend đổi tên trường, frontend biết ngay lúc biên dịch</figcaption></figure>
+
+<h2 id="s6"><span class="n">6</span> Giữ spec khoẻ mạnh trong CI</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npx<span class="w"> </span>@redocly/cli<span class="w"> </span>lint<span class="w"> </span>openapi.yaml<span class="w">                </span><span class="c1"># đúng chuẩn, đủ mô tả</span>
+npx<span class="w"> </span>@stoplight/prism-cli<span class="w"> </span>mock<span class="w"> </span>openapi.yaml<span class="w">        </span><span class="c1"># mock server tại cổng 4010</span>
+oasdiff<span class="w"> </span>breaking<span class="w"> </span>cu.yaml<span class="w"> </span>moi.yaml<span class="w">                 </span><span class="c1"># báo thay đổi phá vỡ tương thích</span>
+</pre></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Thay đổi</th>
+<th>Phá vỡ?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Thêm trường tuỳ chọn vào phản hồi</td>
+<td>Không</td>
+</tr>
+<tr>
+<td>Thêm trường <strong>bắt buộc</strong> vào request</td>
+<td>Có</td>
+</tr>
+<tr>
+<td>Xoá hoặc đổi tên trường</td>
+<td>Có</td>
+</tr>
+<tr>
+<td>Thêm giá trị mới cho enum trong phản hồi</td>
+<td>Có thể, nếu client không có nhánh mặc định</td>
+</tr>
+</tbody>
+</table></div>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Viết tay spec rồi quên cập nhật: tài liệu sai còn tệ hơn không có. Sinh tự động hoặc kiểm tra trong CI.</li>
+<li>Chỉ mô tả trường hợp 200, bỏ qua lỗi.</li>
+<li>Mở <code>/docs</code> của API nội bộ ra Internet mà không bảo vệ.</li>
+<li>Trộn cú pháp 3.0 (<code>nullable: true</code>) với 3.1 (<code>type: [string, "null"]</code>).</li>
+</ul>
+</div>
+<h2 id="s7"><span class="n">7</span> Thử ngay: kiểm tra dữ liệu theo schema</h2>
+
+<section class="play pc" data-k="js"><div class="ph"><b>Cùng một schema vừa là tài liệu vừa là bộ kiểm tra</b><span>Sửa rồi bấm Chạy</span></div><div class="pb"><textarea id="play32" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="25">const Product = {
+  type: &#x27;object&#x27;,
+  required: [&#x27;id&#x27;, &#x27;ten&#x27;, &#x27;gia&#x27;],
+  properties: {
+    id: { type: &#x27;integer&#x27;, minimum: 1 },
+    ten: { type: &#x27;string&#x27;, minLength: 1 },
+    gia: { type: &#x27;integer&#x27;, minimum: 0 },
+    loai: { type: &#x27;string&#x27;, enum: [&#x27;ao&#x27;, &#x27;quan&#x27;, &#x27;mu&#x27;] },
+  },
+};
+const kieu = (v) =&gt; Array.isArray(v) ? &#x27;array&#x27; : v === null ? &#x27;null&#x27; : Number.isInteger(v) ? &#x27;integer&#x27; : typeof v;
+
+function kiem(s, v, duong = &#x27;&#x27;) {
+  const loi = [], them = (m) =&gt; loi.push(`${duong || &#x27;(gốc)&#x27;}: ${m}`);
+  if (kieu(v) !== s.type) return [`${duong || &#x27;(gốc)&#x27;}: cần ${s.type}, nhận ${kieu(v)}`];
+  if (s.minimum !== undefined &amp;&amp; v &lt; s.minimum) them(`nhỏ hơn ${s.minimum}`);
+  if (s.minLength &amp;&amp; v.length &lt; s.minLength) them(&#x27;quá ngắn&#x27;);
+  if (s.enum &amp;&amp; !s.enum.includes(v)) them(`phải thuộc ${s.enum.join(&#x27;, &#x27;)}`);
+  for (const k of s.required ?? []) if (!(k in v)) loi.push(`${duong}/${k}: thiếu`);
+  for (const [k, c] of Object.entries(s.properties ?? {})) if (k in v) loi.push(...kiem(c, v[k], `${duong}/${k}`));
+  return loi;
+}
+console.log(kiem(Product, { id: 7, ten: &#x27;Áo thun&#x27;, gia: 150000, loai: &#x27;ao&#x27; }));
+console.log(kiem(Product, { id: 0, gia: &#x27;150000&#x27;, loai: &#x27;giay&#x27; }));</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<h2 id="s8"><span class="n">8</span> Làm từng bước: thiết kế trước, hai nhóm làm song song</h2>
+<h3 id="s8.1"><span class="n">8.1</span> Viết một endpoint thật đầy đủ</h3>
+<p>Chọn <code>POST /orders</code>. Mô tả body, phản hồi 201, và <strong>cả ba lỗi</strong> 401, 409, 422 với ví dụ cụ thể. Một endpoint kỹ hơn mười endpoint sơ sài.</p>
+<h3 id="s8.2"><span class="n">8.2</span> Họp duyệt hợp đồng</h3>
+<p>Mở file trong Swagger Editor, mời người làm frontend, backend và mobile. Câu hỏi đáng giá nhất: "Màn hình này cần dữ liệu gì mà API chưa trả?" Sửa một dòng YAML rẻ hơn sửa code đã viết.</p>
+<h3 id="s8.3"><span class="n">8.3</span> Frontend chạy với máy chủ giả</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npx<span class="w"> </span>@stoplight/prism-cli<span class="w"> </span>mock<span class="w"> </span>openapi.yaml<span class="w"> </span>--port<span class="w"> </span><span class="m">4010</span>
+</pre></div>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">curl<span class="w"> </span>-s<span class="w"> </span>localhost:4010/orders/42<span class="w"> </span>-H<span class="w"> </span><span class="s1">'Prefer: code=404'</span>
+</pre></div>
+<p>Header <code>Prefer: code=404</code> ép Prism trả đúng lỗi bạn muốn, để dựng màn hình lỗi mà không cần chờ backend.</p>
+<h3 id="s8.4"><span class="n">8.4</span> Backend kiểm tra mình khớp hợp đồng</h3>
+<p>Chạy Prism ở chế độ proxy trước API thật: mỗi phản hồi lệch với spec sẽ bị báo.</p>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npx<span class="w"> </span>@stoplight/prism-cli<span class="w"> </span>proxy<span class="w"> </span>openapi.yaml<span class="w"> </span>http://localhost:3000<span class="w"> </span>--errors
+</pre></div>
+<h3 id="s8.5"><span class="n">8.5</span> Khoá trong CI</h3>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>openapi.yaml</b><span>thay đổi trong PR</span></div></div><div class="cl"><div class="nd k-violet" data-id="b" data-r="0"><b>redocly lint</b><span>đúng chuẩn</span></div></div><div class="cl"><div class="nd k-amber" data-id="c" data-r="0"><b>oasdiff</b><span>có phá vỡ không?</span></div></div><div class="cl"><div class="nd k-green" data-id="d" data-r="0"><b>Sinh lại kiểu</b><span>openapi-typescript</span></div></div></div></div></div><figcaption><b>Hình 5.</b> Mỗi PR sửa spec đi qua ba cửa</figcaption></figure>
+
+<p>Kiểu sinh lại mà frontend không biên dịch được thì PR đỏ, và lỗi được phát hiện trước khi tới người dùng. Nguyên tắc thiết kế đường dẫn nằm ở bài <a href="19-restful-api.html">RESTful API</a>.</p>
+<h2 id="s9"><span class="n">9</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Viết spec cho ba endpoint của bạn, mở bằng <a target="_blank" rel="noopener" href="https://editor.swagger.io">Swagger Editor</a>.</li>
+<li>Dùng Prism dựng mock và làm frontend trước khi có backend.</li>
+<li>Thêm <code>oasdiff</code> vào CI để chặn thay đổi phá vỡ.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>GraphQL, gRPC có dùng OpenAPI?</strong> Không. GraphQL có schema SDL, gRPC có file <code>.proto</code>. API bất đồng bộ (Kafka, WebSocket) có chuẩn AsyncAPI.</p>
+</div>
+<h2 id="s10"><span class="n">10</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Swagger và OpenAPI quan hệ thế nào?</legend><button type="button" data-ok="1">OpenAPI là chuẩn mô tả, Swagger là bộ công cụ quanh nó</button><button type="button" data-ok="0">Hai chuẩn cạnh tranh</button><button type="button" data-ok="0">Swagger là phiên bản mới của OpenAPI</button><p class="why" hidden>Chuẩn từng mang tên Swagger rồi đổi thành OpenAPI từ bản 3.</p></fieldset><fieldset><legend>Thay đổi nào phá vỡ client đang chạy?</legend><button type="button" data-ok="0">Thêm trường tuỳ chọn vào phản hồi</button><button type="button" data-ok="1">Thêm trường bắt buộc vào body của request</button><button type="button" data-ok="0">Thêm một endpoint mới</button><p class="why" hidden>Client cũ không gửi trường đó nên mọi request của nó bị từ chối.</p></fieldset><fieldset><legend>Trong OpenAPI 3.1, trường có thể null viết thế nào?</legend><button type="button" data-ok="0"><code>nullable: true</code></button><button type="button" data-ok="1"><code>type: [string, &quot;null&quot;]</code></button><button type="button" data-ok="0"><code>optional: true</code></button><p class="why" hidden>3.1 theo sát JSON Schema, từ khoá <code>nullable</code> chỉ thuộc 3.0.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://spec.openapis.org/oas/latest.html">spec.openapis.org</a>, <a target="_blank" rel="noopener" href="https://learn.openapis.org">learn.openapis.org</a>, <a target="_blank" rel="noopener" href="https://swagger.io/docs/">swagger.io</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="59-prettier.html"><span>Bài trước</span><b>Prettier</b></a><a class="nx" href="61-figma.html"><span>Bài tiếp theo</span><b>Figma</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

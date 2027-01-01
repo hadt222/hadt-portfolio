@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bash / Shell Scripting | Full-stack tutorial</title>
+<meta name="description" content="Tự động hoá bằng dòng lệnh: biến, điều kiện, vòng lặp, xử lý lỗi và ống dẫn">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s7" data-n="38">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">7.2 Bash / Shell Scripting</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">7. DevOps &amp; Cloud Computing, DevOps và điện toán đám mây</p><h1>Bash / Shell Scripting</h1><p class="vi">Tự động hoá bằng dòng lệnh: biến, điều kiện, vòng lặp, xử lý lỗi và ống dẫn</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="37-linux.html" data-n="37">Linux</a></li><li><a href="38-bash.html" aria-current=page data-n="38">Bash</a></li><li><a href="39-docker.html" data-n="39">Docker</a></li><li><a href="40-docker-compose.html" data-n="40">Compose</a></li><li><a href="41-kubernetes.html" data-n="41">Kubernetes</a></li><li><a href="42-ci-cd.html" data-n="42">CI/CD</a></li><li><a href="43-github-actions.html" data-n="43">GitHub Actions</a></li><li><a href="44-nginx.html" data-n="44">Nginx</a></li><li><a href="45-aws.html" data-n="45">AWS</a></li><li><a href="46-vercel-netlify.html" data-n="46">Vercel, Netlify</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Khi nào nên viết script</a></li><li><a href="#s2">Khung script nên dùng</a></li><li><a href="#s3">Biến và dấu nháy</a></li><li><a href="#s4">Điều kiện và vòng lặp</a></li><li><a href="#s5">Ba luồng dữ liệu</a></li><li><a href="#s6">Bộ công cụ xử lý văn bản</a></li><li><a href="#s7">Ví dụ: chờ dịch vụ sẵn sàng</a></li><li><a href="#s8">Chạy theo lịch</a></li><li><a href="#s9">Làm từng bước: script sao lưu dùng được thật</a></li><li><a href="#s10">Thực hành và ôn tập</a></li><li><a href="#s11">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">An toàn</div><div class="lf"><span><code>set -euo pipefail</code></span><span>trap dọn dẹp</span><span>ShellCheck</span></div></div><div class="br k-rose"><div class="bl">Công cụ</div><div class="lf"><span>grep, sed, awk</span><span>jq, xargs</span></div></div><div class="br k-teal"><div class="bl">Tự chạy</div><div class="lf"><span>cron, systemd timer</span></div></div></div><div class="ct">Bash</div><div class="sd r"><div class="br k-blue"><div class="bl">Cơ bản</div><div class="lf"><span>Shebang, chmod +x</span><span>Biến, dấu nháy</span><span><code>$1</code>, <code>$@</code>, <code>$?</code></span></div></div><div class="br k-green"><div class="bl">Điều khiển</div><div class="lf"><span><code>[[ ]]</code>, if, case</span><span>for, while read</span><span>Hàm</span></div></div><div class="br k-violet"><div class="bl">Luồng dữ liệu</div><div class="lf"><span>stdin, stdout, stderr</span><span><code>|</code>, <code>&gt;</code>, <code>2&gt;&amp;1</code></span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Bash</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Khi nào nên viết script</h2>
+<p>Khi gõ cùng một chuỗi lệnh lần thứ ba, hãy đưa vào script. Bash rất hợp để <strong>nối các chương trình</strong> lại với nhau. Khi cần cấu trúc dữ liệu, xử lý JSON phức tạp hay dài quá khoảng 100 dòng, chuyển sang Python hoặc Node.js.</p>
+<h2 id="s2"><span class="n">2</span> Khung script nên dùng</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="ch">#!/usr/bin/env bash</span>
+<span class="nb">set</span><span class="w"> </span>-euo<span class="w"> </span>pipefail
+
+log<span class="o">()</span><span class="w"> </span><span class="o">{</span><span class="w"> </span><span class="nb">printf</span><span class="w"> </span><span class="s1">'%s %s\n'</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span>date<span class="w"> </span>+%H:%M:%S<span class="k">)</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$*</span><span class="s2">"</span><span class="w"> </span>&gt;<span class="p">&amp;</span><span class="m">2</span><span class="p">;</span><span class="w"> </span><span class="o">}</span>
+die<span class="o">()</span><span class="w"> </span><span class="o">{</span><span class="w"> </span>log<span class="w"> </span><span class="s2">"LỖI: </span><span class="nv">$*</span><span class="s2">"</span><span class="p">;</span><span class="w"> </span><span class="nb">exit</span><span class="w"> </span><span class="m">1</span><span class="p">;</span><span class="w"> </span><span class="o">}</span>
+
+<span class="o">[[</span><span class="w"> </span><span class="nv">$#</span><span class="w"> </span>-eq<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="o">]]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span>die<span class="w"> </span><span class="s2">"Cách dùng: </span><span class="nv">$0</span><span class="s2"> &lt;thư mục&gt;"</span>
+<span class="nv">thu_muc</span><span class="o">=</span><span class="nv">$1</span>
+<span class="o">[[</span><span class="w"> </span>-d<span class="w"> </span><span class="nv">$thu_muc</span><span class="w"> </span><span class="o">]]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span>die<span class="w"> </span><span class="s2">"Không có thư mục: </span><span class="nv">$thu_muc</span><span class="s2">"</span>
+
+<span class="nv">tam</span><span class="o">=</span><span class="k">$(</span>mktemp<span class="w"> </span>-d<span class="k">)</span>
+<span class="nb">trap</span><span class="w"> </span><span class="s1">'rm -rf "$tam"'</span><span class="w"> </span>EXIT<span class="w">              </span><span class="c1"># luôn dọn, kể cả khi lỗi hoặc Ctrl+C</span>
+
+log<span class="w"> </span><span class="s2">"Đang nén </span><span class="nv">$thu_muc</span><span class="s2">"</span>
+tar<span class="w"> </span>-czf<span class="w"> </span><span class="s2">"</span><span class="nv">$tam</span><span class="s2">/sao-luu.tgz"</span><span class="w"> </span>-C<span class="w"> </span><span class="s2">"</span><span class="nv">$thu_muc</span><span class="s2">"</span><span class="w"> </span>.
+mv<span class="w"> </span><span class="s2">"</span><span class="nv">$tam</span><span class="s2">/sao-luu.tgz"</span><span class="w"> </span><span class="s2">"./sao-luu-</span><span class="k">$(</span>date<span class="w"> </span>+%F<span class="k">)</span><span class="s2">.tgz"</span>
+log<span class="w"> </span><span class="s2">"Xong"</span>
+</pre></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Dòng</th>
+<th>Tác dụng</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>set -e</code></td>
+<td>Dừng khi một lệnh lỗi</td>
+</tr>
+<tr>
+<td><code>set -u</code></td>
+<td>Báo lỗi khi dùng biến chưa đặt</td>
+</tr>
+<tr>
+<td><code>set -o pipefail</code></td>
+<td>Ống dẫn lỗi nếu <strong>bất kỳ</strong> lệnh nào trong đó lỗi</td>
+</tr>
+<tr>
+<td><code>trap ... EXIT</code></td>
+<td>Chạy khi script kết thúc, dù vì lý do gì</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s3"><span class="n">3</span> Biến và dấu nháy</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nv">ten</span><span class="o">=</span><span class="s2">"Lan Anh"</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"Chào </span><span class="nv">$ten</span><span class="s2">"</span><span class="w">            </span><span class="c1"># nháy kép: thay giá trị biến</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s1">'Chào $ten'</span><span class="w">            </span><span class="c1"># nháy đơn: giữ nguyên chữ $ten</span>
+<span class="nv">so_file</span><span class="o">=</span><span class="k">$(</span>ls<span class="w"> </span><span class="p">|</span><span class="w"> </span>wc<span class="w"> </span>-l<span class="k">)</span><span class="w">       </span><span class="c1"># lấy kết quả của lệnh</span>
+<span class="nb">echo</span><span class="w"> </span><span class="k">$((</span><span class="w"> </span><span class="m">3</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="m">4</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="k">))</span><span class="w">       </span><span class="c1"># tính số nguyên: 13</span>
+
+<span class="nv">file</span><span class="o">=</span><span class="s2">"bao cao.pdf"</span>
+rm<span class="w"> </span>--<span class="w"> </span><span class="s2">"</span><span class="nv">$file</span><span class="s2">"</span><span class="w">               </span><span class="c1"># đúng: một file</span>
+<span class="c1"># rm $file                  # sai: xoá hai file "bao" và "cao.pdf"</span>
+
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">CONG</span><span class="k">:-</span><span class="nv">3000</span><span class="si">}</span><span class="s2">"</span><span class="w">        </span><span class="c1"># dùng 3000 nếu CONG chưa đặt</span>
+<span class="nv">anh</span><span class="o">=</span><span class="s2">"hinh/meo.png"</span>
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">anh</span><span class="p">##*/</span><span class="si">}</span><span class="s2"> </span><span class="si">${</span><span class="nv">anh</span><span class="p">%.png</span><span class="si">}</span><span class="s2">.webp"</span><span class="w">     </span><span class="c1"># meo.png hinh/meo.webp</span>
+</pre></div>
+<p>Quy tắc vàng: <strong>luôn đặt biến trong nháy kép</strong>, trừ khi có lý do rõ ràng.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>file=&quot;bao cao.pdf&quot;</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-red" data-id="b" data-r="1"><b>rm $file</b><span>tách theo dấu cách</span></div></div><div class="cl"><div class="nd k-green" data-id="c" data-r="1"><b>rm &quot;$file&quot;</b><span>giữ nguyên</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-red" data-id="d" data-r="2"><b>Hai tham số: bao, cao.pdf</b></div></div><div class="cl"><div class="nd k-green" data-id="e" data-r="2"><b>Một tham số: bao cao.pdf</b></div></div></div></div></div><figcaption><b>Hình 2.</b> Vì sao cần nháy kép</figcaption></figure>
+
+
+<figure class="trf"><div class="fs"><div class="trace" data-s="[{&quot;l&quot;: [1], &quot;v&quot;: [[&quot;file = bao cao.pdf&quot;], [], []], &quot;t&quot;: &quot;Gán giá trị. Bên phải dấu &lt;code&gt;=&lt;/code&gt; có dấu nháy vì có khoảng trắng.&quot;}, {&quot;l&quot;: [2], &quot;v&quot;: [[&quot;ls bao cao.pdf&quot;], [&quot;bao&quot;, &quot;cao.pdf&quot;], [&quot;hai lỗi không tìm thấy&quot;]], &quot;t&quot;: &quot;Không có dấu nháy: shell tách thành &lt;b&gt;hai&lt;/b&gt; từ theo khoảng trắng.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;ls &amp;quot;bao cao.pdf&amp;quot;&quot;], [&quot;bao cao.pdf&quot;], [&quot;đúng một file&quot;]], &quot;t&quot;: &quot;Nháy kép giữ nguyên giá trị thành một tham số.&quot;}, {&quot;l&quot;: [4], &quot;v&quot;: [[&quot;ls $file&quot;], [&quot;$file&quot;], [&quot;không tìm thấy&quot;]], &quot;t&quot;: &quot;Nháy đơn không thay biến, &lt;code&gt;ls&lt;/code&gt; đi tìm file có tên đúng là &lt;code&gt;$file&lt;/code&gt;.&quot;}]"><pre class="tc hl"><span class="ln" data-n="1"><i>1</i><span class="nv">file</span><span class="o">=</span><span class="s2">"bao cao.pdf"</span></span><span class="ln" data-n="2"><i>2</i>ls<span class="w"> </span><span class="nv">$file</span></span><span class="ln" data-n="3"><i>3</i>ls<span class="w"> </span><span class="s2">"</span><span class="nv">$file</span><span class="s2">"</span></span><span class="ln" data-n="4"><i>4</i>ls<span class="w"> </span><span class="s1">'$file'</span></span></pre><div class="tg" style="--n:3"><div class="tcl k-blue"><h4>Sau khi thay biến</h4><div class="tv"></div></div><div class="tcl k-green"><h4>Tham số lệnh ls nhận được</h4><div class="tv"></div></div><div class="tcl k-violet"><h4>Kết quả</h4><div class="tv"></div></div></div><p class="tn" aria-live="polite"></p><div class="ctl"><button type="button" data-a="p">Bước trước</button><button type="button" data-a="n" class="pri">Bước tiếp</button><span class="tk"></span></div></div></div><figcaption><b>Hình 3.</b> Shell tách từ sau khi thay biến, dấu nháy kép chặn việc đó</figcaption></figure>
+
+<h2 id="s4"><span class="n">4</span> Điều kiện và vòng lặp</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nv">moi_truong</span><span class="o">=</span><span class="si">${</span><span class="nv">1</span><span class="k">:-</span><span class="nv">dev</span><span class="si">}</span>
+
+<span class="k">case</span><span class="w"> </span><span class="nv">$moi_truong</span><span class="w"> </span><span class="k">in</span>
+<span class="w">  </span>dev<span class="p">|</span>staging<span class="o">)</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"Triển khai thử"</span><span class="w"> </span><span class="p">;;</span>
+<span class="w">  </span>prod<span class="o">)</span><span class="w">        </span><span class="nb">read</span><span class="w"> </span>-rp<span class="w"> </span><span class="s2">"Gõ 'prod' để xác nhận: "</span><span class="w"> </span>tl<span class="p">;</span><span class="w"> </span><span class="o">[[</span><span class="w"> </span><span class="nv">$tl</span><span class="w"> </span><span class="o">==</span><span class="w"> </span>prod<span class="w"> </span><span class="o">]]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">exit</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="p">;;</span>
+<span class="w">  </span>*<span class="o">)</span><span class="w">           </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"Không hiểu: </span><span class="nv">$moi_truong</span><span class="s2">"</span><span class="w"> </span>&gt;<span class="p">&amp;</span><span class="m">2</span><span class="p">;</span><span class="w"> </span><span class="nb">exit</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="p">;;</span>
+<span class="k">esac</span>
+
+<span class="k">if</span><span class="w"> </span><span class="o">[[</span><span class="w"> </span>-f<span class="w"> </span>.env<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>!<span class="w"> </span>-s<span class="w"> </span>.env<span class="w"> </span><span class="o">]]</span><span class="p">;</span><span class="w"> </span><span class="k">then</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">".env rỗng"</span><span class="p">;</span><span class="w"> </span><span class="k">fi</span>
+
+<span class="k">for</span><span class="w"> </span>f<span class="w"> </span><span class="k">in</span><span class="w"> </span>./*.png<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span><span class="o">[[</span><span class="w"> </span>-e<span class="w"> </span><span class="nv">$f</span><span class="w"> </span><span class="o">]]</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="k">continue</span><span class="w">                       </span><span class="c1"># không có file .png nào</span>
+<span class="w">  </span>cwebp<span class="w"> </span>-quiet<span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">"</span><span class="w"> </span>-o<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">f</span><span class="p">%.png</span><span class="si">}</span><span class="s2">.webp"</span>
+<span class="k">done</span>
+
+<span class="k">while</span><span class="w"> </span><span class="nv">IFS</span><span class="o">=</span>,<span class="w"> </span><span class="nb">read</span><span class="w"> </span>-r<span class="w"> </span>ten<span class="w"> </span>email<span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w">               </span><span class="c1"># đọc CSV đơn giản từng dòng</span>
+<span class="w">  </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"Gửi tới </span><span class="nv">$ten</span><span class="s2"> &lt;</span><span class="nv">$email</span><span class="s2">&gt;"</span>
+<span class="k">done</span><span class="w"> </span>&lt;<span class="w"> </span>khach.csv
+</pre></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Kiểm tra</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>[[ -f x ]]</code>, <code>[[ -d x ]]</code></td>
+<td>Là file, là thư mục</td>
+</tr>
+<tr>
+<td><code>[[ -z $a ]]</code>, <code>[[ -n $a ]]</code></td>
+<td>Chuỗi rỗng, không rỗng</td>
+</tr>
+<tr>
+<td><code>[[ $a == b* ]]</code></td>
+<td>Khớp mẫu</td>
+</tr>
+<tr>
+<td><code>(( n &gt; 5 ))</code></td>
+<td>So sánh số</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s5"><span class="n">5</span> Ba luồng dữ liệu</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;i&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;o&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="i" data-r="0"><b>stdin (0)</b><span>bàn phím, file, lệnh trước</span></div></div><div class="cl"><div class="nd k-violet" data-id="c" data-r="0"><b>Lệnh</b></div></div><div class="cl"><div class="nd k-green" data-id="o" data-r="0"><b>stdout (1)</b><span>kết quả</span></div></div></div><div class="rw"><div class="cl"></div><div class="cl"></div><div class="cl"><div class="nd k-red" data-id="e" data-r="1"><b>stderr (2)</b><span>log, lỗi</span></div></div></div></div></div><figcaption><b>Hình 4.</b> Tách kết quả và thông báo lỗi</figcaption></figure>
+
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npm<span class="w"> </span>run<span class="w"> </span>build<span class="w"> </span>&gt;<span class="w"> </span>build.log<span class="w"> </span><span class="m">2</span>&gt;<span class="p">&amp;</span><span class="m">1</span><span class="w">        </span><span class="c1"># gộp cả hai luồng vào file</span>
+lenh<span class="w"> </span><span class="m">2</span>&gt;<span class="w"> </span>loi.txt<span class="w">                       </span><span class="c1"># chỉ ghi lỗi</span>
+lenh<span class="w"> </span><span class="p">|</span><span class="w"> </span>tee<span class="w"> </span>ket-qua.txt<span class="w">                </span><span class="c1"># vừa hiện vừa ghi</span>
+npm<span class="w"> </span><span class="nb">test</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"Đạt"</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"Trượt"</span>
+diff<span class="w"> </span>&lt;<span class="o">(</span>sort<span class="w"> </span>a.txt<span class="o">)</span><span class="w"> </span>&lt;<span class="o">(</span>sort<span class="w"> </span>b.txt<span class="o">)</span><span class="w">      </span><span class="c1"># coi kết quả lệnh như file</span>
+</pre></div>
+<h2 id="s6"><span class="n">6</span> Bộ công cụ xử lý văn bản</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">grep<span class="w"> </span>-E<span class="w"> </span><span class="s2">"ERROR|FATAL"</span><span class="w"> </span>app.log<span class="w">                         </span><span class="c1"># lọc dòng</span>
+sed<span class="w"> </span><span class="s1">'s/localhost/db.internal/g'</span><span class="w"> </span>cau-hinh.txt<span class="w">          </span><span class="c1"># thay chuỗi, in ra màn hình</span>
+awk<span class="w"> </span>-F,<span class="w"> </span><span class="s1">'{t += $3} END {print t}'</span><span class="w"> </span>don-hang.csv<span class="w">        </span><span class="c1"># cộng cột 3</span>
+curl<span class="w"> </span>-s<span class="w"> </span>https://api.github.com/repos/nodejs/node<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.stargazers_count'</span>
+find<span class="w"> </span>.<span class="w"> </span>-name<span class="w"> </span><span class="s2">"*.ts"</span><span class="w"> </span>-print0<span class="w"> </span><span class="p">|</span><span class="w"> </span>xargs<span class="w"> </span>-0<span class="w"> </span>wc<span class="w"> </span>-l<span class="w">          </span><span class="c1"># an toàn với tên có dấu cách</span>
+</pre></div>
+<h2 id="s7"><span class="n">7</span> Ví dụ: chờ dịch vụ sẵn sàng</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="ch">#!/usr/bin/env bash</span>
+<span class="nb">set</span><span class="w"> </span>-euo<span class="w"> </span>pipefail
+
+cho_san_sang<span class="o">()</span><span class="w"> </span><span class="o">{</span>
+<span class="w">  </span><span class="nb">local</span><span class="w"> </span><span class="nv">url</span><span class="o">=</span><span class="nv">$1</span><span class="w"> </span><span class="nv">toi_da</span><span class="o">=</span><span class="si">${</span><span class="nv">2</span><span class="k">:-</span><span class="nv">30</span><span class="si">}</span><span class="w"> </span>i
+<span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="o">((</span><span class="w"> </span><span class="nv">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="m">1</span><span class="p">;</span><span class="w"> </span>i<span class="w"> </span>&lt;<span class="o">=</span><span class="w"> </span>toi_da<span class="p">;</span><span class="w"> </span>i++<span class="w"> </span><span class="o">))</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span>curl<span class="w"> </span>-fsS<span class="w"> </span>--max-time<span class="w"> </span><span class="m">2</span><span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span><span class="s2">"</span><span class="nv">$url</span><span class="s2">"</span><span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<span class="w">      </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"Sẵn sàng sau </span><span class="nv">$i</span><span class="s2"> lần thử"</span>
+<span class="w">      </span><span class="k">return</span><span class="w"> </span><span class="m">0</span>
+<span class="w">    </span><span class="k">fi</span>
+<span class="w">    </span>sleep<span class="w"> </span><span class="m">1</span>
+<span class="w">  </span><span class="k">done</span>
+<span class="w">  </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"Quá </span><span class="nv">$toi_da</span><span class="s2"> lần thử: </span><span class="nv">$url</span><span class="s2">"</span><span class="w"> </span>&gt;<span class="p">&amp;</span><span class="m">2</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="m">1</span>
+<span class="o">}</span>
+
+cho_san_sang<span class="w"> </span><span class="s2">"http://localhost:3000/health"</span><span class="w"> </span><span class="m">20</span>
+</pre></div>
+<p>Mã thoát 0 là thành công, khác 0 là lỗi. CI, <code>&amp;&amp;</code> và <code>if</code> đều dựa vào đó.</p>
+<h2 id="s8"><span class="n">8</span> Chạy theo lịch</h2>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl"># crontab -e        phút giờ ngày tháng thứ
+0 2 * * *  /srv/app/sao-luu.sh /srv/data &gt;&gt; /var/log/sao-luu.log 2&gt;&amp;1
+</pre></div>
+<p>Cron có <code>PATH</code> rất ngắn, nên dùng đường dẫn tuyệt đối. Đặt <code>flock -n /tmp/sao-luu.lock lenh</code> để tránh hai lần chạy chồng nhau.</p>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li><code>a = 5</code> là sai: quanh dấu <code>=</code> không được có dấu cách.</li>
+<li><code>set -e</code> bị bỏ qua bên trong điều kiện <code>if</code>, và ở các lệnh trước <code>&amp;&amp;</code> hoặc <code>||</code>.</li>
+<li><code>cd thu_muc</code> lỗi mà không kiểm tra, lệnh <code>rm</code> sau đó xoá nhầm chỗ.</li>
+<li>macOS dùng bash 3.2 và công cụ BSD: <code>sed -i</code> cần thêm <code>''</code>. Script chạy trên máy bạn chưa chắc chạy trên Linux.</li>
+</ul>
+</div>
+<h2 id="s9"><span class="n">9</span> Làm từng bước: script sao lưu dùng được thật</h2>
+<h3 id="s9.1"><span class="n">9.1</span> Khung an toàn và tham số</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="ch">#!/usr/bin/env bash</span>
+<span class="nb">set</span><span class="w"> </span>-euo<span class="w"> </span>pipefail
+:<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">DATABASE_URL</span><span class="p">:?Chưa đặt DATABASE_URL</span><span class="si">}</span><span class="s2">"</span>
+<span class="nv">thu_muc</span><span class="o">=</span><span class="si">${</span><span class="nv">1</span><span class="p">:?Cách dùng: </span><span class="nv">$0</span><span class="p"> &lt;thư mục lưu&gt; [số bản giữ lại]</span><span class="si">}</span>
+<span class="nv">giu</span><span class="o">=</span><span class="si">${</span><span class="nv">2</span><span class="k">:-</span><span class="nv">7</span><span class="si">}</span>
+mkdir<span class="w"> </span>-p<span class="w"> </span>--<span class="w"> </span><span class="s2">"</span><span class="nv">$thu_muc</span><span class="s2">"</span>
+</pre></div>
+<h3 id="s9.2"><span class="n">9.2</span> Không để lại file dở dang</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nv">dich</span><span class="o">=</span><span class="s2">"</span><span class="nv">$thu_muc</span><span class="s2">/db-</span><span class="k">$(</span>date<span class="w"> </span>+%F-%H%M<span class="k">)</span><span class="s2">.dump"</span>
+<span class="nv">tam</span><span class="o">=</span><span class="k">$(</span>mktemp<span class="w"> </span><span class="s2">"</span><span class="nv">$thu_muc</span><span class="s2">/.dang-ghi.XXXXXX"</span><span class="k">)</span>
+<span class="nb">trap</span><span class="w"> </span><span class="s1">'rm -f -- "$tam"'</span><span class="w"> </span>EXIT
+pg_dump<span class="w"> </span>-Fc<span class="w"> </span><span class="s2">"</span><span class="nv">$DATABASE_URL</span><span class="s2">"</span><span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$tam</span><span class="s2">"</span>
+pg_restore<span class="w"> </span>--list<span class="w"> </span><span class="s2">"</span><span class="nv">$tam</span><span class="s2">"</span><span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="w">      </span><span class="c1"># đọc thử được mục lục mới coi là đạt</span>
+mv<span class="w"> </span>--<span class="w"> </span><span class="s2">"</span><span class="nv">$tam</span><span class="s2">"</span><span class="w"> </span><span class="s2">"</span><span class="nv">$dich</span><span class="s2">"</span>
+</pre></div>
+<p>Ghi vào file tạm rồi mới đổi tên: ai nhìn vào thư mục cũng chỉ thấy bản hoàn chỉnh.</p>
+<h3 id="s9.3"><span class="n">9.3</span> Dọn bản cũ</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">find<span class="w"> </span><span class="s2">"</span><span class="nv">$thu_muc</span><span class="s2">"</span><span class="w"> </span>-maxdepth<span class="w"> </span><span class="m">1</span><span class="w"> </span>-name<span class="w"> </span><span class="s1">'db-*.dump'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span>-r<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-n<span class="w"> </span>+<span class="s2">"</span><span class="k">$((</span><span class="nv">giu</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="m">1</span><span class="k">))</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="k">while</span><span class="w"> </span><span class="nv">IFS</span><span class="o">=</span><span class="w"> </span><span class="nb">read</span><span class="w"> </span>-r<span class="w"> </span>f<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span>rm<span class="w"> </span>--<span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">"</span>
+<span class="k">done</span>
+</pre></div>
+<h3 id="s9.4"><span class="n">9.4</span> Chạy theo lịch và biết khi nó hỏng</h3>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl">0 2 * * *  flock -n /tmp/sao-luu.lock /srv/app/sao-luu.sh /srv/backup 14 &amp;&amp; curl -fsS https://hc.example.com/ping/abc
+</pre></div>
+<p>Dịch vụ giám sát kiểu "không thấy ping thì báo động" bắt được cả trường hợp cron không chạy. Mỗi tháng hãy <strong>thử khôi phục</strong> một bản: bản sao lưu chưa từng khôi phục thì chưa phải bản sao lưu.</p>
+<h3 id="s9.5"><span class="n">9.5</span> Kiểm tra bằng ShellCheck</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">shellcheck<span class="w"> </span>sao-luu.sh
+</pre></div>
+<h2 id="s10"><span class="n">10</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Viết script đổi tên mọi file <code>.jpeg</code> thành <code>.jpg</code>, có tuỳ chọn <code>--dry-run</code>.</li>
+<li>Viết script sao lưu PostgreSQL, giữ 7 bản gần nhất.</li>
+<li>Chạy <a target="_blank" rel="noopener" href="https://www.shellcheck.net">ShellCheck</a> trên một script cũ và sửa hết cảnh báo.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Gợi ý bài 2</div>
+<p>Đặt tên file theo ngày để sắp được: <code>pg_dump -Fc "$DATABASE_URL" &gt; "db-$(date +%F).dump"</code>. Xoá bản cũ: <code>ls -1 db-*.dump | sort | head -n -7 | xargs -r rm --</code> (cú pháp GNU, chạy trên Linux).</p>
+</div>
+<h2 id="s11"><span class="n">11</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend><code>set -e</code> nhưng <code>cat khong-co.txt | sort &gt; kq.txt</code> lỗi mà script vẫn chạy tiếp. Thiếu gì?</legend><button type="button" data-ok="1"><code>set -o pipefail</code></button><button type="button" data-ok="0"><code>set -u</code></button><button type="button" data-ok="0"><code>sudo</code></button><p class="why" hidden>Mặc định mã thoát của ống dẫn là của lệnh cuối. <code>sort</code> thành công nên lỗi của <code>cat</code> bị che.</p></fieldset><fieldset><legend><code>lenh &gt; a.log 2&gt;&amp;1</code> khác <code>lenh 2&gt;&amp;1 &gt; a.log</code> ở đâu?</legend><button type="button" data-ok="0">Giống nhau</button><button type="button" data-ok="1">Cách thứ hai vẫn in lỗi ra màn hình</button><button type="button" data-ok="0">Cách đầu sai cú pháp</button><p class="why" hidden>Chuyển hướng xử lý từ trái sang phải. Ở cách sau, luồng lỗi đã trỏ vào màn hình trước khi luồng ra đổi hướng.</p></fieldset><fieldset><legend>Khi nào nên bỏ Bash chuyển sang Python?</legend><button type="button" data-ok="0">Khi script dài hơn 5 dòng</button><button type="button" data-ok="1">Khi cần cấu trúc dữ liệu, xử lý JSON phức tạp hoặc kiểm thử</button><button type="button" data-ok="0">Không bao giờ</button><p class="why" hidden>Bash mạnh ở việc nối chương trình, yếu ở việc xử lý dữ liệu.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://www.gnu.org/software/bash/manual/">Bash Manual</a>, <a target="_blank" rel="noopener" href="https://mywiki.wooledge.org/BashGuide">Bash Guide</a>, <a target="_blank" rel="noopener" href="https://google.github.io/styleguide/shellguide.html">Google Shell Style Guide</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="37-linux.html"><span>Bài trước</span><b>Linux</b></a><a class="nx" href="39-docker.html"><span>Bài tiếp theo</span><b>Docker</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

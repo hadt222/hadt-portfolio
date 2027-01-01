@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docker Compose | Full-stack tutorial</title>
+<meta name="description" content="Chạy nhiều container cùng nhau: web, database, cache trong một file YAML">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s7" data-n="40">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">7.4 Docker Compose</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">7. DevOps &amp; Cloud Computing, DevOps và điện toán đám mây</p><h1>Docker Compose</h1><p class="vi">Chạy nhiều container cùng nhau: web, database, cache trong một file YAML</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="37-linux.html" data-n="37">Linux</a></li><li><a href="38-bash.html" data-n="38">Bash</a></li><li><a href="39-docker.html" data-n="39">Docker</a></li><li><a href="40-docker-compose.html" aria-current=page data-n="40">Compose</a></li><li><a href="41-kubernetes.html" data-n="41">Kubernetes</a></li><li><a href="42-ci-cd.html" data-n="42">CI/CD</a></li><li><a href="43-github-actions.html" data-n="43">GitHub Actions</a></li><li><a href="44-nginx.html" data-n="44">Nginx</a></li><li><a href="45-aws.html" data-n="45">AWS</a></li><li><a href="46-vercel-netlify.html" data-n="46">Vercel, Netlify</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Một lệnh cho cả hệ thống</a></li><li><a href="#s2">File compose.yaml</a></li><li><a href="#s3">Thứ tự khởi động</a></li><li><a href="#s4">Lệnh hằng ngày</a></li><li><a href="#s5">Ba cách đưa code vào container khi phát triển</a></li><li><a href="#s6">Nhiều môi trường</a></li><li><a href="#s7">Mô phỏng: <code>docker compose up</code> chạy theo thứ tự nào</a></li><li><a href="#s8">Làm từng bước: môi trường cho người mới vào nhóm</a></li><li><a href="#s9">Thực hành và ôn tập</a></li><li><a href="#s10">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-violet"><div class="bl">Phát triển</div><div class="lf"><span>Bind mount</span><span><code>watch</code> đồng bộ code</span><span>profiles</span></div></div><div class="br k-amber"><div class="bl">Lệnh</div><div class="lf"><span>up, down</span><span>logs, exec, ps</span></div></div><div class="br k-rose"><div class="bl">Nhiều môi trường</div><div class="lf"><span>File override</span><span><code>.env</code>, secrets</span></div></div><div class="br k-teal"><div class="bl">Giới hạn</div><div class="lf"><span>Một máy</span></div></div></div><div class="ct">Docker Compose</div><div class="sd r"><div class="br k-blue"><div class="bl">File compose.yaml</div><div class="lf"><span>services</span><span>networks</span><span>volumes</span></div></div><div class="br k-green"><div class="bl">Service</div><div class="lf"><span>image hoặc build</span><span>ports, environment</span><span>depends_on, healthcheck</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Docker Compose</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Một lệnh cho cả hệ thống</h2>
+<p>Ứng dụng thật cần web, API, database, cache. Thay vì nhớ bốn lệnh <code>docker run</code> dài, bạn mô tả tất cả trong <code>compose.yaml</code> rồi chạy <code>docker compose up</code>. Người mới vào nhóm có môi trường làm việc sau vài phút.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;a&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;r&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;w&quot;, &quot;b&quot;: &quot;r&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;w&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;v&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[{&quot;t&quot;: &quot;M\u1ea1ng n\u1ed9i b\u1ed9 c\u1ee7a Compose&quot;, &quot;n&quot;: [&quot;a&quot;, &quot;w&quot;, &quot;d&quot;, &quot;r&quot;]}]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="b" data-r="0"><b>Trình duyệt</b><span>localhost:3000</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="1"><b>api</b><span>cổng 3000</span></div></div><div class="cl"><div class="nd k-blue" data-id="w" data-r="1"><b>worker</b><span>xử lý hàng đợi</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="d" data-r="2"><b>db</b><span>postgres:5432</span></div></div><div class="cl"><div class="nd k-rose" data-id="r" data-r="2"><b>redis</b><span>redis:6379</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-gray" data-id="v" data-r="3"><b>volume pgdata</b></div></div><div class="cl"></div></div></div></div><figcaption><b>Hình 2.</b> Hệ thống mẫu, các service gọi nhau bằng tên</figcaption></figure>
+
+<h2 id="s2"><span class="n">2</span> File compose.yaml</h2>
+<div class="code"><div class="cb"><span>yaml</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nt">services</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">api</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">build</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">.</span>
+<span class="w">    </span><span class="nt">ports</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"3000:3000"</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">DATABASE_URL</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">postgres://app:${DB_PASSWORD:?Chưa đặt DB_PASSWORD}@db:5432/shop</span>
+<span class="w">      </span><span class="nt">REDIS_URL</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">redis://redis:6379</span>
+<span class="w">    </span><span class="nt">depends_on</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">db</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> condition</span><span class="p">:</span><span class="w"> </span><span class="nv">service_healthy</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="nt">redis</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> condition</span><span class="p">:</span><span class="w"> </span><span class="nv">service_started</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">      </span><span class="nt">migrate</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> condition</span><span class="p">:</span><span class="w"> </span><span class="nv">service_completed_successfully</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">develop</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">watch</span><span class="p">:</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> action</span><span class="p">:</span><span class="w"> </span><span class="nv">sync+restart</span><span class="p p-Indicator">,</span><span class="nt"> path</span><span class="p">:</span><span class="w"> </span><span class="nv">./src</span><span class="p p-Indicator">,</span><span class="nt"> target</span><span class="p">:</span><span class="w"> </span><span class="nv">/app/src</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> action</span><span class="p">:</span><span class="w"> </span><span class="nv">rebuild</span><span class="p p-Indicator">,</span><span class="nt"> path</span><span class="p">:</span><span class="w"> </span><span class="nv">package-lock.json</span><span class="w"> </span><span class="p p-Indicator">}</span>
+
+<span class="w">  </span><span class="nt">migrate</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">build</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">.</span>
+<span class="w">    </span><span class="nt">command</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">npm run migrate</span>
+<span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">DATABASE_URL</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">postgres://app:${DB_PASSWORD}@db:5432/shop</span>
+<span class="w">    </span><span class="nt">depends_on</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">db</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> condition</span><span class="p">:</span><span class="w"> </span><span class="nv">service_healthy</span><span class="w"> </span><span class="p p-Indicator">}</span>
+
+<span class="w">  </span><span class="nt">worker</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">build</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">.</span>
+<span class="w">    </span><span class="nt">command</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">node src/worker.js</span>
+<span class="w">    </span><span class="nt">environment</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> REDIS_URL</span><span class="p">:</span><span class="w"> </span><span class="s">"redis://redis:6379"</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">restart</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">unless-stopped</span>
+<span class="w">    </span><span class="nt">depends_on</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">redis</span><span class="p p-Indicator">]</span>
+
+<span class="w">  </span><span class="nt">db</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">postgres:18</span>
+<span class="w">    </span><span class="nt">environment</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> POSTGRES_USER</span><span class="p">:</span><span class="w"> </span><span class="nv">app</span><span class="p p-Indicator">,</span><span class="nt"> POSTGRES_PASSWORD</span><span class="p">:</span><span class="w"> </span><span class="s">"${DB_PASSWORD}"</span><span class="p p-Indicator">,</span><span class="nt"> POSTGRES_DB</span><span class="p">:</span><span class="w"> </span><span class="nv">shop</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">ports</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"127.0.0.1:5432:5432"</span><span class="p p-Indicator">]</span><span class="w">       </span><span class="c1"># chỉ máy này truy cập được</span>
+<span class="w">    </span><span class="nt">volumes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"pgdata:/var/lib/postgresql"</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">healthcheck</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">test</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"CMD-SHELL"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"pg_isready</span><span class="nv"> </span><span class="s">-U</span><span class="nv"> </span><span class="s">app</span><span class="nv"> </span><span class="s">-d</span><span class="nv"> </span><span class="s">shop"</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">interval</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5s</span>
+<span class="w">      </span><span class="nt">timeout</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3s</span>
+<span class="w">      </span><span class="nt">retries</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10</span>
+
+<span class="w">  </span><span class="nt">redis</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">redis:8-alpine</span>
+
+<span class="w">  </span><span class="nt">adminer</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">adminer</span>
+<span class="w">    </span><span class="nt">ports</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"8081:8080"</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">profiles</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">tools</span><span class="p p-Indicator">]</span><span class="w">                    </span><span class="c1"># chỉ chạy khi gọi --profile tools</span>
+
+<span class="nt">volumes</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">pgdata</span><span class="p">:</span>
+</pre></div>
+<p>Dòng <code>version: "3"</code> ở đầu file là cách cũ, nay không cần nữa. File <code>.env</code> cùng thư mục được tự đọc để thay các biến <code>${...}</code>.</p>
+<h2 id="s3"><span class="n">3</span> Thứ tự khởi động</h2>
+<p><code>depends_on: [db]</code> chỉ chờ container <strong>bắt đầu</strong>, chưa chắc PostgreSQL đã nhận kết nối. Vì vậy cần <code>healthcheck</code> và <code>condition: service_healthy</code>.</p>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="api chỉ chạy khi database khoẻ và migration xong" viewBox="0 0 672 238"><defs><marker id="g3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="84.0" y1="36" x2="84.0" y2="238" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="9.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="84.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Compose</text><line x1="252.0" y1="36" x2="252.0" y2="238" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="177.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="252.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">db</text><line x1="420.0" y1="36" x2="420.0" y2="238" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="345.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="420.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">migrate</text><line x1="588.0" y1="36" x2="588.0" y2="238" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="513.0" y="8" width="150" height="28" rx="6" fill="var(--amber-b)" stroke="var(--amber)" stroke-width="1.4"/><text x="588.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--amber)" text-anchor="middle">api</text><g class="st"><text x="168.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">khởi động</text><line x1="85.0" y1="70" x2="250.0" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><path d="M252.0 83h18v14h-13" fill="none" stroke="var(--violet)" stroke-width="1.4" marker-end="url(#v3)"/><text x="277.0" y="94" font-size="10.8" fill="var(--violet)" text-anchor="start" class="h">pg_isready mỗi 5 giây</text></g><g class="st"><text x="168.0" y="116" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">healthy</text><line x1="251.0" y1="121" x2="86.0" y2="121" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g3)"/></g><g class="st"><text x="252.0" y="141" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">npm run migrate</text><line x1="85.0" y1="146" x2="418.0" y2="146" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><text x="336.0" y="166" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">tạo bảng</text><line x1="419.0" y1="171" x2="254.0" y2="171" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><text x="252.0" y="191" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">thoát, mã 0</text><line x1="419.0" y1="196" x2="86.0" y2="196" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g3)"/></g><g class="st"><text x="336.0" y="216" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">khởi động</text><line x1="85.0" y1="221" x2="586.0" y2="221" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g></svg></div><figcaption><b>Hình 3.</b> api chỉ chạy khi database khoẻ và migration xong</figcaption></figure>
+
+<h2 id="s4"><span class="n">4</span> Lệnh hằng ngày</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Lệnh</th>
+<th>Việc</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>docker compose up -d --build</code></td>
+<td>Build lại và chạy nền</td>
+</tr>
+<tr>
+<td><code>docker compose watch</code></td>
+<td>Tự đồng bộ khi sửa code</td>
+</tr>
+<tr>
+<td><code>docker compose ps</code></td>
+<td>Trạng thái từng service</td>
+</tr>
+<tr>
+<td><code>docker compose logs -f api</code></td>
+<td>Theo dõi log</td>
+</tr>
+<tr>
+<td><code>docker compose exec db psql -U app shop</code></td>
+<td>Vào psql</td>
+</tr>
+<tr>
+<td><code>docker compose run --rm api npm test</code></td>
+<td>Chạy một lệnh rồi xoá</td>
+</tr>
+<tr>
+<td><code>docker compose down</code></td>
+<td>Dừng và xoá container, <strong>giữ</strong> volume</td>
+</tr>
+<tr>
+<td><code>docker compose down -v</code></td>
+<td>Xoá cả volume, <strong>mất dữ liệu</strong></td>
+</tr>
+<tr>
+<td><code>docker compose config</code></td>
+<td>In cấu hình cuối cùng sau khi thay biến</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s5"><span class="n">5</span> Ba cách đưa code vào container khi phát triển</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;a2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;b2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;c2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>Bind mount</b><span>./src:/app/src</span></div></div><div class="cl"><div class="nd k-green" data-id="b" data-r="0"><b>compose watch</b><span>đồng bộ có chọn lọc</span></div></div><div class="cl"><div class="nd k-amber" data-id="c" data-r="0"><b>Chỉ chạy db, redis trong Docker</b><span>code chạy trên máy</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a2" data-r="1"><b>Đơn giản</b><span>chậm trên macOS, Windows</span></div></div><div class="cl"><div class="nd k-green" data-id="b2" data-r="1"><b>Nhanh, node_modules tách riêng</b></div></div><div class="cl"><div class="nd k-amber" data-id="c2" data-r="1"><b>Debug dễ nhất</b><span>máy phải cài Node</span></div></div></div></div></div><figcaption><b>Hình 4.</b> Chọn cách phù hợp với dự án</figcaption></figure>
+
+<p>Nhiều nhóm chọn cách thứ ba: <code>docker compose up -d db redis</code> rồi <code>npm run dev</code>.</p>
+<h2 id="s6"><span class="n">6</span> Nhiều môi trường</h2>
+<div class="code"><div class="cb"><span>yaml</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1"># compose.prod.yaml: chỉ ghi phần khác biệt</span>
+<span class="nt">services</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">api</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ghcr.io/ten/shop:1.4.0</span>
+<span class="w">    </span><span class="nt">restart</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">unless-stopped</span>
+<span class="w">    </span><span class="nt">environment</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> NODE_ENV</span><span class="p">:</span><span class="w"> </span><span class="nv">production</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">deploy</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">resources</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> limits</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> cpus</span><span class="p">:</span><span class="w"> </span><span class="s">"1.0"</span><span class="p p-Indicator">,</span><span class="nt"> memory</span><span class="p">:</span><span class="w"> </span><span class="nv">512M</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="p p-Indicator">}</span>
+</pre></div>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>compose.yaml<span class="w"> </span>-f<span class="w"> </span>compose.prod.yaml<span class="w"> </span>up<span class="w"> </span>-d
+</pre></div>
+<p>Compose trên production ổn cho hệ thống nhỏ chạy trên <strong>một máy chủ</strong>. Khi cần nhiều máy, tự thay container hỏng, triển khai không gián đoạn, hãy dùng Kubernetes hoặc dịch vụ quản lý sẵn.</p>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Dùng <code>localhost</code> trong <code>DATABASE_URL</code> của api. Phải là <code>db</code>.</li>
+<li>Mở <code>5432:5432</code> trên máy chủ công khai: Docker tự thêm luật iptables và <strong>vượt qua</strong> ufw. Gắn vào <code>127.0.0.1</code> hoặc bỏ hẳn <code>ports</code>.</li>
+<li>Bind mount cả thư mục dự án che mất <code>node_modules</code> trong image.</li>
+<li>Đổi <code>POSTGRES_PASSWORD</code> nhưng volume cũ còn đó: mật khẩu cũ vẫn hiệu lực, vì biến chỉ dùng khi khởi tạo lần đầu.</li>
+</ul>
+</div>
+<h2 id="s7"><span class="n">7</span> Mô phỏng: <code>docker compose up</code> chạy theo thứ tự nào</h2>
+
+<figure class="trf"><div class="fs"><div class="trace" data-s="[{&quot;l&quot;: [1, 2], &quot;v&quot;: [[&quot;db&quot;, &quot;redis&quot;], [], [&quot;migrate&quot;, &quot;api&quot;]], &quot;t&quot;: &quot;Hai service không phụ thuộc ai nên chạy trước, song song.&quot;}, {&quot;l&quot;: [2], &quot;v&quot;: [[&quot;db&quot;], [&quot;redis&quot;], [&quot;migrate&quot;, &quot;api&quot;]], &quot;t&quot;: &quot;&lt;code&gt;redis&lt;/code&gt; chỉ cần &lt;b&gt;bắt đầu&lt;/b&gt; là đạt điều kiện &lt;code&gt;service_started&lt;/code&gt;.&quot;}, {&quot;l&quot;: [1], &quot;v&quot;: [[], [&quot;redis&quot;, &quot;db (healthy)&quot;], [&quot;migrate&quot;, &quot;api&quot;]], &quot;t&quot;: &quot;&lt;code&gt;pg_isready&lt;/code&gt; thành công, &lt;code&gt;db&lt;/code&gt; chuyển sang healthy.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;migrate&quot;], [&quot;redis&quot;, &quot;db&quot;], [&quot;api&quot;]], &quot;t&quot;: &quot;Migration chỉ chạy khi database thật sự nhận kết nối.&quot;}, {&quot;l&quot;: [4], &quot;v&quot;: [[&quot;api&quot;], [&quot;redis&quot;, &quot;db&quot;, &quot;migrate (thoát mã 0)&quot;], []], &quot;t&quot;: &quot;Migration xong không lỗi, &lt;code&gt;api&lt;/code&gt; mới khởi động. Nếu migration lỗi, &lt;code&gt;api&lt;/code&gt; không chạy.&quot;}]"><pre class="tc hl"><span class="ln" data-n="1"><i>1</i><span class="nt">db</span><span class="p">:</span><span class="w">      </span><span class="p p-Indicator">{</span><span class="nt"> healthcheck</span><span class="p">:</span><span class="w"> </span><span class="nv">pg_isready</span><span class="w"> </span><span class="p p-Indicator">}</span></span><span class="ln" data-n="2"><i>2</i><span class="nt">redis</span><span class="p">:</span><span class="w">   </span><span class="p p-Indicator">{}</span></span><span class="ln" data-n="3"><i>3</i><span class="nt">migrate</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> depends_on</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> db</span><span class="p">:</span><span class="w"> </span><span class="nv">service_healthy</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="p p-Indicator">}</span></span><span class="ln" data-n="4"><i>4</i><span class="nt">api</span><span class="p">:</span><span class="w">     </span><span class="p p-Indicator">{</span><span class="nt"> depends_on</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> migrate</span><span class="p">:</span><span class="w"> </span><span class="nv">service_completed_successfully</span><span class="p p-Indicator">,</span><span class="nt"> redis</span><span class="p">:</span><span class="w"> </span><span class="nv">service_started</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="p p-Indicator">}</span></span></pre><div class="tg" style="--n:3"><div class="tcl k-blue"><h4>Đang khởi động</h4><div class="tv"></div></div><div class="tcl k-green"><h4>Sẵn sàng</h4><div class="tv"></div></div><div class="tcl k-violet"><h4>Đang chờ</h4><div class="tv"></div></div></div><p class="tn" aria-live="polite"></p><div class="ctl"><button type="button" data-a="p">Bước trước</button><button type="button" data-a="n" class="pri">Bước tiếp</button><span class="tk"></span></div></div></div><figcaption><b>Hình 5.</b> depends_on kèm điều kiện quyết định thời điểm khởi động</figcaption></figure>
+
+<h2 id="s8"><span class="n">8</span> Làm từng bước: môi trường cho người mới vào nhóm</h2>
+<p>Mục tiêu: clone, chạy hai lệnh, mở trình duyệt là làm việc được.</p>
+<h3 id="s8.1"><span class="n">8.1</span> Đưa giá trị mẫu vào repo</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">cp<span class="w"> </span>.env.example<span class="w"> </span>.env
+</pre></div>
+<p><code>.env.example</code> nằm trong Git với giá trị dùng khi phát triển. <code>.env</code> nằm trong <code>.gitignore</code>.</p>
+<h3 id="s8.2"><span class="n">8.2</span> Dữ liệu mẫu tự nạp</h3>
+<div class="code"><div class="cb"><span>yaml</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nt">services</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">seed</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">build</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">.</span>
+<span class="w">    </span><span class="nt">command</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">node dist/seed.js</span>
+<span class="w">    </span><span class="nt">environment</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> DATABASE_URL</span><span class="p">:</span><span class="w"> </span><span class="s">"postgres://app:${DB_PASSWORD}@db:5432/shop"</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">depends_on</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> migrate</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> condition</span><span class="p">:</span><span class="w"> </span><span class="nv">service_completed_successfully</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">profiles</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">seed</span><span class="p p-Indicator">]</span>
+</pre></div>
+<p>Service có <code>profiles</code> không chạy mặc định. Ai cần thì gọi:</p>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">docker<span class="w"> </span>compose<span class="w"> </span>--profile<span class="w"> </span>seed<span class="w"> </span>up<span class="w"> </span>seed
+</pre></div>
+<h3 id="s8.3"><span class="n">8.3</span> Thêm công cụ phụ trợ</h3>
+<div class="code"><div class="cb"><span>yaml</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nt">mail</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">axllent/mailpit</span>
+<span class="w">  </span><span class="nt">ports</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"127.0.0.1:8025:8025"</span><span class="p p-Indicator">]</span>
+</pre></div>
+<p>Gắn <code>127.0.0.1</code> để người cùng mạng Wi-Fi không mở được.</p>
+<h3 id="s8.4"><span class="n">8.4</span> Viết ba dòng vào README</h3>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl">cp .env.example .env
+docker compose up -d --build --wait
+Mở http://localhost:3000, thư gửi thử xem ở http://localhost:8025
+</pre></div>
+<p><code>--wait</code> giữ dòng lệnh cho tới khi mọi service sẵn sàng, rất hợp để dùng trong CI. Nhờ một người chưa biết dự án làm theo và ghi lại chỗ họ bị kẹt.</p>
+<h2 id="s9"><span class="n">9</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Viết <code>compose.yaml</code> cho dự án của bạn sao cho người mới chỉ cần hai lệnh để chạy.</li>
+<li>Thêm Mailpit để bắt email khi phát triển.</li>
+<li>Chạy test tích hợp trong CI với <code>docker compose run</code>.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Gợi ý bài 2</div>
+<p>Thêm service <code>mail: { image: axllent/mailpit, ports: ["8025:8025"] }</code>, đặt SMTP host là <code>mail</code>, cổng 1025. Mở <code>localhost:8025</code> để xem thư đã gửi.</p>
+</div>
+<h2 id="s10"><span class="n">10</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Lệnh nào xoá sạch dữ liệu database của dự án?</legend><button type="button" data-ok="0"><code>docker compose down</code></button><button type="button" data-ok="1"><code>docker compose down -v</code></button><button type="button" data-ok="0"><code>docker compose stop</code></button><p class="why" hidden><code>-v</code> xoá cả volume. Không có cờ này thì dữ liệu vẫn còn cho lần chạy sau.</p></fieldset><fieldset><legend><code>api</code> lỗi &quot;connection refused&quot; lúc khởi động rồi vài giây sau lại chạy được. Sửa thế nào?</legend><button type="button" data-ok="0">Thêm <code>sleep 30</code></button><button type="button" data-ok="1">Thêm <code>healthcheck</code> cho <code>db</code> và <code>condition: service_healthy</code></button><button type="button" data-ok="0">Đổi cổng</button><p class="why" hidden>Container đã chạy không có nghĩa là PostgreSQL bên trong đã sẵn sàng.</p></fieldset><fieldset><legend>Trong Compose, <code>api</code> gọi database bằng địa chỉ nào?</legend><button type="button" data-ok="1"><code>db:5432</code></button><button type="button" data-ok="0"><code>localhost:5432</code></button><button type="button" data-ok="0"><code>127.0.0.1:5432</code></button><p class="why" hidden>Compose tạo một mạng riêng, tên service chính là tên máy.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://docs.docker.com/reference/compose-file/">Compose file reference</a>, <a target="_blank" rel="noopener" href="https://docs.docker.com/compose/how-tos/file-watch/">Compose Watch</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="39-docker.html"><span>Bài trước</span><b>Docker</b></a><a class="nx" href="41-kubernetes.html"><span>Bài tiếp theo</span><b>Kubernetes</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

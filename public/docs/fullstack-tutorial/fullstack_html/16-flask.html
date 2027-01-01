@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flask | Full-stack tutorial</title>
+<meta name="description" content="Microframework Python: route, template, blueprint và mở rộng khi cần">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s3" data-n="16">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">3.4 Flask</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">3. Backend Development, phát triển máy chủ</p><h1>Flask</h1><p class="vi">Microframework Python: route, template, blueprint và mở rộng khi cần</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="13-nodejs.html" data-n="13">Node.js</a></li><li><a href="14-expressjs.html" data-n="14">Express</a></li><li><a href="15-nestjs.html" data-n="15">NestJS</a></li><li><a href="16-flask.html" aria-current=page data-n="16">Flask</a></li><li><a href="17-django.html" data-n="17">Django</a></li><li><a href="18-fastapi.html" data-n="18">FastAPI</a></li><li><a href="19-restful-api.html" data-n="19">REST</a></li><li><a href="20-graphql.html" data-n="20">GraphQL</a></li><li><a href="21-websocket.html" data-n="21">WebSocket</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Flask hợp với việc gì</a></li><li><a href="#s2">Ứng dụng tối thiểu</a></li><li><a href="#s3">App factory và blueprint</a></li><li><a href="#s4">Template Jinja2</a></li><li><a href="#s5">Kiểm thử và triển khai</a></li><li><a href="#s6">Mô phỏng: một lượt đăng tin qua form</a></li><li><a href="#s7">Làm từng bước: thêm bình luận cho bảng tin</a></li><li><a href="#s8">Thực hành và ôn tập</a></li><li><a href="#s9">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Response</div><div class="lf"><span>dict thành JSON</span><span>render_template</span><span>abort, errorhandler</span></div></div><div class="br k-rose"><div class="bl">Tổ chức</div><div class="lf"><span>App factory</span><span>Blueprint</span></div></div><div class="br k-teal"><div class="bl">Mở rộng</div><div class="lf"><span>Flask-SQLAlchemy</span><span>Flask-Login, Migrate</span></div></div></div><div class="ct">Flask</div><div class="sd r"><div class="br k-blue"><div class="bl">Lõi nhỏ</div><div class="lf"><span>Werkzeug: WSGI</span><span>Jinja2: template</span></div></div><div class="br k-green"><div class="bl">Route</div><div class="lf"><span><code>@app.get(&quot;/&quot;)</code></span><span>Tham số <code>&lt;int:id&gt;</code></span></div></div><div class="br k-violet"><div class="bl">Request</div><div class="lf"><span>request.args, form</span><span>request.get_json()</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Flask</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Flask hợp với việc gì</h2>
+<p>Flask chỉ cho phần lõi: định tuyến, request/response, template. Database, đăng nhập, form do bạn chọn thêm. Nó hợp với API nhỏ, trang nội bộ, bản thử nghiệm, và là cách tốt để <strong>hiểu web hoạt động ra sao</strong> trước khi dùng framework lớn.</p>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">uv<span class="w"> </span>init<span class="w"> </span>bang-tin<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>bang-tin
+uv<span class="w"> </span>add<span class="w"> </span>flask<span class="w"> </span>flask-sqlalchemy
+uv<span class="w"> </span>run<span class="w"> </span>flask<span class="w"> </span>--app<span class="w"> </span>app<span class="w"> </span>run<span class="w"> </span>--debug
+</pre></div>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;g&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;g&quot;, &quot;b&quot;: &quot;w&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;w&quot;, &quot;b&quot;: &quot;v&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;v&quot;, &quot;b&quot;: &quot;m&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;v&quot;, &quot;b&quot;: &quot;t&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="c" data-r="0"><b>Trình duyệt</b></div></div><div class="cl"><div class="nd k-gray" data-id="g" data-r="0"><b>Gunicorn</b><span>máy chủ WSGI</span></div></div><div class="cl"><div class="nd k-green" data-id="w" data-r="0"><b>Flask app</b><span>tìm route</span></div></div><div class="cl"><div class="nd k-violet" data-id="v" data-r="0"><b>View function</b><span>code của bạn</span></div></div></div><div class="rw"><div class="cl"></div><div class="cl"></div><div class="cl"><div class="nd k-amber" data-id="t" data-r="1"><b>Jinja2</b><span>HTML</span></div></div><div class="cl"><div class="nd k-rose" data-id="m" data-r="1"><b>SQLAlchemy</b><span>database</span></div></div></div></div></div><figcaption><b>Hình 2.</b> Đường đi của request trong Flask</figcaption></figure>
+
+<h2 id="s2"><span class="n">2</span> Ứng dụng tối thiểu</h2>
+<div class="code"><div class="cb"><span>python</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kn">from</span><span class="w"> </span><span class="nn">flask</span><span class="w"> </span><span class="kn">import</span> <span class="n">Flask</span><span class="p">,</span> <span class="n">abort</span><span class="p">,</span> <span class="n">request</span>
+
+<span class="n">app</span> <span class="o">=</span> <span class="n">Flask</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
+<span class="n">TIN</span> <span class="o">=</span> <span class="p">[{</span><span class="s2">"id"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"tieu_de"</span><span class="p">:</span> <span class="s2">"Khai trương"</span><span class="p">,</span> <span class="s2">"noi_dung"</span><span class="p">:</span> <span class="s2">"Giảm 20%"</span><span class="p">}]</span>
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/api/tin"</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">danh_sach</span><span class="p">():</span>
+    <span class="n">tu_khoa</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">args</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"q"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"data"</span><span class="p">:</span> <span class="p">[</span><span class="n">t</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">TIN</span> <span class="k">if</span> <span class="n">tu_khoa</span> <span class="ow">in</span> <span class="n">t</span><span class="p">[</span><span class="s2">"tieu_de"</span><span class="p">]</span><span class="o">.</span><span class="n">lower</span><span class="p">()]}</span>
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/api/tin/&lt;int:tin_id&gt;"</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">chi_tiet</span><span class="p">(</span><span class="n">tin_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
+    <span class="n">tin</span> <span class="o">=</span> <span class="nb">next</span><span class="p">((</span><span class="n">t</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">TIN</span> <span class="k">if</span> <span class="n">t</span><span class="p">[</span><span class="s2">"id"</span><span class="p">]</span> <span class="o">==</span> <span class="n">tin_id</span><span class="p">),</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">tin</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">abort</span><span class="p">(</span><span class="mi">404</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">"Không có tin này"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">tin</span>                       <span class="c1"># dict tự chuyển thành JSON</span>
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/api/tin"</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">tao</span><span class="p">():</span>
+    <span class="n">dl</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">get_json</span><span class="p">()</span>          <span class="c1"># sai định dạng thì Flask tự trả 400 hoặc 415</span>
+    <span class="n">tieu_de</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">dl</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"tieu_de"</span><span class="p">,</span> <span class="s2">""</span><span class="p">))</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">tieu_de</span><span class="p">:</span>
+        <span class="n">abort</span><span class="p">(</span><span class="mi">400</span><span class="p">,</span> <span class="n">description</span><span class="o">=</span><span class="s2">"Thiếu tiêu đề"</span><span class="p">)</span>
+    <span class="n">tin</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"id"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">TIN</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"tieu_de"</span><span class="p">:</span> <span class="n">tieu_de</span><span class="p">,</span> <span class="s2">"noi_dung"</span><span class="p">:</span> <span class="n">dl</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"noi_dung"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)}</span>
+    <span class="n">TIN</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">tin</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">tin</span><span class="p">,</span> <span class="mi">201</span>
+
+<span class="nd">@app</span><span class="o">.</span><span class="n">errorhandler</span><span class="p">(</span><span class="mi">400</span><span class="p">)</span>
+<span class="nd">@app</span><span class="o">.</span><span class="n">errorhandler</span><span class="p">(</span><span class="mi">404</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">loi</span><span class="p">(</span><span class="n">e</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"error"</span><span class="p">:</span> <span class="n">e</span><span class="o">.</span><span class="n">description</span><span class="p">},</span> <span class="n">e</span><span class="o">.</span><span class="n">code</span>
+</pre></div>
+<h2 id="s3"><span class="n">3</span> App factory và blueprint</h2>
+<p>Khi có nhiều tính năng, tạo app trong một hàm. Mỗi lần test có thể tạo một app riêng với cấu hình riêng.</p>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl">bang_tin/
+├── __init__.py        create_app()
+├── db.py              db = SQLAlchemy(model_class=Base)
+├── models.py
+├── tin/
+│   ├── __init__.py
+│   └── routes.py      bp = Blueprint("tin", __name__)
+└── templates/
+    ├── base.html
+    └── tin/danh_sach.html
+</pre></div>
+<div class="code"><div class="cb"><span>python</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1"># bang_tin/__init__.py</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">flask</span><span class="w"> </span><span class="kn">import</span> <span class="n">Flask</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">db</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.tin.routes</span><span class="w"> </span><span class="kn">import</span> <span class="n">bp</span> <span class="k">as</span> <span class="n">tin_bp</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">create_app</span><span class="p">(</span><span class="n">test_config</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Flask</span><span class="p">:</span>
+    <span class="n">app</span> <span class="o">=</span> <span class="n">Flask</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
+    <span class="n">app</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">from_mapping</span><span class="p">(</span>
+        <span class="n">SECRET_KEY</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"SECRET_KEY"</span><span class="p">,</span> <span class="s2">"chi-dung-khi-phat-trien"</span><span class="p">),</span>
+        <span class="n">SQLALCHEMY_DATABASE_URI</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"DATABASE_URL"</span><span class="p">,</span> <span class="s2">"sqlite:///tin.db"</span><span class="p">),</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">test_config</span><span class="p">:</span>
+        <span class="n">app</span><span class="o">.</span><span class="n">config</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">test_config</span><span class="p">)</span>
+    <span class="n">db</span><span class="o">.</span><span class="n">init_app</span><span class="p">(</span><span class="n">app</span><span class="p">)</span>
+    <span class="n">app</span><span class="o">.</span><span class="n">register_blueprint</span><span class="p">(</span><span class="n">tin_bp</span><span class="p">,</span> <span class="n">url_prefix</span><span class="o">=</span><span class="s2">"/tin"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">app</span>
+</pre></div>
+<div class="code"><div class="cb"><span>python</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1"># bang_tin/models.py</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span><span class="p">,</span> <span class="n">timezone</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy</span><span class="w"> </span><span class="kn">import</span> <span class="n">String</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy.orm</span><span class="w"> </span><span class="kn">import</span> <span class="n">Mapped</span><span class="p">,</span> <span class="n">mapped_column</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">db</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Tin</span><span class="p">(</span><span class="n">db</span><span class="o">.</span><span class="n">Model</span><span class="p">):</span>
+    <span class="nb">id</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">primary_key</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">tieu_de</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">String</span><span class="p">(</span><span class="mi">200</span><span class="p">))</span>
+    <span class="n">noi_dung</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
+    <span class="n">tao_luc</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="n">datetime</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">default</span><span class="o">=</span><span class="k">lambda</span><span class="p">:</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">))</span>
+</pre></div>
+<div class="code"><div class="cb"><span>python</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1"># bang_tin/tin/routes.py</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">flask</span><span class="w"> </span><span class="kn">import</span> <span class="n">Blueprint</span><span class="p">,</span> <span class="n">flash</span><span class="p">,</span> <span class="n">redirect</span><span class="p">,</span> <span class="n">render_template</span><span class="p">,</span> <span class="n">request</span><span class="p">,</span> <span class="n">url_for</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">..db</span><span class="w"> </span><span class="kn">import</span> <span class="n">db</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">..models</span><span class="w"> </span><span class="kn">import</span> <span class="n">Tin</span>
+
+<span class="n">bp</span> <span class="o">=</span> <span class="n">Blueprint</span><span class="p">(</span><span class="s2">"tin"</span><span class="p">,</span> <span class="vm">__name__</span><span class="p">)</span>
+
+<span class="nd">@bp</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">danh_sach</span><span class="p">():</span>
+    <span class="n">trang</span> <span class="o">=</span> <span class="n">db</span><span class="o">.</span><span class="n">paginate</span><span class="p">(</span><span class="n">db</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">Tin</span><span class="p">)</span><span class="o">.</span><span class="n">order_by</span><span class="p">(</span><span class="n">Tin</span><span class="o">.</span><span class="n">tao_luc</span><span class="o">.</span><span class="n">desc</span><span class="p">()),</span> <span class="n">per_page</span><span class="o">=</span><span class="mi">10</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">render_template</span><span class="p">(</span><span class="s2">"tin/danh_sach.html"</span><span class="p">,</span> <span class="n">trang</span><span class="o">=</span><span class="n">trang</span><span class="p">)</span>
+
+<span class="nd">@bp</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/"</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">tao</span><span class="p">():</span>
+    <span class="n">db</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">Tin</span><span class="p">(</span><span class="n">tieu_de</span><span class="o">=</span><span class="n">request</span><span class="o">.</span><span class="n">form</span><span class="p">[</span><span class="s2">"tieu_de"</span><span class="p">],</span> <span class="n">noi_dung</span><span class="o">=</span><span class="n">request</span><span class="o">.</span><span class="n">form</span><span class="p">[</span><span class="s2">"noi_dung"</span><span class="p">]))</span>
+    <span class="n">db</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
+    <span class="n">flash</span><span class="p">(</span><span class="s2">"Đã đăng tin"</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="n">url_for</span><span class="p">(</span><span class="s2">"tin.danh_sach"</span><span class="p">))</span>     <span class="c1"># chuyển hướng để F5 không gửi lại form</span>
+</pre></div>
+<h2 id="s4"><span class="n">4</span> Template Jinja2</h2>
+<div class="code"><div class="cb"><span>html</span><button type="button" class="cp">Chép</button></div><pre class="hl">{% extends "base.html" %}
+{% block noi_dung %}
+  {% for tin in trang %}
+    <span class="p">&lt;</span><span class="nt">article</span><span class="p">&gt;</span>
+      <span class="p">&lt;</span><span class="nt">h2</span><span class="p">&gt;</span>{{ tin.tieu_de }}<span class="p">&lt;/</span><span class="nt">h2</span><span class="p">&gt;</span>   {# tự escape HTML, chống XSS #}
+      <span class="p">&lt;</span><span class="nt">time</span><span class="p">&gt;</span>{{ tin.tao_luc.strftime("%d/%m/%Y") }}<span class="p">&lt;/</span><span class="nt">time</span><span class="p">&gt;</span>
+    <span class="p">&lt;/</span><span class="nt">article</span><span class="p">&gt;</span>
+  {% else %}
+    <span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span>Chưa có tin nào.<span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+  {% endfor %}
+{% endblock %}
+</pre></div>
+<h2 id="s5"><span class="n">5</span> Kiểm thử và triển khai</h2>
+<div class="code"><div class="cb"><span>python</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kn">import</span><span class="w"> </span><span class="nn">pytest</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">bang_tin</span><span class="w"> </span><span class="kn">import</span> <span class="n">create_app</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">bang_tin.db</span><span class="w"> </span><span class="kn">import</span> <span class="n">db</span>
+
+<span class="nd">@pytest</span><span class="o">.</span><span class="n">fixture</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">client</span><span class="p">():</span>
+    <span class="n">app</span> <span class="o">=</span> <span class="n">create_app</span><span class="p">({</span><span class="s2">"TESTING"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">"SQLALCHEMY_DATABASE_URI"</span><span class="p">:</span> <span class="s2">"sqlite://"</span><span class="p">})</span>
+    <span class="k">with</span> <span class="n">app</span><span class="o">.</span><span class="n">app_context</span><span class="p">():</span>
+        <span class="n">db</span><span class="o">.</span><span class="n">create_all</span><span class="p">()</span>
+        <span class="k">yield</span> <span class="n">app</span><span class="o">.</span><span class="n">test_client</span><span class="p">()</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">test_danh_sach_rong</span><span class="p">(</span><span class="n">client</span><span class="p">):</span>
+    <span class="n">r</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"/tin/"</span><span class="p">)</span>
+    <span class="k">assert</span> <span class="n">r</span><span class="o">.</span><span class="n">status_code</span> <span class="o">==</span> <span class="mi">200</span>
+    <span class="k">assert</span> <span class="s2">"Chưa có tin nào"</span> <span class="ow">in</span> <span class="n">r</span><span class="o">.</span><span class="n">text</span>
+</pre></div>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">uv<span class="w"> </span>add<span class="w"> </span>gunicorn
+uv<span class="w"> </span>run<span class="w"> </span>gunicorn<span class="w"> </span><span class="s2">"bang_tin:create_app()"</span><span class="w"> </span>--workers<span class="w"> </span><span class="m">4</span><span class="w"> </span>--bind<span class="w"> </span><span class="m">0</span>.0.0.0:8000
+</pre></div>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Dùng <code>flask run</code> hay <code>debug=True</code> trên server thật: trình gỡ lỗi cho phép chạy code từ xa.</li>
+<li><code>Working outside of application context</code>: bọc code bằng <code>with app.app_context():</code>.</li>
+<li>Giữ dữ liệu trong biến toàn cục như <code>TIN</code> ở trên: mỗi worker có bản riêng và mất khi khởi động lại.</li>
+<li>Form HTML không có CSRF token: dùng Flask-WTF.</li>
+</ul>
+</div>
+<h2 id="s6"><span class="n">6</span> Mô phỏng: một lượt đăng tin qua form</h2>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Mẫu POST, chuyển hướng, GET giúp bấm tải lại không gửi trùng" viewBox="0 0 672 297"><defs><marker id="g3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="112.0" y1="36" x2="112.0" y2="297" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="37.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="112.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Trình duyệt</text><line x1="336.0" y1="36" x2="336.0" y2="297" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="261.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="336.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">Flask</text><line x1="560.0" y1="36" x2="560.0" y2="297" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="485.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="560.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">Database</text><g class="st"><text x="224.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">POST /tin/ (tieu_de, noi_dung)</text><line x1="113.0" y1="70" x2="334.0" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><path d="M336.0 83h18v14h-13" fill="none" stroke="var(--violet)" stroke-width="1.4" marker-end="url(#v3)"/><text x="361.0" y="94" font-size="10.8" fill="var(--violet)" text-anchor="start" class="h">kiểm tra dữ liệu, flash(&quot;Đã đăng&quot;)</text></g><g class="st"><text x="448.0" y="116" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">INSERT</text><line x1="337.0" y1="121" x2="558.0" y2="121" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><text x="448.0" y="141" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">id = 7</text><line x1="559.0" y1="146" x2="338.0" y2="146" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g3)"/></g><g class="st"><text x="224.0" y="166" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">302 Location: /tin/ + cookie session</text><line x1="335.0" y1="171" x2="114.0" y2="171" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g3)"/></g><g class="st"><text x="224.0" y="191" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">GET /tin/ (gửi kèm cookie)</text><line x1="113.0" y1="196" x2="334.0" y2="196" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><text x="448.0" y="216" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">SELECT 10 tin mới nhất</text><line x1="337.0" y1="221" x2="558.0" y2="221" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><text x="224.0" y="241" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">200 HTML có dòng &quot;Đã đăng&quot;</text><line x1="335.0" y1="246" x2="114.0" y2="246" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g3)"/></g><g class="st"><rect x="14" y="259" width="644" height="22" rx="5" fill="var(--amber-b)" stroke="var(--amber)" stroke-opacity=".5"/><text x="336.0" y="274" font-size="10.8" fill="var(--amber)" text-anchor="middle">Nếu trả HTML ngay ở bước POST, bấm tải lại trang sẽ gửi tin lần nữa</text></g></svg></div><figcaption><b>Hình 3.</b> Mẫu POST, chuyển hướng, GET giúp bấm tải lại không gửi trùng</figcaption></figure>
+
+<h2 id="s7"><span class="n">7</span> Làm từng bước: thêm bình luận cho bảng tin</h2>
+<h3 id="s7.1"><span class="n">7.1</span> Model và quan hệ</h3>
+<div class="code"><div class="cb"><span>python</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1"># bang_tin/models.py</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy</span><span class="w"> </span><span class="kn">import</span> <span class="n">ForeignKey</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">sqlalchemy.orm</span><span class="w"> </span><span class="kn">import</span> <span class="n">Mapped</span><span class="p">,</span> <span class="n">mapped_column</span><span class="p">,</span> <span class="n">relationship</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">BinhLuan</span><span class="p">(</span><span class="n">db</span><span class="o">.</span><span class="n">Model</span><span class="p">):</span>
+    <span class="nb">id</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">primary_key</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">noi_dung</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>
+    <span class="n">tin_id</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="n">mapped_column</span><span class="p">(</span><span class="n">ForeignKey</span><span class="p">(</span><span class="s2">"tin.id"</span><span class="p">,</span> <span class="n">ondelete</span><span class="o">=</span><span class="s2">"CASCADE"</span><span class="p">),</span> <span class="n">index</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">tin</span><span class="p">:</span> <span class="n">Mapped</span><span class="p">[</span><span class="s2">"Tin"</span><span class="p">]</span> <span class="o">=</span> <span class="n">relationship</span><span class="p">(</span><span class="n">back_populates</span><span class="o">=</span><span class="s2">"binh_luan"</span><span class="p">)</span>
+
+<span class="c1"># trong class Tin thêm:</span>
+<span class="c1">#   binh_luan: Mapped[list["BinhLuan"]] = relationship(back_populates="tin", cascade="all, delete-orphan")</span>
+</pre></div>
+<h3 id="s7.2"><span class="n">7.2</span> Migration</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">uv<span class="w"> </span>add<span class="w"> </span>flask-migrate
+uv<span class="w"> </span>run<span class="w"> </span>flask<span class="w"> </span>--app<span class="w"> </span>bang_tin<span class="w"> </span>db<span class="w"> </span>init
+uv<span class="w"> </span>run<span class="w"> </span>flask<span class="w"> </span>--app<span class="w"> </span>bang_tin<span class="w"> </span>db<span class="w"> </span>migrate<span class="w"> </span>-m<span class="w"> </span><span class="s2">"them binh luan"</span>
+uv<span class="w"> </span>run<span class="w"> </span>flask<span class="w"> </span>--app<span class="w"> </span>bang_tin<span class="w"> </span>db<span class="w"> </span>upgrade
+</pre></div>
+<p>Luôn mở file migration ra đọc trước khi <code>upgrade</code>: công cụ đoán không phải lúc nào cũng đúng, nhất là khi đổi tên cột.</p>
+<h3 id="s7.3"><span class="n">7.3</span> Route và template</h3>
+<div class="code"><div class="cb"><span>python</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nd">@bp</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/&lt;int:tin_id&gt;/binh-luan"</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">them_binh_luan</span><span class="p">(</span><span class="n">tin_id</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
+    <span class="n">tin</span> <span class="o">=</span> <span class="n">db</span><span class="o">.</span><span class="n">get_or_404</span><span class="p">(</span><span class="n">Tin</span><span class="p">,</span> <span class="n">tin_id</span><span class="p">)</span>
+    <span class="n">noi_dung</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">form</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"noi_dung"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="mi">1</span> <span class="o">&lt;=</span> <span class="nb">len</span><span class="p">(</span><span class="n">noi_dung</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="mi">1000</span><span class="p">:</span>
+        <span class="n">flash</span><span class="p">(</span><span class="s2">"Bình luận dài từ 1 đến 1000 ký tự"</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">tin</span><span class="o">.</span><span class="n">binh_luan</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">BinhLuan</span><span class="p">(</span><span class="n">noi_dung</span><span class="o">=</span><span class="n">noi_dung</span><span class="p">))</span>
+        <span class="n">db</span><span class="o">.</span><span class="n">session</span><span class="o">.</span><span class="n">commit</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">redirect</span><span class="p">(</span><span class="n">url_for</span><span class="p">(</span><span class="s2">"tin.chi_tiet"</span><span class="p">,</span> <span class="n">tin_id</span><span class="o">=</span><span class="n">tin</span><span class="o">.</span><span class="n">id</span><span class="p">))</span>
+</pre></div>
+<h3 id="s7.4"><span class="n">7.4</span> Test tình huống xấu</h3>
+<div class="code"><div class="cb"><span>python</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">def</span><span class="w"> </span><span class="nf">test_binh_luan_rong_khong_luu</span><span class="p">(</span><span class="n">client</span><span class="p">):</span>
+    <span class="n">client</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/tin/"</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="p">{</span><span class="s2">"tieu_de"</span><span class="p">:</span> <span class="s2">"A"</span><span class="p">,</span> <span class="s2">"noi_dung"</span><span class="p">:</span> <span class="s2">"B"</span><span class="p">})</span>
+    <span class="n">r</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="s2">"/tin/1/binh-luan"</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="p">{</span><span class="s2">"noi_dung"</span><span class="p">:</span> <span class="s2">"   "</span><span class="p">},</span> <span class="n">follow_redirects</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">assert</span> <span class="s2">"từ 1 đến 1000"</span> <span class="ow">in</span> <span class="n">r</span><span class="o">.</span><span class="n">get_data</span><span class="p">(</span><span class="n">as_text</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</pre></div>
+<p>Khi cần đăng nhập, form phức tạp và trang quản trị, hãy cân nhắc <a href="17-django.html">Django</a>. Khi chỉ cần API, xem <a href="18-fastapi.html">FastAPI</a>.</p>
+<h2 id="s8"><span class="n">8</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Thêm sửa và xoá tin, kèm xác nhận trước khi xoá.</li>
+<li>Thêm Flask-Migrate và tạo migration thêm cột <code>tac_gia</code>.</li>
+<li>Viết test cho trường hợp thiếu tiêu đề.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong><code>g</code> và <code>session</code> khác nhau?</strong> <code>g</code> sống trong một request; <code>session</code> nằm trong cookie đã ký, giữ qua nhiều request. Người dùng đọc được nội dung session nên đừng để bí mật vào đó.</p>
+<p><strong>Flask có hỗ trợ <code>async</code>?</strong> Có view <code>async</code>, nhưng vẫn chạy trên WSGI. Cần bất đồng bộ thật sự thì chọn FastAPI hoặc Quart.</p>
+</div>
+<h2 id="s9"><span class="n">9</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Vì sao route xử lý form nên trả về <code>redirect</code> thay vì HTML?</legend><button type="button" data-ok="1">Tránh gửi lại form khi người dùng tải lại trang</button><button type="button" data-ok="0">HTML không trả được từ POST</button><button type="button" data-ok="0">Nhanh hơn</button><p class="why" hidden>Sau chuyển hướng, trang hiện tại là một request GET nên tải lại không gây tác dụng phụ.</p></fieldset><fieldset><legend>Chạy Gunicorn 4 worker, bộ đếm lưu trong biến toàn cục cho kết quả gì?</legend><button type="button" data-ok="0">Đúng, vì Python dùng chung bộ nhớ</button><button type="button" data-ok="1">Mỗi worker đếm riêng nên số nhảy lung tung</button><button type="button" data-ok="0">Báo lỗi</button><p class="why" hidden>Worker là các tiến trình riêng. Dữ liệu dùng chung phải để ở database hoặc Redis.</p></fieldset><fieldset><legend><code>SECRET_KEY</code> bị lộ thì hậu quả là gì?</legend><button type="button" data-ok="0">Không sao, chỉ dùng khi phát triển</button><button type="button" data-ok="1">Kẻ xấu tự tạo được cookie session hợp lệ</button><button type="button" data-ok="0">Mất dữ liệu trong database</button><p class="why" hidden>Flask ký cookie session bằng khoá này. Có khoá là giả được phiên của bất kỳ ai.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://flask.palletsprojects.com">flask.palletsprojects.com</a>, <a target="_blank" rel="noopener" href="https://flask-sqlalchemy.readthedocs.io">Flask-SQLAlchemy</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="15-nestjs.html"><span>Bài trước</span><b>NestJS</b></a><a class="nx" href="17-django.html"><span>Bài tiếp theo</span><b>Django</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

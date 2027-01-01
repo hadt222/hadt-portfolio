@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jest / Vitest | Full-stack tutorial</title>
+<meta name="description" content="Hai test runner phổ biến cho JavaScript: matcher, mock, fake timer và coverage">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s8" data-n="50">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">8.4 Jest / Vitest</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">8. Testing, kiểm thử</p><h1>Jest / Vitest</h1><p class="vi">Hai test runner phổ biến cho JavaScript: matcher, mock, fake timer và coverage</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="47-unit-testing.html" data-n="47">Unit</a></li><li><a href="48-integration-testing.html" data-n="48">Integration</a></li><li><a href="49-e2e-testing.html" data-n="49">End-to-End</a></li><li><a href="50-jest-vitest.html" aria-current=page data-n="50">Jest, Vitest</a></li><li><a href="51-react-testing-library.html" data-n="51">RTL</a></li><li><a href="52-cypress-playwright.html" data-n="52">Cypress, Playwright</a></li><li><a href="53-postman.html" data-n="53">Postman</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Hai công cụ, một cú pháp</a></li><li><a href="#s2">Cài đặt</a></li><li><a href="#s3">Matcher hay dùng</a></li><li><a href="#s4">Giả lập hàm, module và thời gian</a></li><li><a href="#s5">Snapshot</a></li><li><a href="#s6">Chuyển từ Jest sang Vitest</a></li><li><a href="#s7">Làm từng bước: thêm test cho dự án chưa có test nào</a></li><li><a href="#s8">Thực hành và ôn tập</a></li><li><a href="#s9">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Giả lập</div><div class="lf"><span>vi.fn, vi.spyOn</span><span>vi.mock</span><span>Fake timers</span></div></div><div class="br k-rose"><div class="bl">Chạy</div><div class="lf"><span>watch, lọc theo tên</span><span>Coverage</span><span>projects</span></div></div></div><div class="ct">Jest và Vitest</div><div class="sd r"><div class="br k-blue"><div class="bl">Chọn công cụ</div><div class="lf"><span>Vitest: dự án Vite, ESM</span><span>Jest: dự án có sẵn</span></div></div><div class="br k-green"><div class="bl">Viết test</div><div class="lf"><span>describe, it, expect</span><span>it.each</span><span>beforeEach, afterEach</span></div></div><div class="br k-violet"><div class="bl">Matcher</div><div class="lf"><span>toBe, toEqual</span><span>toMatchObject</span><span>rejects, toThrow</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Jest và Vitest</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Hai công cụ, một cú pháp</h2>
+<p>Jest phổ biến từ nhiều năm. Vitest dùng chung cấu hình với Vite, hỗ trợ ESM và TypeScript sẵn có, API gần như giống Jest. <strong>Dự án mới nên chọn Vitest</strong>; dự án Jest đang chạy tốt thì không cần vội chuyển.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th></th>
+<th>Jest 30</th>
+<th>Vitest 5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TypeScript, ESM</td>
+<td>Cần Babel, SWC hoặc ts-jest</td>
+<td>Có sẵn</td>
+</tr>
+<tr>
+<td>Cấu hình</td>
+<td><code>jest.config.js</code></td>
+<td>Chung <code>vite.config.ts</code> hoặc <code>vitest.config.ts</code></td>
+</tr>
+<tr>
+<td>Mock</td>
+<td><code>jest.fn()</code></td>
+<td><code>vi.fn()</code></td>
+</tr>
+<tr>
+<td>Biến toàn cục <code>it</code>, <code>expect</code></td>
+<td>Mặc định có</td>
+<td>Import từ <code>vitest</code>, hoặc bật <code>globals</code></td>
+</tr>
+<tr>
+<td>Chạy trong trình duyệt thật</td>
+<td>Không</td>
+<td>Browser Mode</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s2"><span class="n">2</span> Cài đặt</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npm<span class="w"> </span>install<span class="w"> </span>-D<span class="w"> </span>vitest<span class="w"> </span>@vitest/coverage-v8
+npx<span class="w"> </span>vitest<span class="w">                 </span><span class="c1"># chế độ watch</span>
+npx<span class="w"> </span>vitest<span class="w"> </span>run<span class="w">             </span><span class="c1"># chạy một lần, dùng trong CI</span>
+npx<span class="w"> </span>vitest<span class="w"> </span>run<span class="w"> </span>-t<span class="w"> </span><span class="s2">"ship"</span><span class="w">   </span><span class="c1"># chỉ test có tên chứa "ship"</span>
+npx<span class="w"> </span>vitest<span class="w"> </span>run<span class="w"> </span>--coverage
+</pre></div>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// vitest.config.ts</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineConfig</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'vitest/config'</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="nx">defineConfig</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">test</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">environment</span><span class="o">:</span><span class="w"> </span><span class="s1">'node'</span><span class="p">,</span><span class="w">                 </span><span class="c1">// 'jsdom' cho test giao diện</span>
+<span class="w">    </span><span class="nx">include</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'src/**/*.test.ts'</span><span class="p">],</span>
+<span class="w">    </span><span class="nx">restoreMocks</span><span class="o">:</span><span class="w"> </span><span class="kt">true</span><span class="p">,</span><span class="w">                  </span><span class="c1">// trả spy về bản gốc sau mỗi test</span>
+<span class="w">    </span><span class="nx">coverage</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">include</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'src/**/*.ts'</span><span class="p">],</span><span class="w"> </span><span class="nx">thresholds</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">lines</span><span class="o">:</span><span class="w"> </span><span class="kt">80</span><span class="p">,</span><span class="w"> </span><span class="nx">branches</span><span class="o">:</span><span class="w"> </span><span class="kt">75</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">});</span>
+</pre></div>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>gio.test.ts</b></div></div><div class="cl"><div class="nd k-violet" data-id="b" data-r="0"><b>Vite transform</b><span>TS, alias, plugin</span></div></div><div class="cl"><div class="nd k-blue" data-id="c" data-r="0"><b>Worker</b><span>mỗi file một môi trường</span></div></div><div class="cl"><div class="nd k-green" data-id="d" data-r="0"><b>Kết quả</b><span>đạt, hỏng, diff</span></div></div></div></div></div><figcaption><b>Hình 2.</b> Vitest dùng lại đường ống biến đổi của Vite</figcaption></figure>
+
+<h2 id="s3"><span class="n">3</span> Matcher hay dùng</h2>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// matcher.test.ts</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">expect</span><span class="p">,</span><span class="w"> </span><span class="nx">test</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'vitest'</span><span class="p">;</span>
+
+<span class="nx">test</span><span class="p">(</span><span class="s1">'các matcher thường gặp'</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span><span class="mf">1</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">).</span><span class="nx">toBe</span><span class="p">(</span><span class="mf">2</span><span class="p">);</span><span class="w">                               </span><span class="c1">// so bằng Object.is</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">({</span><span class="w"> </span><span class="nx">a</span><span class="o">:</span><span class="w"> </span><span class="kt">1</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">c</span><span class="o">:</span><span class="w"> </span><span class="kt">2</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}).</span><span class="nx">toEqual</span><span class="p">({</span><span class="w"> </span><span class="nx">a</span><span class="o">:</span><span class="w"> </span><span class="kt">1</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">c</span><span class="o">:</span><span class="w"> </span><span class="kt">2</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span><span class="w">   </span><span class="c1">// so sâu theo giá trị</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">({</span><span class="w"> </span><span class="nx">a</span><span class="o">:</span><span class="w"> </span><span class="kt">undefined</span><span class="w"> </span><span class="p">}).</span><span class="nx">not</span><span class="p">.</span><span class="nx">toStrictEqual</span><span class="p">({});</span><span class="w">      </span><span class="c1">// chặt hơn: phân biệt undefined</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">({</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">7</span><span class="p">,</span><span class="w"> </span><span class="nx">ten</span><span class="o">:</span><span class="w"> </span><span class="s1">'Lan'</span><span class="p">,</span><span class="w"> </span><span class="nx">x</span><span class="o">:</span><span class="w"> </span><span class="kt">1</span><span class="w"> </span><span class="p">}).</span><span class="nx">toMatchObject</span><span class="p">({</span><span class="w"> </span><span class="nx">ten</span><span class="o">:</span><span class="w"> </span><span class="s1">'Lan'</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span><span class="mf">0.1</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">0.2</span><span class="p">).</span><span class="nx">toBeCloseTo</span><span class="p">(</span><span class="mf">0.3</span><span class="p">);</span><span class="w">                  </span><span class="c1">// số thực</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">([</span><span class="s1">'ao'</span><span class="p">,</span><span class="w"> </span><span class="s1">'mu'</span><span class="p">]).</span><span class="nx">toContain</span><span class="p">(</span><span class="s1">'mu'</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span><span class="s1">'Mã AB-123'</span><span class="p">).</span><span class="nx">toMatch</span><span class="p">(</span><span class="sr">/[A-Z]{2}-\d+/</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nb">JSON</span><span class="p">.</span><span class="nx">parse</span><span class="p">(</span><span class="s1">'{'</span><span class="p">)).</span><span class="nx">toThrow</span><span class="p">(</span><span class="ne">SyntaxError</span><span class="p">);</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">expect</span><span class="p">(</span><span class="nb">Promise</span><span class="p">.</span><span class="nx">reject</span><span class="p">(</span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s1">'hết hàng'</span><span class="p">))).</span><span class="nx">rejects</span><span class="p">.</span><span class="nx">toThrow</span><span class="p">(</span><span class="s1">'hết hàng'</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">({</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">crypto.randomUUID</span><span class="p">(),</span><span class="w"> </span><span class="nx">luc</span><span class="o">:</span><span class="w"> </span><span class="kt">new</span><span class="w"> </span><span class="nb">Date</span><span class="p">()</span><span class="w"> </span><span class="p">}).</span><span class="nx">toEqual</span><span class="p">({</span>
+<span class="w">    </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">expect.any</span><span class="p">(</span><span class="nb">String</span><span class="p">),</span><span class="w"> </span><span class="nx">luc</span><span class="o">:</span><span class="w"> </span><span class="kt">expect.any</span><span class="p">(</span><span class="nb">Date</span><span class="p">),</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="p">});</span>
+</pre></div>
+<p><code>toBe</code> với object so <strong>tham chiếu</strong>: hai object giống hệt nhau vẫn khác. Dùng <code>toEqual</code>.</p>
+<h2 id="s4"><span class="n">4</span> Giả lập hàm, module và thời gian</h2>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// gia-lap.test.ts</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">afterEach</span><span class="p">,</span><span class="w"> </span><span class="nx">beforeEach</span><span class="p">,</span><span class="w"> </span><span class="nx">describe</span><span class="p">,</span><span class="w"> </span><span class="nx">expect</span><span class="p">,</span><span class="w"> </span><span class="nx">it</span><span class="p">,</span><span class="w"> </span><span class="nx">vi</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'vitest'</span><span class="p">;</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">debounce</span><span class="o">&lt;</span><span class="nx">A</span><span class="w"> </span><span class="k">extends</span><span class="w"> </span><span class="nx">unknown</span><span class="p">[]</span><span class="o">&gt;</span><span class="p">(</span><span class="nx">fn</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">...a</span><span class="o">:</span><span class="w"> </span><span class="kt">A</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ow">void</span><span class="p">,</span><span class="w"> </span><span class="nx">ms</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">let</span><span class="w"> </span><span class="nx">t</span><span class="o">:</span><span class="w"> </span><span class="kt">ReturnType</span><span class="o">&lt;</span><span class="ow">typeof</span><span class="w"> </span><span class="nx">setTimeout</span><span class="o">&gt;</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">undefined</span><span class="p">;</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="nx">...a</span><span class="o">:</span><span class="w"> </span><span class="kt">A</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">clearTimeout</span><span class="p">(</span><span class="nx">t</span><span class="p">);</span><span class="w"> </span><span class="nx">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">setTimeout</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">fn</span><span class="p">(...</span><span class="nx">a</span><span class="p">),</span><span class="w"> </span><span class="nx">ms</span><span class="p">);</span><span class="w"> </span><span class="p">};</span>
+<span class="p">}</span>
+
+<span class="nx">describe</span><span class="p">(</span><span class="s1">'debounce'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">beforeEach</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">vi</span><span class="p">.</span><span class="nx">useFakeTimers</span><span class="p">();</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="nx">afterEach</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">vi</span><span class="p">.</span><span class="nx">useRealTimers</span><span class="p">();</span><span class="w"> </span><span class="p">});</span>
+
+<span class="w">  </span><span class="nx">it</span><span class="p">(</span><span class="s1">'chỉ gọi một lần sau khi ngừng gõ'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">tim</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">vi</span><span class="p">.</span><span class="nx">fn</span><span class="p">();</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">go</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">debounce</span><span class="p">(</span><span class="nx">tim</span><span class="p">,</span><span class="w"> </span><span class="mf">300</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">go</span><span class="p">(</span><span class="s1">'a'</span><span class="p">);</span><span class="w"> </span><span class="nx">go</span><span class="p">(</span><span class="s1">'ao'</span><span class="p">);</span><span class="w"> </span><span class="nx">go</span><span class="p">(</span><span class="s1">'áo'</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">vi</span><span class="p">.</span><span class="nx">advanceTimersByTime</span><span class="p">(</span><span class="mf">299</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">expect</span><span class="p">(</span><span class="nx">tim</span><span class="p">).</span><span class="nx">not</span><span class="p">.</span><span class="nx">toHaveBeenCalled</span><span class="p">();</span>
+<span class="w">    </span><span class="nx">vi</span><span class="p">.</span><span class="nx">advanceTimersByTime</span><span class="p">(</span><span class="mf">1</span><span class="p">);</span>
+<span class="w">    </span><span class="nx">expect</span><span class="p">(</span><span class="nx">tim</span><span class="p">).</span><span class="nx">toHaveBeenCalledExactlyOnceWith</span><span class="p">(</span><span class="s1">'áo'</span><span class="p">);</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="p">});</span>
+
+<span class="nx">it</span><span class="p">(</span><span class="s1">'trả giá trị khác nhau theo từng lần gọi'</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">goi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">vi</span><span class="p">.</span><span class="nx">fn</span><span class="o">&lt;</span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="kt">string</span><span class="o">&gt;&gt;</span><span class="p">()</span>
+<span class="w">    </span><span class="p">.</span><span class="nx">mockRejectedValueOnce</span><span class="p">(</span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s1">'mạng'</span><span class="p">))</span>
+<span class="w">    </span><span class="p">.</span><span class="nx">mockResolvedValue</span><span class="p">(</span><span class="s1">'ok'</span><span class="p">);</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">expect</span><span class="p">(</span><span class="nx">goi</span><span class="p">()).</span><span class="nx">rejects</span><span class="p">.</span><span class="nx">toThrow</span><span class="p">(</span><span class="s1">'mạng'</span><span class="p">);</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">expect</span><span class="p">(</span><span class="nx">goi</span><span class="p">()).</span><span class="nx">resolves</span><span class="p">.</span><span class="nx">toBe</span><span class="p">(</span><span class="s1">'ok'</span><span class="p">);</span>
+<span class="p">});</span>
+
+<span class="nx">it</span><span class="p">(</span><span class="s1">'theo dõi một hàm có sẵn'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">spy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">vi</span><span class="p">.</span><span class="nx">spyOn</span><span class="p">(</span><span class="nx">console</span><span class="p">,</span><span class="w"> </span><span class="s1">'warn'</span><span class="p">).</span><span class="nx">mockImplementation</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{});</span>
+<span class="w">  </span><span class="nx">console</span><span class="p">.</span><span class="nx">warn</span><span class="p">(</span><span class="s1">'sắp hết hàng'</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span><span class="nx">spy</span><span class="p">).</span><span class="nx">toHaveBeenCalledWith</span><span class="p">(</span><span class="s1">'sắp hết hàng'</span><span class="p">);</span>
+<span class="p">});</span>
+</pre></div>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-green" data-id="a" data-r="0"><b>Truyền phụ thuộc vào hàm</b><span>rõ ràng nhất</span></div></div><div class="cl"><div class="nd k-blue" data-id="b" data-r="0"><b>vi.fn, vi.spyOn</b><span>một hàm</span></div></div><div class="cl"><div class="nd k-amber" data-id="c" data-r="0"><b>vi.mock(&#x27;./mail&#x27;)</b><span>cả module, được đưa lên đầu file</span></div></div></div></div></div><figcaption><b>Hình 3.</b> Chọn mức giả lập nhẹ nhất đủ dùng</figcaption></figure>
+
+<p>Giả cả module:</p>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">expect</span><span class="p">,</span><span class="w"> </span><span class="nx">it</span><span class="p">,</span><span class="w"> </span><span class="nx">vi</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'vitest'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">guiMail</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./mail'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">quenMatKhau</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./tai-khoan'</span><span class="p">;</span>
+
+<span class="nx">vi</span><span class="p">.</span><span class="nx">mock</span><span class="p">(</span><span class="k">import</span><span class="p">(</span><span class="s1">'./mail'</span><span class="p">),</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">guiMail</span><span class="o">:</span><span class="w"> </span><span class="kt">vi.fn</span><span class="p">(</span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{})</span><span class="w"> </span><span class="p">}));</span>
+
+<span class="nx">it</span><span class="p">(</span><span class="s1">'gửi email đặt lại mật khẩu'</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">quenMatKhau</span><span class="p">(</span><span class="s1">'lan@example.com'</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span><span class="nx">vi</span><span class="p">.</span><span class="nx">mocked</span><span class="p">(</span><span class="nx">guiMail</span><span class="p">)).</span><span class="nx">toHaveBeenCalledOnce</span><span class="p">();</span>
+<span class="p">});</span>
+</pre></div>
+<p><code>vi.mock</code> được đẩy lên trước mọi <code>import</code>, nên không dùng được biến khai báo bên ngoài trong hàm tạo, trừ khi bọc bằng <code>vi.hoisted</code>.</p>
+
+<figure class="trf"><div class="fs"><div class="trace" data-s="[{&quot;l&quot;: [1], &quot;v&quot;: [[&quot;0 ms&quot;], [], [&quot;0 lần&quot;]], &quot;t&quot;: &quot;Từ đây &lt;code&gt;setTimeout&lt;/code&gt; không còn chờ thời gian thật.&quot;}, {&quot;l&quot;: [4], &quot;v&quot;: [[&quot;0 → 200 ms&quot;], [&quot;tim(&amp;#x27;j&amp;#x27;) lúc 300&quot;], [&quot;0 lần&quot;]], &quot;t&quot;: &quot;Mới qua 200 ms, chưa tới hạn.&quot;}, {&quot;l&quot;: [5], &quot;v&quot;: [[&quot;200 → 499 ms&quot;], [&quot;tim(&amp;#x27;ja&amp;#x27;) lúc 500&quot;], [&quot;0 lần&quot;]], &quot;t&quot;: &quot;Lần gõ thứ hai huỷ timer cũ và đặt lại từ đầu.&quot;}, {&quot;l&quot;: [6], &quot;v&quot;: [[&quot;500 ms&quot;], [], [&quot;1 lần: &amp;#x27;ja&amp;#x27;&quot;]], &quot;t&quot;: &quot;Thêm đúng 1 ms thì tới hạn. Cả test chạy trong chưa đầy một mili giây thật.&quot;}]"><pre class="tc hl"><span class="ln" data-n="1"><i>1</i><span class="nx">vi</span><span class="p">.</span><span class="nx">useFakeTimers</span><span class="p">();</span></span><span class="ln" data-n="2"><i>2</i><span class="kd">const</span><span class="w"> </span><span class="nx">tim</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">vi</span><span class="p">.</span><span class="nx">fn</span><span class="p">();</span></span><span class="ln" data-n="3"><i>3</i><span class="kd">const</span><span class="w"> </span><span class="nx">cham</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">debounce</span><span class="p">(</span><span class="nx">tim</span><span class="p">,</span><span class="w"> </span><span class="mf">300</span><span class="p">);</span></span><span class="ln" data-n="4"><i>4</i><span class="nx">cham</span><span class="p">(</span><span class="s1">'j'</span><span class="p">);</span><span class="w"> </span><span class="nx">vi</span><span class="p">.</span><span class="nx">advanceTimersByTime</span><span class="p">(</span><span class="mf">200</span><span class="p">);</span></span><span class="ln" data-n="5"><i>5</i><span class="nx">cham</span><span class="p">(</span><span class="s1">'ja'</span><span class="p">);</span><span class="w"> </span><span class="nx">vi</span><span class="p">.</span><span class="nx">advanceTimersByTime</span><span class="p">(</span><span class="mf">299</span><span class="p">);</span></span><span class="ln" data-n="6"><i>6</i><span class="nx">vi</span><span class="p">.</span><span class="nx">advanceTimersByTime</span><span class="p">(</span><span class="mf">1</span><span class="p">);</span></span></pre><div class="tg" style="--n:3"><div class="tcl k-blue"><h4>Đồng hồ giả</h4><div class="tv"></div></div><div class="tcl k-green"><h4>Timer đang chờ</h4><div class="tv"></div></div><div class="tcl k-violet"><h4>tim đã được gọi</h4><div class="tv"></div></div></div><p class="tn" aria-live="polite"></p><div class="ctl"><button type="button" data-a="p">Bước trước</button><button type="button" data-a="n" class="pri">Bước tiếp</button><span class="tk"></span></div></div></div><figcaption><b>Hình 4.</b> Fake timer: thời gian chỉ trôi khi bạn bảo nó trôi</figcaption></figure>
+
+<h2 id="s5"><span class="n">5</span> Snapshot</h2>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">expect</span><span class="p">,</span><span class="w"> </span><span class="nx">it</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'vitest'</span><span class="p">;</span>
+
+<span class="nx">it</span><span class="p">(</span><span class="s1">'định dạng thông báo'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">tb</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">ten</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">sl</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="sb">`Chào </span><span class="si">${</span><span class="nx">ten</span><span class="si">}</span><span class="sb">, bạn có </span><span class="si">${</span><span class="nx">sl</span><span class="si">}</span><span class="sb"> đơn mới`</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span><span class="nx">tb</span><span class="p">(</span><span class="s1">'Lan'</span><span class="p">,</span><span class="w"> </span><span class="mf">3</span><span class="p">)).</span><span class="nx">toMatchInlineSnapshot</span><span class="p">(</span><span class="sb">`"Chào Lan, bạn có 3 đơn mới"`</span><span class="p">);</span>
+<span class="p">});</span>
+</pre></div>
+<p>Snapshot tiện với đầu ra dài, ổn định. Snapshot lớn thì không ai đọc, chỉ bấm <code>-u</code> để cập nhật, nên dùng ít và nhỏ.</p>
+<h2 id="s6"><span class="n">6</span> Chuyển từ Jest sang Vitest</h2>
+<ol>
+<li>Thay <code>jest.</code> bằng <code>vi.</code>, thêm import từ <code>vitest</code>.</li>
+<li>Trong hàm tạo của <code>vi.mock</code>, trả rõ <code>{ default: ... }</code> nếu module có export mặc định.</li>
+<li><code>jest.requireActual</code> thành <code>await vi.importActual</code>.</li>
+<li>Xoá <code>ts-jest</code>, <code>babel-jest</code> và phần cấu hình liên quan.</li>
+</ol>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Quên <code>await</code> trước <code>expect(...).rejects</code>: test xanh dù sai.</li>
+<li>Quên trả lại đồng hồ thật sau fake timer: test sau treo.</li>
+<li>Test phụ thuộc biến toàn cục của module: dùng <code>vi.resetModules()</code> rồi import lại.</li>
+<li><code>it.only</code> lỡ commit: CI chỉ chạy một test. Vitest mặc định báo lỗi <code>only</code> khi chạy trong CI.</li>
+</ul>
+</div>
+<h2 id="s7"><span class="n">7</span> Làm từng bước: thêm test cho dự án chưa có test nào</h2>
+<h3 id="s7.1"><span class="n">7.1</span> Cài và chạy được test đầu tiên</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npm<span class="w"> </span>install<span class="w"> </span>-D<span class="w"> </span>vitest<span class="w"> </span>@vitest/coverage-v8
+</pre></div>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">expect</span><span class="p">,</span><span class="w"> </span><span class="nx">it</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'vitest'</span><span class="p">;</span>
+<span class="nx">it</span><span class="p">(</span><span class="s1">'runner hoạt động'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">expect</span><span class="p">(</span><span class="mf">1</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">).</span><span class="nx">toBe</span><span class="p">(</span><span class="mf">2</span><span class="p">));</span>
+</pre></div>
+<p>Mục tiêu của bước này là CI chạy được <code>vitest run</code>, chưa phải độ phủ.</p>
+<h3 id="s7.2"><span class="n">7.2</span> Bắt đầu từ chỗ hay hỏng nhất</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">git<span class="w"> </span>log<span class="w"> </span>--since<span class="o">=</span><span class="s2">"6 months ago"</span><span class="w"> </span>--name-only<span class="w"> </span>--pretty<span class="o">=</span>format:<span class="w"> </span>-i<span class="w"> </span>--grep<span class="o">=</span>fix<span class="w"> </span>--<span class="w"> </span>src<span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span><span class="p">|</span><span class="w"> </span>uniq<span class="w"> </span>-c<span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span>-rn<span class="w"> </span><span class="p">|</span><span class="w"> </span>head
+</pre></div>
+<p>Lệnh này liệt kê những file bị sửa lỗi nhiều nhất nửa năm qua. Viết test cho file đầu bảng trước.</p>
+<h3 id="s7.3"><span class="n">7.3</span> Khoá hành vi hiện tại trước khi sửa</h3>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nx">it</span><span class="p">(</span><span class="s1">'giữ nguyên cách tính cũ'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span><span class="nx">tinhLuong</span><span class="p">({</span><span class="w"> </span><span class="nx">gio</span><span class="o">:</span><span class="w"> </span><span class="kt">172</span><span class="p">,</span><span class="w"> </span><span class="nx">heSo</span><span class="o">:</span><span class="w"> </span><span class="kt">1.5</span><span class="w"> </span><span class="p">})).</span><span class="nx">toMatchInlineSnapshot</span><span class="p">();</span>
+<span class="p">});</span>
+</pre></div>
+<p>Lần chạy đầu Vitest tự điền kết quả hiện tại vào code. Bạn chưa cần biết nó đúng hay sai, chỉ cần biết khi nào nó <strong>thay đổi</strong>.</p>
+<h3 id="s7.4"><span class="n">7.4</span> Tách phần tính toán ra khỏi phần gọi mạng</h3>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-red" data-id="a" data-r="0"><b>Trước</b><span>fetch + tính + ghi DB trong một hàm</span></div></div><div class="cl"><div class="nd k-gray" data-id="b" data-r="0"><b>Sau</b></div></div></div><div class="rw"><div class="cl"></div><div class="cl"><div class="nd k-amber" data-id="c" data-r="1"><b>Vỏ</b><span>fetch, ghi DB</span></div></div><div class="cl"><div class="nd k-green" data-id="d" data-r="1"><b>Lõi thuần</b><span>tính toán, dễ test</span></div></div></div></div></div><figcaption><b>Hình 5.</b> Tách lõi thuần để phần lớn test không cần mock</figcaption></figure>
+
+<h3 id="s7.5"><span class="n">7.5</span> Đặt ngưỡng chỉ được tăng</h3>
+<p>Đặt <code>thresholds</code> bằng đúng mức hiện tại rồi bật <code>autoUpdate: true</code> trong cấu hình coverage. Mỗi khi độ phủ tăng, ngưỡng tự tăng theo và không tụt lại.</p>
+<h2 id="s8"><span class="n">8</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Viết <code>throttle</code> kèm test bằng fake timer.</li>
+<li>Đặt ngưỡng coverage, xem báo cáo HTML và thêm test cho nhánh chưa chạy.</li>
+<li>Chuyển một file test Jest sang Vitest.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong><code>mockReset</code>, <code>mockClear</code>, <code>mockRestore</code> khác gì?</strong> Clear xoá lịch sử gọi. Reset thêm việc trả về cách hoạt động ban đầu. Restore dành cho <code>spyOn</code>: gỡ hẳn, trả hàm gốc.</p>
+</div>
+<h2 id="s9"><span class="n">9</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend><code>expect({ a: 1 }).toBe({ a: 1 })</code> cho kết quả gì?</legend><button type="button" data-ok="0">Đạt</button><button type="button" data-ok="1">Trượt, vì đó là hai object khác nhau</button><button type="button" data-ok="0">Lỗi cú pháp</button><p class="why" hidden><code>toBe</code> so tham chiếu. Dùng <code>toEqual</code> để so nội dung.</p></fieldset><fieldset><legend>Test luôn xanh kể cả khi code sai: <code>expect(goiApi()).rejects.toThrow()</code>. Thiếu gì?</legend><button type="button" data-ok="1"><code>await</code> phía trước</button><button type="button" data-ok="0"><code>it.only</code></button><button type="button" data-ok="0">Coverage</button><p class="why" hidden>Không có <code>await</code>, test kết thúc trước khi Promise có kết quả.</p></fieldset><fieldset><legend>Nên giả lập (mock) thứ gì?</legend><button type="button" data-ok="0">Mọi hàm mà hàm đang test gọi tới</button><button type="button" data-ok="1">Những thứ ngoài tầm kiểm soát: mạng, thời gian, ngẫu nhiên</button><button type="button" data-ok="0">Không bao giờ mock</button><p class="why" hidden>Mock càng nhiều, test càng xa thực tế và càng dễ gãy khi sắp xếp lại code.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://vitest.dev">vitest.dev</a>, <a target="_blank" rel="noopener" href="https://jestjs.io">jestjs.io</a>, <a target="_blank" rel="noopener" href="https://vitest.dev/guide/migration">Chuyển từ Jest</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="49-e2e-testing.html"><span>Bài trước</span><b>End-to-End Testing</b></a><a class="nx" href="51-react-testing-library.html"><span>Bài tiếp theo</span><b>React Testing Library</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

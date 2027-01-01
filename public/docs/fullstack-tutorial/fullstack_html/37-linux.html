@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linux | Full-stack tutorial</title>
+<meta name="description" content="Hệ điều hành của máy chủ: hệ thống file, quyền, tiến trình, systemd và SSH">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s7" data-n="37">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">7.1 Linux</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">7. DevOps &amp; Cloud Computing, DevOps và điện toán đám mây</p><h1>Linux</h1><p class="vi">Hệ điều hành của máy chủ: hệ thống file, quyền, tiến trình, systemd và SSH</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="37-linux.html" aria-current=page data-n="37">Linux</a></li><li><a href="38-bash.html" data-n="38">Bash</a></li><li><a href="39-docker.html" data-n="39">Docker</a></li><li><a href="40-docker-compose.html" data-n="40">Compose</a></li><li><a href="41-kubernetes.html" data-n="41">Kubernetes</a></li><li><a href="42-ci-cd.html" data-n="42">CI/CD</a></li><li><a href="43-github-actions.html" data-n="43">GitHub Actions</a></li><li><a href="44-nginx.html" data-n="44">Nginx</a></li><li><a href="45-aws.html" data-n="45">AWS</a></li><li><a href="46-vercel-netlify.html" data-n="46">Vercel, Netlify</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Vì sao lập trình viên web cần Linux</a></li><li><a href="#s2">Cây thư mục</a></li><li><a href="#s3">Lệnh dùng hằng ngày</a></li><li><a href="#s4">Quyền</a></li><li><a href="#s5">Tiến trình và systemd</a></li><li><a href="#s6">SSH và những việc đầu tiên trên máy chủ mới</a></li><li><a href="#s7">Máy chủ chậm: xem gì trước</a></li><li><a href="#s8">Làm từng bước: đưa một API Node.js lên máy chủ trống</a></li><li><a href="#s9">Thực hành và ôn tập</a></li><li><a href="#s10">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Tiến trình</div><div class="lf"><span>ps, top, kill</span><span>systemd, journalctl</span></div></div><div class="br k-rose"><div class="bl">Mạng</div><div class="lf"><span>ssh, scp, curl</span><span>ss, ufw</span></div></div><div class="br k-teal"><div class="bl">Quản trị</div><div class="lf"><span>apt, dnf</span><span>df, du, free</span></div></div></div><div class="ct">Linux</div><div class="sd r"><div class="br k-blue"><div class="bl">Hệ thống file</div><div class="lf"><span><code>/etc</code>, <code>/var</code>, <code>/home</code></span><span>Mọi thứ là file</span><span>Đường dẫn tuyệt đối</span></div></div><div class="br k-green"><div class="bl">Lệnh nền tảng</div><div class="lf"><span>ls, cd, cp, mv</span><span>less, tail, grep, find</span></div></div><div class="br k-violet"><div class="bl">Quyền</div><div class="lf"><span>user, group, other</span><span>chmod, chown</span><span>sudo</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Linux</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Vì sao lập trình viên web cần Linux</h2>
+<p>Gần như mọi máy chủ, container và pipeline CI đều chạy Linux. Khi trang web hỏng lúc nửa đêm, bạn sẽ ngồi trước một cửa sổ dòng lệnh. Bài này theo Ubuntu Server 26.04 LTS; hệ khác chỉ khác chủ yếu ở trình quản lý gói.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>Ứng dụng</b><span>Node.js, Nginx, PostgreSQL</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-violet" data-id="b" data-r="1"><b>Shell và công cụ</b><span>bash, ls, grep</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-gray" data-id="c" data-r="2"><b>Thư viện hệ thống</b><span>glibc</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="d" data-r="3"><b>Kernel</b><span>tiến trình, bộ nhớ, mạng, file</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-amber" data-id="e" data-r="4"><b>Phần cứng</b><span>CPU, RAM, đĩa</span></div></div></div></div></div><figcaption><b>Hình 2.</b> Các lớp của một hệ Linux</figcaption></figure>
+
+<h2 id="s2"><span class="n">2</span> Cây thư mục</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Thư mục</th>
+<th>Chứa gì</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/etc</code></td>
+<td>File cấu hình: <code>/etc/nginx/nginx.conf</code></td>
+</tr>
+<tr>
+<td><code>/var/log</code></td>
+<td>Nhật ký</td>
+</tr>
+<tr>
+<td><code>/var/lib</code></td>
+<td>Dữ liệu của dịch vụ, ví dụ PostgreSQL</td>
+</tr>
+<tr>
+<td><code>/home/lan</code></td>
+<td>Thư mục riêng của người dùng, viết tắt <code>~</code></td>
+</tr>
+<tr>
+<td><code>/usr/bin</code></td>
+<td>Chương trình cài từ gói</td>
+</tr>
+<tr>
+<td><code>/opt</code>, <code>/srv</code></td>
+<td>Phần mềm tự cài, dữ liệu phục vụ</td>
+</tr>
+<tr>
+<td><code>/tmp</code></td>
+<td>File tạm, có thể bị xoá khi khởi động lại</td>
+</tr>
+<tr>
+<td><code>/proc</code></td>
+<td>Thông tin kernel và tiến trình, dạng file ảo</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s3"><span class="n">3</span> Lệnh dùng hằng ngày</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">pwd<span class="p">;</span><span class="w"> </span>ls<span class="w"> </span>-lah<span class="p">;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>/var/log<span class="p">;</span><span class="w"> </span><span class="nb">cd</span><span class="w"> </span>-<span class="w">            </span><span class="c1"># đang ở đâu, liệt kê, chuyển, quay lại</span>
+cp<span class="w"> </span>-r<span class="w"> </span>nguon<span class="w"> </span>dich<span class="p">;</span><span class="w"> </span>mv<span class="w"> </span>cu<span class="w"> </span>moi<span class="p">;</span><span class="w"> </span>rm<span class="w"> </span>-i<span class="w"> </span>file<span class="w">    </span><span class="c1"># -i hỏi trước khi xoá</span>
+less<span class="w"> </span>+G<span class="w"> </span>app.log<span class="w">                            </span><span class="c1"># xem file lớn, nhảy xuống cuối; q để thoát</span>
+tail<span class="w"> </span>-f<span class="w"> </span>app.log<span class="w">                            </span><span class="c1"># theo dõi log trực tiếp</span>
+grep<span class="w"> </span>-rn<span class="w"> </span><span class="s2">"ECONNREFUSED"</span><span class="w"> </span>./logs<span class="w">             </span><span class="c1"># tìm chuỗi trong thư mục</span>
+find<span class="w"> </span>.<span class="w"> </span>-name<span class="w"> </span><span class="s2">"*.log"</span><span class="w"> </span>-mtime<span class="w"> </span>+7<span class="w"> </span>-size<span class="w"> </span>+10M<span class="w">  </span><span class="c1"># file log cũ hơn 7 ngày, trên 10 MB</span>
+man<span class="w"> </span>grep<span class="w">                                   </span><span class="c1"># sách hướng dẫn có sẵn</span>
+</pre></div>
+<p>Ghép lệnh bằng ống dẫn: đầu ra của lệnh trước là đầu vào của lệnh sau.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>access.log</b></div></div><div class="cl"><div class="nd k-blue" data-id="b" data-r="0"><b>awk &#x27;{print $1}&#x27;</b><span>lấy cột IP</span></div></div><div class="cl"><div class="nd k-violet" data-id="c" data-r="0"><b>sort</b><span>gom giống nhau</span></div></div><div class="cl"><div class="nd k-amber" data-id="d" data-r="0"><b>uniq -c</b><span>đếm</span></div></div><div class="cl"><div class="nd k-green" data-id="e" data-r="0"><b>sort -rn, head</b><span>lấy top 10</span></div></div></div></div></div><figcaption><b>Hình 3.</b> 10 địa chỉ IP gọi nhiều nhất: mỗi lệnh làm một việc nhỏ</figcaption></figure>
+
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">awk<span class="w"> </span><span class="s1">'{print $1}'</span><span class="w"> </span>access.log<span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span><span class="p">|</span><span class="w"> </span>uniq<span class="w"> </span>-c<span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span>-rn<span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-10
+</pre></div>
+<h2 id="s4"><span class="n">4</span> Quyền</h2>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Đọc chuỗi quyền -rwxr-x--- (750)" viewBox="0 0 672 132"><g font-family="Menlo,monospace" font-size="24" font-weight="700" text-anchor="middle"><text x="120" y="38" fill="var(--gray)">-</text><text x="200" y="38" fill="var(--red)">rwx</text><text x="340" y="38" fill="var(--amber)">r-x</text><text x="480" y="38" fill="var(--green)">---</text></g><g stroke-width="2"><path d="M165 48H235" stroke="var(--red)"/><path d="M305 48H375" stroke="var(--amber)"/><path d="M445 48H515" stroke="var(--green)"/></g><g font-size="11.5" text-anchor="middle"><text x="120" y="68">loại: file</text><text x="200" y="68" font-weight="700">user (chủ)</text><text x="340" y="68" font-weight="700">group</text><text x="480" y="68" font-weight="700">other</text><text x="200" y="88">4 + 2 + 1 = 7</text><text x="340" y="88">4 + 0 + 1 = 5</text><text x="480" y="88">0</text><text x="336" y="118" fill="var(--gray)">r (đọc) = 4, w (ghi) = 2, x (chạy, hoặc vào được thư mục) = 1</text></g></svg></div><figcaption><b>Hình 4.</b> Đọc chuỗi quyền -rwxr-x--- (750)</figcaption></figure>
+
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">chmod<span class="w"> </span><span class="m">640</span><span class="w"> </span>.env<span class="w">                 </span><span class="c1"># chủ đọc ghi, nhóm đọc, người khác không</span>
+chmod<span class="w"> </span>+x<span class="w"> </span>deploy.sh
+sudo<span class="w"> </span>chown<span class="w"> </span>-R<span class="w"> </span>app:app<span class="w"> </span>/srv/app
+</pre></div>
+<p>Chạy dịch vụ bằng tài khoản riêng, không phải <code>root</code>. Nếu ứng dụng bị chiếm quyền, thiệt hại chỉ nằm trong phạm vi tài khoản đó.</p>
+
+<section class="play pc" data-k="js"><div class="ph"><b>Đổi số quyền sang chữ. Thử 600, 755, 777</b><span>Sửa rồi bấm Chạy</span></div><div class="pb"><textarea id="play25" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="13">const chu = (n) =&gt; (n &amp; 4 ? &#x27;r&#x27; : &#x27;-&#x27;) + (n &amp; 2 ? &#x27;w&#x27; : &#x27;-&#x27;) + (n &amp; 1 ? &#x27;x&#x27; : &#x27;-&#x27;);
+
+function giaiNghia(so) {
+  const [u, g, o] = [...String(so)].map(Number);
+  console.log(`chmod ${so}  -&gt;  ${chu(u)}${chu(g)}${chu(o)}`);
+  console.log(`  chủ sở hữu: ${chu(u)}   nhóm: ${chu(g)}   người khác: ${chu(o)}`);
+  if (o &amp; 2) console.warn(&#x27;  Cảnh báo: ai trên máy cũng ghi được&#x27;);
+}
+giaiNghia(640);   // file .env: chủ đọc ghi, nhóm đọc
+giaiNghia(755);   // script và thư mục công khai
+giaiNghia(700);   // ~/.ssh
+giaiNghia(777);   // gần như luôn sai</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<p>Với <strong>thư mục</strong>, <code>x</code> nghĩa là được đi vào, <code>w</code> là được thêm và xoá file bên trong. Có <code>r</code> mà thiếu <code>x</code> thì thấy tên file nhưng không mở được.</p>
+<h2 id="s5"><span class="n">5</span> Tiến trình và systemd</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">ps<span class="w"> </span>aux<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>node<span class="w">             </span><span class="c1"># tìm tiến trình</span>
+top<span class="w">                            </span><span class="c1"># xem CPU, RAM (htop đẹp hơn)</span>
+<span class="nb">kill</span><span class="w"> </span><span class="m">1234</span><span class="w">                      </span><span class="c1"># gửi SIGTERM, xin dừng tử tế</span>
+<span class="nb">kill</span><span class="w"> </span>-9<span class="w"> </span><span class="m">1234</span><span class="w">                   </span><span class="c1"># SIGKILL, ép dừng; chỉ dùng khi cách trên không được</span>
+ss<span class="w"> </span>-tlnp<span class="w">                       </span><span class="c1"># cổng nào đang mở, do chương trình nào</span>
+</pre></div>
+<p>Dịch vụ chạy lâu dài nên giao cho <strong>systemd</strong>: tự khởi động cùng máy và tự chạy lại khi chết.</p>
+<div class="code"><div class="cb"><span>ini</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1"># /etc/systemd/system/shop.service</span>
+<span class="k">[Unit]</span>
+<span class="na">Description</span><span class="o">=</span><span class="s">Shop API</span>
+<span class="na">After</span><span class="o">=</span><span class="s">network-online.target</span>
+<span class="na">Wants</span><span class="o">=</span><span class="s">network-online.target</span>
+
+<span class="k">[Service]</span>
+<span class="na">User</span><span class="o">=</span><span class="s">app</span>
+<span class="na">WorkingDirectory</span><span class="o">=</span><span class="s">/srv/app</span>
+<span class="na">EnvironmentFile</span><span class="o">=</span><span class="s">/srv/app/.env</span>
+<span class="na">ExecStart</span><span class="o">=</span><span class="s">/usr/bin/node dist/main.js</span>
+<span class="na">Restart</span><span class="o">=</span><span class="s">on-failure</span>
+<span class="na">RestartSec</span><span class="o">=</span><span class="s">3</span>
+<span class="na">NoNewPrivileges</span><span class="o">=</span><span class="s">true</span>
+<span class="na">ProtectSystem</span><span class="o">=</span><span class="s">strict</span>
+<span class="na">ReadWritePaths</span><span class="o">=</span><span class="s">/srv/app/uploads</span>
+
+<span class="k">[Install]</span>
+<span class="na">WantedBy</span><span class="o">=</span><span class="s">multi-user.target</span>
+</pre></div>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">sudo<span class="w"> </span>systemctl<span class="w"> </span>daemon-reload
+sudo<span class="w"> </span>systemctl<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>--now<span class="w"> </span>shop
+systemctl<span class="w"> </span>status<span class="w"> </span>shop
+journalctl<span class="w"> </span>-u<span class="w"> </span>shop<span class="w"> </span>-f<span class="w"> </span>--since<span class="w"> </span><span class="s2">"10 min ago"</span><span class="w">     </span><span class="c1"># log của dịch vụ</span>
+</pre></div>
+<h2 id="s6"><span class="n">6</span> SSH và những việc đầu tiên trên máy chủ mới</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">ssh-copy-id<span class="w"> </span>lan@203.0.113.10<span class="w">                    </span><span class="c1"># chép khoá công khai lên máy chủ</span>
+ssh<span class="w"> </span>lan@203.0.113.10
+
+sudo<span class="w"> </span>apt<span class="w"> </span>update<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>sudo<span class="w"> </span>apt<span class="w"> </span>upgrade
+sudo<span class="w"> </span>ufw<span class="w"> </span>allow<span class="w"> </span>OpenSSH<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>sudo<span class="w"> </span>ufw<span class="w"> </span>allow<span class="w"> </span><span class="m">80</span>,443/tcp<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>sudo<span class="w"> </span>ufw<span class="w"> </span><span class="nb">enable</span>
+sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>unattended-upgrades<span class="w">            </span><span class="c1"># tự cập nhật bản vá bảo mật</span>
+</pre></div>
+<p>Sau khi chắc chắn đăng nhập được bằng khoá, đặt <code>PasswordAuthentication no</code> và <code>PermitRootLogin no</code> trong <code>/etc/ssh/sshd_config.d/</code>. Giữ một phiên SSH đang mở khi thử, để không tự khoá mình ở ngoài.</p>
+<h2 id="s7"><span class="n">7</span> Máy chủ chậm: xem gì trước</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Câu hỏi</th>
+<th>Lệnh</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tải chung</td>
+<td><code>uptime</code> (load so với số nhân CPU)</td>
+</tr>
+<tr>
+<td>Hết RAM?</td>
+<td><code>free -h</code>, <code>dmesg -T \| grep -i oom</code></td>
+</tr>
+<tr>
+<td>Đầy đĩa?</td>
+<td><code>df -h</code>, rồi <code>du -xh / \| sort -h \| tail</code></td>
+</tr>
+<tr>
+<td>Dịch vụ lỗi?</td>
+<td><code>systemctl --failed</code>, <code>journalctl -p err -b</code></td>
+</tr>
+</tbody>
+</table></div>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li><code>rm -rf $THU_MUC/</code> khi biến rỗng thành <code>rm -rf /</code>. Luôn viết <code>"${THU_MUC:?}"</code>.</li>
+<li><code>chmod 777</code> để "hết lỗi quyền": ai cũng ghi được. Tìm đúng chủ sở hữu rồi <code>chown</code>.</li>
+<li>Đĩa đầy vì log: cấu hình <code>logrotate</code>.</li>
+<li>Xoá file log lớn nhưng dung lượng không giảm: tiến trình vẫn mở nó. Dùng <code>truncate -s 0 file</code>.</li>
+</ul>
+</div>
+<h2 id="s8"><span class="n">8</span> Làm từng bước: đưa một API Node.js lên máy chủ trống</h2>
+<h3 id="s8.1"><span class="n">8.1</span> Tạo tài khoản chạy dịch vụ</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">sudo<span class="w"> </span>useradd<span class="w"> </span>--system<span class="w"> </span>--create-home<span class="w"> </span>--home-dir<span class="w"> </span>/srv/app<span class="w"> </span>--shell<span class="w"> </span>/usr/sbin/nologin<span class="w"> </span>app
+</pre></div>
+<p>Tài khoản này không đăng nhập được, chỉ dùng để chạy ứng dụng.</p>
+<h3 id="s8.2"><span class="n">8.2</span> Chép code và cấu hình</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">rsync<span class="w"> </span>-az<span class="w"> </span>--delete<span class="w"> </span>dist<span class="w"> </span>package.json<span class="w"> </span>package-lock.json<span class="w"> </span>may-chu:/tmp/shop/
+</pre></div>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">sudo<span class="w"> </span>rsync<span class="w"> </span>-a<span class="w"> </span>/tmp/shop/<span class="w"> </span>/srv/app/<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>sudo<span class="w"> </span>chown<span class="w"> </span>-R<span class="w"> </span>app:app<span class="w"> </span>/srv/app<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>sudo<span class="w"> </span>-u<span class="w"> </span>app<span class="w"> </span>npm<span class="w"> </span>ci<span class="w"> </span>--omit<span class="o">=</span>dev<span class="w"> </span>--prefix<span class="w"> </span>/srv/app
+</pre></div>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">sudo<span class="w"> </span>install<span class="w"> </span>-m<span class="w"> </span><span class="m">640</span><span class="w"> </span>-o<span class="w"> </span>root<span class="w"> </span>-g<span class="w"> </span>app<span class="w"> </span>/dev/null<span class="w"> </span>/srv/app/.env
+</pre></div>
+<p>File <code>.env</code> thuộc về <code>root</code>, nhóm <code>app</code> chỉ đọc: ứng dụng bị chiếm quyền cũng không sửa được cấu hình.</p>
+<h3 id="s8.3"><span class="n">8.3</span> Chạy bằng systemd</h3>
+<p>Dùng file <code>shop.service</code> ở mục 5, rồi:</p>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">sudo<span class="w"> </span>systemctl<span class="w"> </span>daemon-reload<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>sudo<span class="w"> </span>systemctl<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>--now<span class="w"> </span>shop
+</pre></div>
+<h3 id="s8.4"><span class="n">8.4</span> Kiểm tra từ trong ra ngoài</h3>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;f&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>Tiến trình sống?</b><span>systemctl status shop</span></div></div><div class="cl"><div class="nd k-blue" data-id="b" data-r="0"><b>Cổng đang nghe?</b><span>ss -tlnp</span></div></div><div class="cl"><div class="nd k-blue" data-id="c" data-r="0"><b>Trả lời nội bộ?</b><span>curl localhost:3000/health</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="f" data-r="1"><b>Từ Internet?</b><span>curl https://shop...</span></div></div><div class="cl"><div class="nd k-green" data-id="e" data-r="1"><b>Nginx chuyển tới?</b><span>error.log</span></div></div><div class="cl"><div class="nd k-green" data-id="d" data-r="1"><b>Tường lửa mở?</b><span>ufw status</span></div></div></div></div></div><figcaption><b>Hình 5.</b> Đi lần lượt, dừng ở bước đầu tiên thất bại</figcaption></figure>
+
+<p>Đa số sự cố "web không vào được" được tìm ra chỉ bằng cách đi đúng thứ tự này. Phần Nginx nằm ở bài <a href="44-nginx.html">Nginx</a>.</p>
+<h2 id="s9"><span class="n">9</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Tạo máy ảo Ubuntu, đăng nhập bằng khoá SSH, tắt đăng nhập mật khẩu.</li>
+<li>Cho một ứng dụng Node.js chạy bằng systemd, <code>kill -9</code> nó và xem nó tự sống lại.</li>
+<li>Từ access log, tìm 5 đường dẫn trả lỗi 5xx nhiều nhất.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Gợi ý bài 3</div>
+<p><code>awk '$9 ~ /^5/ {print $7}' access.log | sort | uniq -c | sort -rn | head -5</code> (cột 9 là mã trạng thái, cột 7 là đường dẫn trong định dạng log mặc định của Nginx).</p>
+</div>
+<h2 id="s10"><span class="n">10</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Đĩa báo đầy 100% nhưng <code>du</code> cộng lại chỉ có 40%. Nghi ngờ gì?</legend><button type="button" data-ok="0">Ổ đĩa hỏng</button><button type="button" data-ok="1">File đã xoá nhưng tiến trình vẫn đang mở</button><button type="button" data-ok="0">Sai quyền</button><p class="why" hidden>Dung lượng chỉ được trả khi không còn ai mở file. Tìm bằng <code>lsof +L1</code> rồi khởi động lại tiến trình đó.</p></fieldset><fieldset><legend>Vì sao nên <code>kill</code> trước khi nghĩ tới <code>kill -9</code>?</legend><button type="button" data-ok="1">SIGTERM cho tiến trình cơ hội lưu dữ liệu và đóng kết nối</button><button type="button" data-ok="0"><code>kill -9</code> cần quyền root</button><button type="button" data-ok="0"><code>kill</code> nhanh hơn</button><p class="why" hidden>SIGKILL dừng ngay lập tức, không có bước dọn dẹp nào.</p></fieldset><fieldset><legend>Ứng dụng web nên chạy bằng tài khoản nào?</legend><button type="button" data-ok="0"><code>root</code> cho đủ quyền</button><button type="button" data-ok="1">Tài khoản riêng, ít quyền</button><button type="button" data-ok="0">Tài khoản của lập trình viên</button><p class="why" hidden>Lỗ hổng trong ứng dụng khi đó chỉ gây hại trong phạm vi tài khoản ấy.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://ubuntu.com/server/docs">Ubuntu Server</a>, <a target="_blank" rel="noopener" href="https://linuxjourney.com">linuxjourney.com</a>, <a target="_blank" rel="noopener" href="https://explainshell.com">explainshell.com</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="36-git-github-gitlab.html"><span>Bài trước</span><b>Git / GitHub / GitLab / Git Branching / Pull Requests &amp; Code Review</b></a><a class="nx" href="38-bash.html"><span>Bài tiếp theo</span><b>Bash / Shell Scripting</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

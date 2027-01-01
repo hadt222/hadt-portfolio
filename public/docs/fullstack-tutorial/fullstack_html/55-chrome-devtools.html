@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chrome DevTools | Full-stack tutorial</title>
+<meta name="description" content="Bộ công cụ trong trình duyệt: Elements, Console, Network, Performance và Memory">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s9" data-n="55">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">9.2 Chrome DevTools</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">9. Development Tools, công cụ phát triển</p><h1>Chrome DevTools</h1><p class="vi">Bộ công cụ trong trình duyệt: Elements, Console, Network, Performance và Memory</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="54-vscode.html" data-n="54">VS Code</a></li><li><a href="55-chrome-devtools.html" aria-current=page data-n="55">DevTools</a></li><li><a href="56-npm-pnpm-yarn.html" data-n="56">npm, pnpm, Yarn</a></li><li><a href="57-vite-webpack.html" data-n="57">Vite, Webpack</a></li><li><a href="58-eslint.html" data-n="58">ESLint</a></li><li><a href="59-prettier.html" data-n="59">Prettier</a></li><li><a href="60-swagger-openapi.html" data-n="60">OpenAPI</a></li><li><a href="61-figma.html" data-n="61">Figma</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Mở nhanh đúng chỗ</a></li><li><a href="#s2">Elements: thử CSS không cần sửa file</a></li><li><a href="#s3">Console không chỉ có log</a></li><li><a href="#s4">Network</a></li><li><a href="#s5">Sources: dừng đúng lúc</a></li><li><a href="#s6">Performance</a></li><li><a href="#s7">Tìm rò rỉ bộ nhớ</a></li><li><a href="#s8">Application</a></li><li><a href="#s9">Làm từng bước: tìm vì sao trang mở chậm</a></li><li><a href="#s10">Thực hành và ôn tập</a></li><li><a href="#s11">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Network</div><div class="lf"><span>Waterfall</span><span>Giả lập mạng chậm</span><span>Copy as cURL</span></div></div><div class="br k-rose"><div class="bl">Performance</div><div class="lf"><span>Long task</span><span>LCP, CLS, INP</span></div></div><div class="br k-teal"><div class="bl">Application</div><div class="lf"><span>Cookie, Storage</span><span>Service worker</span></div></div></div><div class="ct">Chrome DevTools</div><div class="sd r"><div class="br k-blue"><div class="bl">Elements</div><div class="lf"><span>Sửa CSS trực tiếp</span><span>Box model, Flex, Grid</span><span>Ép trạng thái :hover</span></div></div><div class="br k-green"><div class="bl">Console</div><div class="lf"><span>console.table</span><span>$0, $$, copy()</span></div></div><div class="br k-violet"><div class="bl">Sources</div><div class="lf"><span>Breakpoint</span><span>Gỡ lỗi XHR, sự kiện</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Chrome DevTools</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Mở nhanh đúng chỗ</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Phím (macOS)</th>
+<th>Mở</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Cmd + Option + I</code></td>
+<td>DevTools</td>
+</tr>
+<tr>
+<td><code>Cmd + Shift + C</code></td>
+<td>Chọn phần tử trên trang</td>
+</tr>
+<tr>
+<td><code>Cmd + Option + J</code></td>
+<td>Console</td>
+</tr>
+<tr>
+<td><code>Cmd + Shift + P</code> (trong DevTools)</td>
+<td>Bảng lệnh</td>
+</tr>
+<tr>
+<td><code>Cmd + Shift + M</code></td>
+<td>Giả lập màn hình di động</td>
+</tr>
+</tbody>
+</table></div>
+<p>Trên Windows và Linux dùng <code>Ctrl + Shift</code> hoặc <code>F12</code>.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;a2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;b2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;c2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;d2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;e2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>Giao diện lệch</b></div></div><div class="cl"><div class="nd k-blue" data-id="b" data-r="0"><b>Nút không chạy</b></div></div><div class="cl"><div class="nd k-blue" data-id="c" data-r="0"><b>Dữ liệu sai, thiếu</b></div></div><div class="cl"><div class="nd k-blue" data-id="d" data-r="0"><b>Trang giật, chậm</b></div></div><div class="cl"><div class="nd k-blue" data-id="e" data-r="0"><b>Đăng nhập lỗi</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a2" data-r="1"><b>Elements</b></div></div><div class="cl"><div class="nd k-red" data-id="b2" data-r="1"><b>Console, Sources</b></div></div><div class="cl"><div class="nd k-green" data-id="c2" data-r="1"><b>Network</b></div></div><div class="cl"><div class="nd k-amber" data-id="d2" data-r="1"><b>Performance</b></div></div><div class="cl"><div class="nd k-violet" data-id="e2" data-r="1"><b>Application, Network</b></div></div></div></div></div><figcaption><b>Hình 2.</b> Gặp triệu chứng nào thì mở tab nào</figcaption></figure>
+
+<h2 id="s2"><span class="n">2</span> Elements: thử CSS không cần sửa file</h2>
+<ul>
+<li>Bấm vào giá trị và dùng phím mũi tên để tăng giảm; giữ <code>Shift</code> để nhảy 10.</li>
+<li><code>:hov</code> để ép trạng thái hover, focus. Rất cần khi sửa menu xổ xuống.</li>
+<li>Nhãn <code>flex</code>, <code>grid</code> cạnh phần tử: bấm để hiện lưới căn chỉnh.</li>
+<li>Tab <strong>Computed</strong>: giá trị cuối cùng, và luật nào thắng.</li>
+<li>Dòng bị gạch ngang là đã bị luật khác đè; dòng mờ là không có tác dụng.</li>
+</ul>
+<h2 id="s3"><span class="n">3</span> Console không chỉ có log</h2>
+<div class="code"><div class="cb"><span>js</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nx">console</span><span class="p">.</span><span class="nx">table</span><span class="p">([{</span><span class="w"> </span><span class="nx">ten</span><span class="o">:</span><span class="w"> </span><span class="s1">'Áo'</span><span class="p">,</span><span class="w"> </span><span class="nx">gia</span><span class="o">:</span><span class="w"> </span><span class="mf">150</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ten</span><span class="o">:</span><span class="w"> </span><span class="s1">'Mũ'</span><span class="p">,</span><span class="w"> </span><span class="nx">gia</span><span class="o">:</span><span class="w"> </span><span class="mf">90</span><span class="w"> </span><span class="p">}]);</span>
+<span class="nx">console</span><span class="p">.</span><span class="nx">time</span><span class="p">(</span><span class="s1">'loc'</span><span class="p">);</span><span class="w"> </span><span class="p">[...</span><span class="nb">Array</span><span class="p">(</span><span class="mf">1e6</span><span class="p">).</span><span class="nx">keys</span><span class="p">()].</span><span class="nx">filter</span><span class="p">((</span><span class="nx">x</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">x</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mf">2</span><span class="p">);</span><span class="w"> </span><span class="nx">console</span><span class="p">.</span><span class="nx">timeEnd</span><span class="p">(</span><span class="s1">'loc'</span><span class="p">);</span>
+<span class="nx">console</span><span class="p">.</span><span class="nx">assert</span><span class="p">(</span><span class="mf">1</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="mf">2</span><span class="p">,</span><span class="w"> </span><span class="s1">'chỉ in khi điều kiện sai'</span><span class="p">);</span>
+<span class="nx">console</span><span class="p">.</span><span class="nx">trace</span><span class="p">(</span><span class="s1">'ai gọi tôi?'</span><span class="p">);</span>
+</pre></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Trong Console</th>
+<th>Công dụng</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>$0</code></td>
+<td>Phần tử đang chọn ở Elements</td>
+</tr>
+<tr>
+<td><code>$$('a')</code></td>
+<td>Mảng mọi phần tử khớp</td>
+</tr>
+<tr>
+<td><code>copy(obj)</code></td>
+<td>Chép object thành JSON vào clipboard</td>
+</tr>
+<tr>
+<td><code>monitorEvents($0, 'click')</code></td>
+<td>In mọi sự kiện click của phần tử</td>
+</tr>
+<tr>
+<td><code>await fetch('/api/me').then(r =&gt; r.json())</code></td>
+<td>Gọi API bằng phiên hiện tại</td>
+</tr>
+</tbody>
+</table></div>
+
+<section class="play pc" data-k="js"><div class="ph"><b>Bảng, nhóm và cái bẫy in object</b><span>Sửa rồi bấm Chạy</span></div><div class="pb"><textarea id="play29" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="13">const don = { id: 1, mon: [&#x27;Áo&#x27;] };
+console.log(&#x27;Trước khi sửa:&#x27;, structuredClone(don));   // chụp lại tại thời điểm này
+don.mon.push(&#x27;Mũ&#x27;);
+console.log(&#x27;Sau khi sửa:&#x27;, don);
+
+const hieuNang = [];
+for (const n of [1e4, 1e5, 1e6]) {
+  const t = performance.now();
+  let s = 0; for (let i = 0; i &lt; n; i++) s += Math.sqrt(i);
+  hieuNang.push({ n, ms: +(performance.now() - t).toFixed(2) });
+}
+console.table(hieuNang);</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<p>Mở DevTools của chính trang này (<code>Cmd + Option + I</code>) và dán đoạn trên vào Console thật: <code>console.table</code> sẽ hiện thành bảng, và object có thể bấm để mở ra.</p>
+<h2 id="s4"><span class="n">4</span> Network</h2>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Đọc waterfall: phần dài nhất là chỗ cần sửa" viewBox="0 0 672 176"><g font-size="11" fill="var(--ink)"><text x="8" y="30">index.html</text><text x="8" y="60">main.js</text><text x="8" y="90">/api/products</text><text x="8" y="120">anh-bia.jpg</text></g><path d="M130 8V134" stroke="var(--line2)"/><g><rect x="130" y="18" width="30" height="14" fill="var(--line2)"/><rect x="160" y="18" width="70" height="14" fill="var(--green-s)"/><rect x="230" y="18" width="20" height="14" fill="var(--blue-s)"/><rect x="250" y="48" width="20" height="14" fill="var(--green-s)"/><rect x="270" y="48" width="90" height="14" fill="var(--blue-s)"/><rect x="366" y="78" width="200" height="14" fill="var(--green-s)"/><rect x="566" y="78" width="14" height="14" fill="var(--blue-s)"/><rect x="250" y="108" width="16" height="14" fill="var(--green-s)"/><rect x="266" y="108" width="330" height="14" fill="var(--blue-s)"/></g><g font-size="10.5"><text x="420" y="104" fill="var(--red)" font-weight="700">server chậm</text><text x="400" y="134" fill="var(--red)" font-weight="700">file quá lớn</text><rect x="130" y="152" width="12" height="12" fill="var(--line2)"/><text x="148" y="162">chờ, kết nối</text><rect x="250" y="152" width="12" height="12" fill="var(--green-s)"/><text x="268" y="162">chờ server (TTFB)</text><rect x="400" y="152" width="12" height="12" fill="var(--blue-s)"/><text x="418" y="162">tải nội dung</text></g></svg></div><figcaption><b>Hình 3.</b> Đọc waterfall: phần dài nhất là chỗ cần sửa</figcaption></figure>
+
+<ul>
+<li><strong>Preserve log:</strong> giữ request khi chuyển trang, cần khi gỡ lỗi đăng nhập.</li>
+<li><strong>Disable cache</strong> và giả lập <strong>Slow 4G</strong> để thấy điều người dùng thấy.</li>
+<li>Lọc: <code>status-code:500</code>, <code>method:POST</code>, <code>-domain:google.com</code>.</li>
+<li>Chuột phải: <strong>Copy as cURL / fetch</strong> để chạy lại, <strong>Override content</strong> để thử sửa phản hồi mà không đụng server.</li>
+</ul>
+<h2 id="s5"><span class="n">5</span> Sources: dừng đúng lúc</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>Theo dòng</b><span>có điều kiện được</span></div></div><div class="cl"><div class="nd k-green" data-id="b" data-r="0"><b>XHR/fetch</b><span>dừng khi URL chứa /cart</span></div></div><div class="cl"><div class="nd k-violet" data-id="c" data-r="0"><b>Event</b><span>dừng ở mọi click</span></div></div><div class="cl"><div class="nd k-amber" data-id="d" data-r="0"><b>DOM</b><span>dừng khi phần tử bị sửa</span></div></div><div class="cl"><div class="nd k-red" data-id="e" data-r="0"><b>Exception</b><span>dừng khi có lỗi</span></div></div></div></div></div><figcaption><b>Hình 4.</b> Các loại breakpoint</figcaption></figure>
+
+<p>"Ai đã xoá phần tử này?" Chuột phải vào nó trong Elements, <em>Break on, node removal</em>. "Đoạn nào gọi API này?" Dùng XHR breakpoint hoặc cột <strong>Initiator</strong> trong Network.</p>
+<h2 id="s6"><span class="n">6</span> Performance</h2>
+<ol>
+<li>Mở tab Performance: LCP, CLS, INP hiện ngay theo thao tác của bạn.</li>
+<li>Bật giảm tốc CPU 4x để gần với điện thoại tầm trung.</li>
+<li>Bấm ghi, thao tác, dừng.</li>
+<li>Tìm khối có góc đỏ (<strong>long task</strong> trên 50 ms), mở xuống xem hàm nào tốn thời gian.</li>
+</ol>
+<p>Cột <strong>Insights</strong> chỉ sẵn nguyên nhân thường gặp như ảnh LCP tải muộn hay font chặn hiển thị.</p>
+<h2 id="s7"><span class="n">7</span> Tìm rò rỉ bộ nhớ</h2>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="So hai ảnh chụp bộ nhớ" viewBox="0 0 672 196"><defs><marker id="g5" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b5" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v5" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="112.0" y1="36" x2="112.0" y2="196" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="37.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="112.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Bạn</text><line x1="336.0" y1="36" x2="336.0" y2="196" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="261.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="336.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">Tab Memory</text><line x1="560.0" y1="36" x2="560.0" y2="196" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="485.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="560.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">Trang</text><g class="st"><text x="224.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">chụp Heap snapshot 1</text><line x1="113.0" y1="70" x2="334.0" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b5)"/></g><g class="st"><text x="336.0" y="90" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">mở rồi đóng hộp thoại 10 lần</text><line x1="113.0" y1="95" x2="558.0" y2="95" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b5)"/></g><g class="st"><text x="224.0" y="115" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">chụp snapshot 2</text><line x1="113.0" y1="120" x2="334.0" y2="120" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b5)"/></g><g class="st"><text x="224.0" y="140" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">chọn Comparison</text><line x1="335.0" y1="145" x2="114.0" y2="145" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g5)"/></g><g class="st"><rect x="14" y="158" width="644" height="22" rx="5" fill="var(--amber-b)" stroke="var(--amber)" stroke-opacity=".5"/><text x="336.0" y="173" font-size="10.8" fill="var(--amber)" text-anchor="middle">Còn 10 bản &quot;Detached &lt;div&gt;&quot;: có listener hoặc timer chưa gỡ</text></g></svg></div><figcaption><b>Hình 5.</b> So hai ảnh chụp bộ nhớ</figcaption></figure>
+
+<div class="code"><div class="cb"><span>js</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// Nguyên nhân thường gặp trong React: quên dọn dẹp</span>
+<span class="nx">useEffect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">setInterval</span><span class="p">(</span><span class="nx">capNhat</span><span class="p">,</span><span class="w"> </span><span class="mf">1000</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">clearInterval</span><span class="p">(</span><span class="nx">id</span><span class="p">);</span><span class="w">           </span><span class="c1">// thiếu dòng này là rò rỉ</span>
+<span class="p">},</span><span class="w"> </span><span class="p">[]);</span>
+</pre></div>
+<h2 id="s8"><span class="n">8</span> Application</h2>
+<p>Xem và sửa cookie, localStorage, IndexedDB; kiểm tra service worker; nút <strong>Clear site data</strong> đưa trang về như người dùng mới.</p>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Dán code lạ vào Console: đó là một chiêu lừa đánh cắp tài khoản.</li>
+<li>Đo hiệu năng khi đang mở nhiều tiện ích: dùng cửa sổ ẩn danh.</li>
+<li>Đo trên bản <code>npm run dev</code>: chậm hơn nhiều so với bản build.</li>
+<li><code>console.log(obj)</code> hiển thị giá trị <strong>lúc bạn mở ra xem</strong>, không phải lúc in. Dùng <code>structuredClone(obj)</code> để chụp lại.</li>
+</ul>
+</div>
+<h2 id="s9"><span class="n">9</span> Làm từng bước: tìm vì sao trang mở chậm</h2>
+<h3 id="s9.1"><span class="n">9.1</span> Đo như người dùng thật</h3>
+<p>Mở cửa sổ ẩn danh, tab Performance, đặt CPU 4x và mạng Slow 4G. Dùng bản <code>npm run build &amp;&amp; npm run preview</code>, không dùng bản dev.</p>
+<h3 id="s9.2"><span class="n">9.2</span> Tìm con số xấu nhất</h3>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;f&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-red" data-id="a" data-r="0"><b>LCP cao</b><span>nội dung chính hiện muộn</span></div></div><div class="cl"><div class="nd k-amber" data-id="b" data-r="0"><b>CLS cao</b><span>trang nhảy</span></div></div><div class="cl"><div class="nd k-violet" data-id="c" data-r="0"><b>INP cao</b><span>bấm chậm phản hồi</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="d" data-r="1"><b>Network</b><span>server chậm, ảnh nặng</span></div></div><div class="cl"><div class="nd k-green" data-id="e" data-r="1"><b>Insights</b><span>ảnh thiếu kích thước, font</span></div></div><div class="cl"><div class="nd k-green" data-id="f" data-r="1"><b>Performance</b><span>long task trên 50 ms</span></div></div></div></div></div><figcaption><b>Hình 6.</b> Mỗi chỉ số xấu dẫn tới một nơi khác nhau</figcaption></figure>
+
+<h3 id="s9.3"><span class="n">9.3</span> Đọc waterfall</h3>
+<p>Sắp theo cột <em>Waterfall</em>. Hỏi lần lượt: file HTML mất bao lâu mới có byte đầu tiên? Có chuỗi "tải xong A mới bắt đầu B" không? Ảnh lớn nhất bắt đầu tải lúc nào?</p>
+<h3 id="s9.4"><span class="n">9.4</span> Kiểm tra giả thuyết không cần sửa code</h3>
+<p>Chuột phải vào file nghi ngờ, <em>Block request URL</em>, tải lại. Nếu trang nhanh hẳn lên, bạn đã tìm đúng thủ phạm. Với ảnh hay HTML, dùng <em>Override content</em> để thử bản đã sửa.</p>
+<h3 id="s9.5"><span class="n">9.5</span> Xem code thừa</h3>
+<p>Bảng lệnh, <em>Show Coverage</em>, tải lại trang. Phần đỏ là JavaScript và CSS đã tải mà chưa dùng. Trên 60% đỏ là dấu hiệu nên tách mã, xem bài <a href="57-vite-webpack.html">Vite / Webpack</a>.</p>
+<p>Sau khi sửa, đo lại <strong>cùng điều kiện</strong> ba lần và lấy giá trị ở giữa. Ý nghĩa các chỉ số nằm ở bài <a href="75-core-web-vitals.html">Core Web Vitals</a>.</p>
+<h2 id="s10"><span class="n">10</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Mở một trang tin tức, tìm request lớn nhất và request chậm nhất.</li>
+<li>Đặt breakpoint có điều kiện dừng khi giỏ hàng có hơn 3 món.</li>
+<li>Dùng tab Performance tìm long task dài nhất trong ứng dụng của bạn.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>Gỡ lỗi trên điện thoại thật?</strong> Android: cắm cáp, mở <code>chrome://inspect</code>. iPhone: dùng Web Inspector của Safari trên máy Mac.</p>
+</div>
+<h2 id="s11"><span class="n">11</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Đăng nhập xong bị chuyển trang, request POST biến mất khỏi Network. Làm sao giữ lại?</legend><button type="button" data-ok="1">Bật Preserve log</button><button type="button" data-ok="0">Bật Disable cache</button><button type="button" data-ok="0">Mở tab Memory</button><p class="why" hidden>Mặc định danh sách bị xoá mỗi khi chuyển trang.</p></fieldset><fieldset><legend>Một phần tử bị script nào đó xoá mất. Cách tìm nhanh nhất?</legend><button type="button" data-ok="0">Đọc hết mã nguồn</button><button type="button" data-ok="1">Đặt &quot;Break on, node removal&quot; trong Elements</button><button type="button" data-ok="0">Thêm <code>console.log</code> khắp nơi</button><p class="why" hidden>Trình duyệt dừng đúng dòng lệnh đang xoá và cho xem chuỗi gọi hàm.</p></fieldset><fieldset><legend>Menu xổ xuống biến mất mỗi khi bạn rê chuột sang DevTools. Làm gì?</legend><button type="button" data-ok="0">Chụp ảnh màn hình</button><button type="button" data-ok="1">Ép trạng thái <code>:hover</code> bằng nút <code>:hov</code></button><button type="button" data-ok="0">Tăng <code>z-index</code></button><p class="why" hidden>Trạng thái bị ép giữ nguyên để bạn thoải mái sửa CSS.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://developer.chrome.com/docs/devtools">developer.chrome.com/docs/devtools</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="54-vscode.html"><span>Bài trước</span><b>Visual Studio Code</b></a><a class="nx" href="56-npm-pnpm-yarn.html"><span>Bài tiếp theo</span><b>npm / pnpm / Yarn</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

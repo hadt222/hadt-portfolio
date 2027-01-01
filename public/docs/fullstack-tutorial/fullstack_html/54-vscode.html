@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visual Studio Code | Full-stack tutorial</title>
+<meta name="description" content="Trình soạn thảo cho lập trình viên web: phím tắt, cấu hình dự án, debug và tiện ích">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s9" data-n="54">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">9.1 Visual Studio Code</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">9. Development Tools, công cụ phát triển</p><h1>Visual Studio Code</h1><p class="vi">Trình soạn thảo cho lập trình viên web: phím tắt, cấu hình dự án, debug và tiện ích</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="54-vscode.html" aria-current=page data-n="54">VS Code</a></li><li><a href="55-chrome-devtools.html" data-n="55">DevTools</a></li><li><a href="56-npm-pnpm-yarn.html" data-n="56">npm, pnpm, Yarn</a></li><li><a href="57-vite-webpack.html" data-n="57">Vite, Webpack</a></li><li><a href="58-eslint.html" data-n="58">ESLint</a></li><li><a href="59-prettier.html" data-n="59">Prettier</a></li><li><a href="60-swagger-openapi.html" data-n="60">OpenAPI</a></li><li><a href="61-figma.html" data-n="61">Figma</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Vì sao đáng học kỹ trình soạn thảo</a></li><li><a href="#s2">Phím tắt đáng nhớ nhất</a></li><li><a href="#s3">Cấu hình chung cho nhóm</a></li><li><a href="#s4">Debug thay cho console.log</a></li><li><a href="#s5">Nhiều con trỏ</a></li><li><a href="#s6">Snippet của riêng bạn</a></li><li><a href="#s7">Dev Container</a></li><li><a href="#s8">Luyện phím tắt theo tình huống</a></li><li><a href="#s9">Làm từng bước: debug một API trả sai kết quả</a></li><li><a href="#s10">Thực hành và ôn tập</a></li><li><a href="#s11">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Debug</div><div class="lf"><span>Breakpoint, logpoint</span><span>launch.json</span></div></div><div class="br k-rose"><div class="bl">Tiện ích</div><div class="lf"><span>ESLint, Prettier</span><span>GitLens</span></div></div><div class="br k-teal"><div class="bl">Làm từ xa</div><div class="lf"><span>Dev Container</span><span>Remote SSH</span></div></div></div><div class="ct">Visual Studio Code</div><div class="sd r"><div class="br k-blue"><div class="bl">Di chuyển</div><div class="lf"><span>Cmd/Ctrl + P mở file</span><span>F12 tới định nghĩa</span><span>Tìm toàn dự án</span></div></div><div class="br k-green"><div class="bl">Sửa nhanh</div><div class="lf"><span>Nhiều con trỏ</span><span>F2 đổi tên</span><span>Quick Fix</span></div></div><div class="br k-violet"><div class="bl">Cấu hình</div><div class="lf"><span>.vscode/settings.json</span><span>extensions.json</span><span>tasks.json</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Visual Studio Code</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Vì sao đáng học kỹ trình soạn thảo</h2>
+<p>Bạn ngồi trước nó nhiều giờ mỗi ngày. Vài chục phím tắt giúp tay không rời bàn phím, và cấu hình đúng khiến cả nhóm có cùng trải nghiệm. Các phím dưới đây ghi cho macOS; trên Windows và Linux thay <code>Cmd</code> bằng <code>Ctrl</code>, <code>Option</code> bằng <code>Alt</code>.</p>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Các vùng chính của cửa sổ" viewBox="0 0 672 224"><rect x="60" y="8" width="552" height="206" rx="8" fill="#1d3440"/><rect x="60" y="8" width="34" height="190" rx="6" fill="#16282f"/><rect x="96" y="12" width="118" height="184" fill="#294753"/><rect x="216" y="12" width="280" height="112" fill="var(--gray-b)"/><rect x="216" y="128" width="280" height="68" fill="#0f1d23"/><rect x="498" y="12" width="110" height="184" fill="#294753"/><rect x="60" y="198" width="552" height="16" rx="4" fill="var(--green-s)"/><g font-size="11" font-weight="700" text-anchor="middle"><text x="155" y="32" fill="#fff">Side Bar</text><text x="155" y="50" fill="var(--line2)" font-weight="400">file, tìm kiếm, Git</text><text x="356" y="34" fill="var(--ink)">Editor</text><text x="356" y="54" fill="var(--gray)" font-weight="400">chia đôi: Cmd + \</text><text x="356" y="150" fill="#fff">Panel: Terminal, Problems</text><text x="356" y="170" fill="var(--line2)" font-weight="400">Ctrl + `</text><text x="553" y="32" fill="#fff">Chat, Outline</text><text x="336" y="210" fill="#fff" font-size="10">Status Bar: nhánh Git, lỗi, ngôn ngữ</text></g><g fill="#7fa3b3"><rect x="69" y="22" width="16" height="16" rx="3"/><rect x="69" y="48" width="16" height="16" rx="3"/><rect x="69" y="74" width="16" height="16" rx="3"/><rect x="69" y="100" width="16" height="16" rx="3"/></g></svg></div><figcaption><b>Hình 2.</b> Các vùng chính của cửa sổ</figcaption></figure>
+
+<h2 id="s2"><span class="n">2</span> Phím tắt đáng nhớ nhất</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Việc</th>
+<th>macOS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bảng lệnh: làm mọi thứ</td>
+<td><code>Cmd + Shift + P</code></td>
+</tr>
+<tr>
+<td>Mở file theo tên</td>
+<td><code>Cmd + P</code></td>
+</tr>
+<tr>
+<td>Tới ký hiệu trong file / toàn dự án</td>
+<td><code>Cmd + Shift + O</code> / <code>Cmd + T</code></td>
+</tr>
+<tr>
+<td>Tới định nghĩa / xem nơi đang dùng</td>
+<td><code>F12</code> / <code>Shift + F12</code></td>
+</tr>
+<tr>
+<td>Quay lại vị trí trước</td>
+<td><code>Ctrl + -</code></td>
+</tr>
+<tr>
+<td>Tìm trong toàn dự án</td>
+<td><code>Cmd + Shift + F</code></td>
+</tr>
+<tr>
+<td>Chọn thêm chỗ giống tiếp theo</td>
+<td><code>Cmd + D</code></td>
+</tr>
+<tr>
+<td>Đổi tên biến ở mọi nơi</td>
+<td><code>F2</code></td>
+</tr>
+<tr>
+<td>Sửa nhanh, thêm import</td>
+<td><code>Cmd + .</code></td>
+</tr>
+<tr>
+<td>Di chuyển / nhân bản dòng</td>
+<td><code>Option + ↑↓</code> / <code>Shift + Option + ↑↓</code></td>
+</tr>
+<tr>
+<td>Bật tắt chú thích</td>
+<td><code>Cmd + /</code></td>
+</tr>
+<tr>
+<td>Mở terminal</td>
+<td><code>Ctrl + ``</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Cách học: mỗi tuần chọn ba phím và ép mình dùng.</p>
+<h2 id="s3"><span class="n">3</span> Cấu hình chung cho nhóm</h2>
+<p>Các file trong <code>.vscode/</code> nên được commit để mọi người có cùng thiết lập.</p>
+<div class="code"><div class="cb"><span>json</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">{</span>
+<span class="w">  </span><span class="nt">"editor.formatOnSave"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"editor.defaultFormatter"</span><span class="p">:</span><span class="w"> </span><span class="s2">"esbenp.prettier-vscode"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"editor.codeActionsOnSave"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"source.fixAll.eslint"</span><span class="p">:</span><span class="w"> </span><span class="s2">"explicit"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"editor.linkedEditing"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"files.eol"</span><span class="p">:</span><span class="w"> </span><span class="s2">"\n"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"files.insertFinalNewline"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"typescript.preferences.importModuleSpecifier"</span><span class="p">:</span><span class="w"> </span><span class="s2">"non-relative"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"search.exclude"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"**/dist"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span><span class="w"> </span><span class="nt">"**/package-lock.json"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+<div class="code"><div class="cb"><span>json</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">{</span>
+<span class="w">  </span><span class="nt">"recommendations"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="s2">"esbenp.prettier-vscode"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"dbaeumer.vscode-eslint"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"bradlc.vscode-tailwindcss"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"vitest.explorer"</span><span class="p">,</span>
+<span class="w">    </span><span class="s2">"ms-playwright.playwright"</span>
+<span class="w">  </span><span class="p">]</span>
+<span class="p">}</span>
+</pre></div>
+<p>File đầu là <code>.vscode/settings.json</code>, file sau là <code>.vscode/extensions.json</code>: người mở dự án lần đầu sẽ được gợi ý cài đúng bộ tiện ích.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-gray" data-id="a" data-r="0"><b>Mặc định</b></div></div><div class="cl"><div class="nd k-blue" data-id="b" data-r="0"><b>User</b><span>cá nhân, mọi dự án</span></div></div><div class="cl"><div class="nd k-green" data-id="c" data-r="0"><b>Workspace</b><span>.vscode/settings.json</span></div></div><div class="cl"><div class="nd k-amber" data-id="d" data-r="0"><b>Theo ngôn ngữ</b><span>&quot;[markdown]&quot;</span></div></div></div></div></div><figcaption><b>Hình 3.</b> Thiết lập nào thắng khi trùng nhau</figcaption></figure>
+
+<h2 id="s4"><span class="n">4</span> Debug thay cho console.log</h2>
+<p>Bấm lề trái để đặt breakpoint, <code>F5</code> để chạy, <code>F10</code> qua từng dòng, <code>F11</code> vào trong hàm.</p>
+<div class="code"><div class="cb"><span>json</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">{</span>
+<span class="w">  </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"0.2.0"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"configurations"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"API"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"node"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"request"</span><span class="p">:</span><span class="w"> </span><span class="s2">"launch"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"runtimeExecutable"</span><span class="p">:</span><span class="w"> </span><span class="s2">"npm"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"runtimeArgs"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"run"</span><span class="p">,</span><span class="w"> </span><span class="s2">"dev"</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"skipFiles"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"&lt;node_internals&gt;/**"</span><span class="p">,</span><span class="w"> </span><span class="s2">"**/node_modules/**"</span><span class="p">],</span>
+<span class="w">      </span><span class="nt">"envFile"</span><span class="p">:</span><span class="w"> </span><span class="s2">"${workspaceFolder}/.env"</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Web"</span><span class="p">,</span><span class="w"> </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"chrome"</span><span class="p">,</span><span class="w"> </span><span class="nt">"request"</span><span class="p">:</span><span class="w"> </span><span class="s2">"launch"</span><span class="p">,</span><span class="w"> </span><span class="nt">"url"</span><span class="p">:</span><span class="w"> </span><span class="s2">"http://localhost:5173"</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"compounds"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Full-stack"</span><span class="p">,</span><span class="w"> </span><span class="nt">"configurations"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"API"</span><span class="p">,</span><span class="w"> </span><span class="s2">"Web"</span><span class="p">]</span><span class="w"> </span><span class="p">}]</span>
+<span class="p">}</span>
+</pre></div>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Một request dừng ở breakpoint" viewBox="0 0 672 187"><defs><marker id="g4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="112.0" y1="36" x2="112.0" y2="187" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="37.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="112.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Bạn</text><line x1="336.0" y1="36" x2="336.0" y2="187" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="261.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="336.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">VS Code</text><line x1="560.0" y1="36" x2="560.0" y2="187" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="485.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="560.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">Node.js</text><g class="st"><text x="224.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">đặt breakpoint, F5</text><line x1="113.0" y1="70" x2="334.0" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b4)"/></g><g class="st"><text x="448.0" y="90" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">chạy kèm inspector</text><line x1="337.0" y1="95" x2="558.0" y2="95" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b4)"/></g><g class="st"><text x="448.0" y="115" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">dừng ở dòng 42</text><line x1="559.0" y1="120" x2="338.0" y2="120" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g4)"/></g><g class="st"><text x="224.0" y="140" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">xem biến, call stack, thử biểu thức</text><line x1="335.0" y1="145" x2="114.0" y2="145" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g4)"/></g><g class="st"><text x="224.0" y="165" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">F10, F11, F5 để chạy tiếp</text><line x1="113.0" y1="170" x2="334.0" y2="170" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b4)"/></g></svg></div><figcaption><b>Hình 4.</b> Một request dừng ở breakpoint</figcaption></figure>
+
+<ul>
+<li><strong>Conditional breakpoint:</strong> chuột phải vào breakpoint, đặt <code>don.tong &lt; 0</code>.</li>
+<li><strong>Logpoint:</strong> in ra thông tin mà không phải sửa code.</li>
+<li>Cách nhanh nhất: mở <em>JavaScript Debug Terminal</em> rồi chạy <code>npm run dev</code> như thường.</li>
+</ul>
+<h2 id="s5"><span class="n">5</span> Nhiều con trỏ</h2>
+<p>Cần đổi mười dòng cùng kiểu: bôi đen phần giống nhau, <code>Cmd + D</code> nhiều lần, hoặc <code>Cmd + Shift + L</code> để chọn hết, rồi gõ một lần. Giữ <code>Option</code> và bấm chuột để đặt con trỏ tuỳ ý.</p>
+<h2 id="s6"><span class="n">6</span> Snippet của riêng bạn</h2>
+<div class="code"><div class="cb"><span>json</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">{</span>
+<span class="w">  </span><span class="nt">"Test Vitest"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"prefix"</span><span class="p">:</span><span class="w"> </span><span class="s2">"it"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"scope"</span><span class="p">:</span><span class="w"> </span><span class="s2">"typescript,typescriptreact"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"body"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"it('${1:mô tả}', async () =&gt; {"</span><span class="p">,</span><span class="w"> </span><span class="s2">"  $0"</span><span class="p">,</span><span class="w"> </span><span class="s2">"});"</span><span class="p">]</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+<p>Lưu ở <code>.vscode/du-an.code-snippets</code>.</p>
+<h2 id="s7"><span class="n">7</span> Dev Container</h2>
+<p><code>devcontainer.json</code> mô tả môi trường trong Docker. Người mới mở dự án là có sẵn Node, PostgreSQL, tiện ích.</p>
+<div class="code"><div class="cb"><span>json</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">{</span>
+<span class="w">  </span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"shop"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"dockerComposeFile"</span><span class="p">:</span><span class="w"> </span><span class="s2">"../compose.yaml"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"service"</span><span class="p">:</span><span class="w"> </span><span class="s2">"api"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"workspaceFolder"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/app"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"postCreateCommand"</span><span class="p">:</span><span class="w"> </span><span class="s2">"npm ci"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"customizations"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"vscode"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"extensions"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"dbaeumer.vscode-eslint"</span><span class="p">]</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Cài vài chục tiện ích: chậm và rủi ro bảo mật, vì tiện ích có quyền như chính bạn. Chỉ cài từ nhà phát hành tin cậy. Xem tiện ích nào chậm bằng lệnh <em>Show Running Extensions</em>.</li>
+<li>VS Code dùng bản TypeScript khác với dự án: chọn <em>Select TypeScript Version, Use Workspace Version</em>.</li>
+<li>Bấm "Trust" cho thư mục lạ tải về: task và cấu hình trong đó có thể chạy lệnh.</li>
+</ul>
+</div>
+<h2 id="s8"><span class="n">8</span> Luyện phím tắt theo tình huống</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;f&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>Tìm chuỗi lỗi</b><span>Cmd Shift F</span></div></div><div class="cl"><div class="nd k-blue" data-id="b" data-r="0"><b>Vào định nghĩa</b><span>F12</span></div></div><div class="cl"><div class="nd k-blue" data-id="c" data-r="0"><b>Ai đang gọi?</b><span>Shift F12</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="f" data-r="1"><b>Lưu và chạy test</b><span>Cmd S</span></div></div><div class="cl"><div class="nd k-green" data-id="e" data-r="1"><b>Sửa, đổi tên</b><span>F2</span></div></div><div class="cl"><div class="nd k-violet" data-id="d" data-r="1"><b>Quay lại</b><span>Ctrl -</span></div></div></div></div></div><figcaption><b>Hình 5.</b> Đi tìm rồi sửa một lỗi mà không chạm chuột</figcaption></figure>
+
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Muốn làm</th>
+<th>Cách chậm</th>
+<th>Cách nhanh</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mở <code>gio-hang.ts</code></td>
+<td>Tìm trong cây thư mục</td>
+<td><code>Cmd + P</code>, gõ <code>gioh</code>, Enter</td>
+</tr>
+<tr>
+<td>Tới dòng 120</td>
+<td>Cuộn chuột</td>
+<td><code>Cmd + P</code>, gõ <code>:120</code></td>
+</tr>
+<tr>
+<td>Sửa cùng lúc 5 chỗ trùng tên</td>
+<td>Sửa từng chỗ</td>
+<td><code>Cmd + D</code> năm lần</td>
+</tr>
+<tr>
+<td>Bọc JSX bằng thẻ mới</td>
+<td>Gõ tay hai đầu</td>
+<td>Bảng lệnh, <em>Emmet: Wrap with Abbreviation</em></td>
+</tr>
+<tr>
+<td>Xem thay đổi trước khi commit</td>
+<td>Chuyển sang terminal</td>
+<td><code>Ctrl + Shift + G</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s9"><span class="n">9</span> Làm từng bước: debug một API trả sai kết quả</h2>
+<p>Triệu chứng: <code>GET /orders/42</code> trả tổng tiền gấp đôi.</p>
+<h3 id="s9.1"><span class="n">9.1</span> Đặt breakpoint có điều kiện</h3>
+<p>Mở hàm tính tổng, chuột phải vào lề trái, chọn <em>Add Conditional Breakpoint</em>, nhập <code>don.id === 42</code>. Các đơn khác chạy bình thường, chỉ đơn 42 dừng.</p>
+<h3 id="s9.2"><span class="n">9.2</span> Chạy trong JavaScript Debug Terminal</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npm<span class="w"> </span>run<span class="w"> </span>dev
+</pre></div>
+<p>Mở terminal này từ bảng lệnh: <em>Debug: JavaScript Debug Terminal</em>. Mọi tiến trình Node chạy bên trong đều tự gắn trình gỡ lỗi, không cần <code>launch.json</code>.</p>
+<h3 id="s9.3"><span class="n">9.3</span> Gửi request và quan sát</h3>
+<p>Khi dừng lại, xem khung <strong>Variables</strong>. Thêm biểu thức vào <strong>Watch</strong>: <code>don.mon.length</code>. Nhấn <code>F10</code> qua từng dòng và để ý lúc giá trị bắt đầu sai.</p>
+<h3 id="s9.4"><span class="n">9.4</span> Thử sửa ngay khi đang dừng</h3>
+<p>Mở <strong>Debug Console</strong>, gõ biểu thức như <code>new Set(don.mon.map(m =&gt; m.id)).size</code>. Kết quả nhỏ hơn <code>don.mon.length</code> nghĩa là dữ liệu bị trùng dòng, lỗi nằm ở câu JOIN chứ không ở phép cộng.</p>
+<h3 id="s9.5"><span class="n">9.5</span> Biến phát hiện thành test</h3>
+<p>Viết test tái hiện với đúng dữ liệu vừa thấy, sửa, rồi gỡ breakpoint bằng <em>Remove All Breakpoints</em>. Cách viết test ở bài <a href="47-unit-testing.html">Unit Testing</a>.</p>
+<h2 id="s10"><span class="n">10</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Mở một dự án và không dùng chuột trong 15 phút.</li>
+<li>Viết <code>launch.json</code> để debug đồng thời frontend và backend.</li>
+<li>Tạo snippet cho component React của bạn.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>Format khi lưu nhưng không ăn?</strong> Kiểm tra góc dưới phải xem trình format nào đang dùng, và Output, Prettier có báo lỗi gì.</p>
+</div>
+<h2 id="s11"><span class="n">11</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>File nào nên commit để cả nhóm dùng chung thiết lập?</legend><button type="button" data-ok="0">Thiết lập User của từng người</button><button type="button" data-ok="1"><code>.vscode/settings.json</code> và <code>.vscode/extensions.json</code></button><button type="button" data-ok="0">Thư mục cài VS Code</button><p class="why" hidden>Thiết lập trong thư mục dự án đè lên thiết lập cá nhân, nên mọi người định dạng code như nhau.</p></fieldset><fieldset><legend>Muốn in giá trị ra Console khi đang chạy mà không sửa code?</legend><button type="button" data-ok="1">Logpoint</button><button type="button" data-ok="0">Conditional breakpoint</button><button type="button" data-ok="0">Snippet</button><p class="why" hidden>Logpoint in thông tin rồi chạy tiếp, không có <code>console.log</code> nào để quên xoá.</p></fieldset><fieldset><legend>Mở một repo lạ tải từ Internet, VS Code hỏi có tin tưởng không. Nên?</legend><button type="button" data-ok="0">Luôn bấm Trust</button><button type="button" data-ok="1">Chọn chế độ hạn chế rồi xem code trước</button><button type="button" data-ok="0">Tắt câu hỏi này đi</button><p class="why" hidden>Task và cấu hình trong thư mục có thể tự chạy lệnh trên máy bạn.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://code.visualstudio.com/docs">code.visualstudio.com/docs</a>, <a target="_blank" rel="noopener" href="https://code.visualstudio.com/shortcuts/keyboard-shortcuts-macos.pdf">Bảng phím tắt macOS</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="53-postman.html"><span>Bài trước</span><b>Postman</b></a><a class="nx" href="55-chrome-devtools.html"><span>Bài tiếp theo</span><b>Chrome DevTools</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

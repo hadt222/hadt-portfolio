@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Next.js | Full-stack tutorial</title>
+<meta name="description" content="Framework React cho sản phẩm thật: routing, render trên server, cache và Server Action">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s2" data-n="7">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">2.2 Next.js</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">2. Frontend Development, phát triển giao diện</p><h1>Next.js</h1><p class="vi">Framework React cho sản phẩm thật: routing, render trên server, cache và Server Action</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="06-react.html" data-n="6">React</a></li><li><a href="07-nextjs.html" aria-current=page data-n="7">Next.js</a></li><li><a href="08-tailwind-css.html" data-n="8">Tailwind</a></li><li><a href="09-bootstrap.html" data-n="9">Bootstrap</a></li><li><a href="10-redux-zustand.html" data-n="10">Redux, Zustand</a></li><li><a href="11-responsive-web-design.html" data-n="11">Responsive</a></li><li><a href="12-web-accessibility.html" data-n="12">a11y</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Next.js thêm gì cho React</a></li><li><a href="#s2">Routing theo thư mục</a></li><li><a href="#s3">Server Component và Client Component</a></li><li><a href="#s4">Cache với Cache Components</a></li><li><a href="#s5">Thay đổi dữ liệu bằng Server Action</a></li><li><a href="#s6">Mô phỏng: một lượt mở trang sản phẩm</a></li><li><a href="#s7">Làm từng bước: blog có bình luận</a></li><li><a href="#s8">Thực hành và ôn tập</a></li><li><a href="#s9">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Cache</div><div class="lf"><span><code>&#x27;use cache&#x27;</code></span><span><code>cacheTag</code>, <code>cacheLife</code></span><span><code>updateTag</code>, <code>revalidateTag</code></span></div></div><div class="br k-rose"><div class="bl">API</div><div class="lf"><span>Route Handler <code>route.ts</code></span><span><code>proxy.ts</code></span></div></div><div class="br k-teal"><div class="bl">Tối ưu</div><div class="lf"><span><code>next/image</code>, <code>next/font</code></span><span>Metadata, sitemap</span></div></div></div><div class="ct">Next.js</div><div class="sd r"><div class="br k-blue"><div class="bl">App Router</div><div class="lf"><span><code>page.tsx</code>, <code>layout.tsx</code></span><span>Route động <code>[slug]</code></span><span><code>loading</code>, <code>error</code>, <code>not-found</code></span></div></div><div class="br k-green"><div class="bl">Component</div><div class="lf"><span>Server Component (mặc định)</span><span>Client: <code>&#x27;use client&#x27;</code></span></div></div><div class="br k-violet"><div class="bl">Dữ liệu</div><div class="lf"><span><code>async</code> component</span><span>Suspense, streaming</span><span>Server Action <code>&#x27;use server&#x27;</code></span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Next.js</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Next.js thêm gì cho React</h2>
+<p>React chỉ lo phần giao diện. Next.js bổ sung routing theo thư mục, render HTML trên máy chủ, tải dữ liệu, cache, tối ưu ảnh và quy trình build. Bài này dùng App Router của Next.js 16.</p>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npx<span class="w"> </span>create-next-app@latest<span class="w"> </span>cua-hang<span class="w"> </span>--yes
+<span class="nb">cd</span><span class="w"> </span>cua-hang<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>dev<span class="w">      </span><span class="c1"># Turbopack là bundler mặc định</span>
+</pre></div>
+<h2 id="s2"><span class="n">2</span> Routing theo thư mục</h2>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl">app/
+├── layout.tsx            khung chung: &lt;html&gt;, &lt;body&gt;, menu
+├── page.tsx              /
+├── san-pham/
+│   ├── page.tsx          /san-pham
+│   ├── loading.tsx       hiện trong lúc chờ dữ liệu
+│   └── [slug]/
+│       ├── page.tsx      /san-pham/ao-thun
+│       └── not-found.tsx khi gọi notFound()
+└── api/don-hang/route.ts /api/don-hang
+</pre></div>
+<p>Layout <strong>giữ nguyên</strong> khi chuyển giữa các trang con, nên state trong menu không bị mất.</p>
+<h2 id="s3"><span class="n">3</span> Server Component và Client Component</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:52px;--g:68px" data-e="[{&quot;a&quot;: &quot;p&quot;, &quot;b&quot;: &quot;i&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;p&quot;, &quot;b&quot;: &quot;n&quot;, &quot;t&quot;: &quot;props&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;p&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;truy v\u1ea5n&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;n&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;hydrate&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-violet" data-id="d" data-r="0"><b>Database</b></div></div><div class="cl"><div class="nd k-blue" data-id="p" data-r="0"><b>page.tsx (Server)</b><span>đọc DB, giữ được bí mật</span></div></div><div class="cl"></div></div><div class="rw"><div class="cl"><div class="nd k-blue" data-id="i" data-r="1"><b>ThongTin (Server)</b><span>không gửi JS xuống</span></div></div><div class="cl"><div class="nd k-rose" data-id="n" data-r="1"><b>NutMua (Client)</b><span>useState, onClick</span></div></div><div class="cl"><div class="nd k-gray" data-id="b" data-r="1"><b>Trình duyệt</b><span>HTML + JS của NutMua</span></div></div></div></div></div><figcaption><b>Hình 2.</b> Phần tĩnh ở server, chỉ gửi JavaScript cho phần cần tương tác</figcaption></figure>
+
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Cần gì</th>
+<th>Loại component</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Đọc DB, dùng khoá bí mật, thư viện nặng</td>
+<td>Server</td>
+</tr>
+<tr>
+<td><code>useState</code>, <code>useEffect</code>, sự kiện, API trình duyệt</td>
+<td>Client (<code>'use client'</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Đặt ranh giới <code>'use client'</code> càng sâu càng tốt: một nút bấm chứ không phải cả trang.</p>
+<div class="code"><div class="cb"><span>tsx</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// app/san-pham/[slug]/page.tsx</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">notFound</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'next/navigation'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Metadata</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'next'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">laySanPham</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@/lib/san-pham'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">NutMua</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./nut-mua'</span><span class="p">;</span>
+
+<span class="kr">type</span><span class="w"> </span><span class="nx">Props</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">params</span><span class="o">:</span><span class="w"> </span><span class="kt">Promise</span><span class="o">&lt;</span><span class="p">{</span><span class="w"> </span><span class="nx">slug</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">}</span><span class="o">&gt;</span><span class="w"> </span><span class="p">};</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">generateMetadata</span><span class="p">({</span><span class="w"> </span><span class="nx">params</span><span class="w"> </span><span class="p">}</span><span class="o">:</span><span class="w"> </span><span class="nx">Props</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="p">&lt;</span><span class="nt">Metadata</span><span class="p">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">sp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">laySanPham</span><span class="p">((</span><span class="k">await</span><span class="w"> </span><span class="nx">params</span><span class="p">).</span><span class="nx">slug</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">title</span><span class="o">:</span><span class="w"> </span><span class="kt">sp?.ten</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s1">'Không tìm thấy'</span><span class="w"> </span><span class="p">};</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Trang</span><span class="p">({</span><span class="w"> </span><span class="nx">params</span><span class="w"> </span><span class="p">}</span><span class="o">:</span><span class="w"> </span><span class="nx">Props</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">slug</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">params</span><span class="p">;</span><span class="w">          </span><span class="c1">// params là Promise từ Next.js 15</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">sp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">laySanPham</span><span class="p">(</span><span class="nx">slug</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">sp</span><span class="p">)</span><span class="w"> </span><span class="nx">notFound</span><span class="p">();</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">main</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">h1</span><span class="p">&gt;{</span><span class="nx">sp</span><span class="p">.</span><span class="nx">ten</span><span class="p">}&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;{</span><span class="nx">sp</span><span class="p">.</span><span class="nx">moTa</span><span class="p">}&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">NutMua</span><span class="w"> </span><span class="na">id</span><span class="o">=</span><span class="p">{</span><span class="nx">sp</span><span class="p">.</span><span class="nx">id</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">main</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</pre></div>
+<h2 id="s4"><span class="n">4</span> Cache với Cache Components</h2>
+<p>Bật <code>cacheComponents: true</code> trong <code>next.config.ts</code>. Khi đó mặc định mọi thứ là động, bạn chủ động đánh dấu phần nào được cache.</p>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// lib/san-pham.ts</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">cacheLife</span><span class="p">,</span><span class="w"> </span><span class="nx">cacheTag</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'next/cache'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">db</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./db'</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">laySanPham</span><span class="p">(</span><span class="nx">slug</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="s1">'use cache'</span><span class="p">;</span>
+<span class="w">  </span><span class="nx">cacheLife</span><span class="p">(</span><span class="s1">'hours'</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">cacheTag</span><span class="p">(</span><span class="sb">`san-pham-</span><span class="si">${</span><span class="nx">slug</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">timSanPham</span><span class="p">(</span><span class="nx">slug</span><span class="p">);</span>
+<span class="p">}</span>
+</pre></div>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:52px;--g:68px" data-e="[{&quot;a&quot;: &quot;u&quot;, &quot;b&quot;: &quot;s&quot;, &quot;t&quot;: &quot;m\u1edf trang&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;s&quot;, &quot;b&quot;: &quot;v&quot;, &quot;t&quot;: &quot;t\u1ee9c th\u00ec&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;s&quot;, &quot;b&quot;: &quot;f&quot;, &quot;t&quot;: &quot;streaming&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="u" data-r="0"><b>Trình duyệt</b></div></div><div class="cl"><div class="nd k-blue" data-id="s" data-r="0"><b>Next.js server</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="v" data-r="1"><b>Vỏ tĩnh + phần &#x27;use cache&#x27;</b><span>gửi ngay</span></div></div><div class="cl"><div class="nd k-amber" data-id="f" data-r="1"><b>Phần trong Suspense</b><span>gửi tiếp khi có dữ liệu</span></div></div></div></div></div><figcaption><b>Hình 3.</b> Trang được ghép từ vỏ có sẵn và phần động gửi sau</figcaption></figure>
+
+<p>Phần phụ thuộc từng người (giỏ hàng, tên đăng nhập) đặt trong <code>&lt;Suspense fallback={...}&gt;</code> để không chặn phần còn lại.</p>
+<h2 id="s5"><span class="n">5</span> Thay đổi dữ liệu bằng Server Action</h2>
+<div class="code"><div class="cb"><span>tsx</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// app/san-pham/actions.ts</span>
+<span class="s1">'use server'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">updateTag</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'next/cache'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">z</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'zod'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">db</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@/lib/db'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">layPhien</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@/lib/auth'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">Schema</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">z</span><span class="p">.</span><span class="nx">object</span><span class="p">({</span><span class="w"> </span><span class="nx">slug</span><span class="o">:</span><span class="w"> </span><span class="kt">z.string</span><span class="p">(),</span><span class="w"> </span><span class="nx">gia</span><span class="o">:</span><span class="w"> </span><span class="kt">z.coerce.number</span><span class="p">().</span><span class="kr">int</span><span class="p">().</span><span class="nx">positive</span><span class="p">()</span><span class="w"> </span><span class="p">});</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">doiGia</span><span class="p">(</span><span class="nx">_truoc</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">loi?</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">form</span><span class="o">:</span><span class="w"> </span><span class="kt">FormData</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">phien</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">layPhien</span><span class="p">();</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">phien</span><span class="o">?</span><span class="p">.</span><span class="nx">vaiTro</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="s1">'admin'</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">loi</span><span class="o">:</span><span class="w"> </span><span class="s1">'Bạn không có quyền'</span><span class="w"> </span><span class="p">};</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">kq</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Schema</span><span class="p">.</span><span class="nx">safeParse</span><span class="p">(</span><span class="nb">Object</span><span class="p">.</span><span class="nx">fromEntries</span><span class="p">(</span><span class="nx">form</span><span class="p">));</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">kq</span><span class="p">.</span><span class="nx">success</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">loi</span><span class="o">:</span><span class="w"> </span><span class="s1">'Giá không hợp lệ'</span><span class="w"> </span><span class="p">};</span>
+
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">doiGia</span><span class="p">(</span><span class="nx">kq</span><span class="p">.</span><span class="nx">data</span><span class="p">.</span><span class="nx">slug</span><span class="p">,</span><span class="w"> </span><span class="nx">kq</span><span class="p">.</span><span class="nx">data</span><span class="p">.</span><span class="nx">gia</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">updateTag</span><span class="p">(</span><span class="sb">`san-pham-</span><span class="si">${</span><span class="nx">kq</span><span class="p">.</span><span class="nx">data</span><span class="p">.</span><span class="nx">slug</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span><span class="w">   </span><span class="c1">// người vừa sửa thấy ngay giá mới</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{};</span>
+<span class="p">}</span>
+</pre></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Hàm</th>
+<th>Hành vi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>updateTag(tag)</code></td>
+<td>Hết hạn ngay, dùng trong Server Action để người sửa thấy kết quả tức thì</td>
+</tr>
+<tr>
+<td><code>revalidateTag(tag, 'max')</code></td>
+<td>Trả bản cũ trong lúc làm mới ngầm; hợp với blog, danh mục</td>
+</tr>
+</tbody>
+</table></div>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Server Action là một endpoint công khai: <strong>luôn</strong> kiểm tra đăng nhập, quyền và dữ liệu bên trong hàm.</li>
+<li>Biến môi trường bắt đầu bằng <code>NEXT_PUBLIC_</code> lộ ra trình duyệt. Đừng đặt khoá bí mật vào đó.</li>
+<li>Từ Next.js 16, file <code>middleware.ts</code> đổi tên thành <code>proxy.ts</code>. Dùng nó cho chuyển hướng nhanh, không coi là lớp bảo vệ duy nhất.</li>
+</ul>
+</div>
+<h2 id="s6"><span class="n">6</span> Mô phỏng: một lượt mở trang sản phẩm</h2>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Vỏ trang tới ngay, phần chậm chảy vào sau" viewBox="0 0 672 321"><defs><marker id="g4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="84.0" y1="36" x2="84.0" y2="321" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="9.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="84.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Trình duyệt</text><line x1="252.0" y1="36" x2="252.0" y2="321" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="177.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="252.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">Next.js server</text><line x1="420.0" y1="36" x2="420.0" y2="321" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="345.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="420.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">Cache</text><line x1="588.0" y1="36" x2="588.0" y2="321" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="513.0" y="8" width="150" height="28" rx="6" fill="var(--amber-b)" stroke="var(--amber)" stroke-width="1.4"/><text x="588.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--amber)" text-anchor="middle">Database</text><g class="st"><text x="168.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">GET /san-pham/ao-thun</text><line x1="85.0" y1="70" x2="250.0" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b4)"/></g><g class="st"><text x="336.0" y="90" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">đọc phần có &#x27;use cache&#x27;</text><line x1="253.0" y1="95" x2="418.0" y2="95" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b4)"/></g><g class="st"><text x="336.0" y="115" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">HTML thông tin sản phẩm</text><line x1="419.0" y1="120" x2="254.0" y2="120" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g4)"/></g><g class="st"><text x="168.0" y="140" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">gửi vỏ trang + khung chờ của</text><text x="168.0" y="152" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">Suspense</text><line x1="251.0" y1="157" x2="86.0" y2="157" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g4)"/></g><g class="st"><rect x="14" y="170" width="644" height="22" rx="5" fill="var(--amber-b)" stroke="var(--amber)" stroke-opacity=".5"/><text x="336.0" y="185" font-size="10.8" fill="var(--amber)" text-anchor="middle">Người dùng đã đọc được nội dung, trong khi phần dưới vẫn đang chạy</text></g><g class="st"><text x="420.0" y="211" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">lấy giỏ hàng của người này</text><line x1="253.0" y1="216" x2="586.0" y2="216" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b4)"/></g><g class="st"><text x="420.0" y="236" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">3 món</text><line x1="587.0" y1="241" x2="254.0" y2="241" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g4)"/></g><g class="st"><text x="168.0" y="261" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">gửi tiếp đoạn HTML giỏ hàng,</text><text x="168.0" y="273" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">thay khung chờ</text><line x1="251.0" y1="278" x2="86.0" y2="278" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g4)"/></g><g class="st"><path d="M84.0 291h18v14h-13" fill="none" stroke="var(--violet)" stroke-width="1.4" marker-end="url(#v4)"/><text x="109.0" y="302" font-size="10.8" fill="var(--violet)" text-anchor="start" class="h">hydrate nút Mua, trang tương tác được</text></g></svg></div><figcaption><b>Hình 4.</b> Vỏ trang tới ngay, phần chậm chảy vào sau</figcaption></figure>
+
+<h2 id="s7"><span class="n">7</span> Làm từng bước: blog có bình luận</h2>
+<h3 id="s7.1"><span class="n">7.1</span> Khởi tạo và tạo ba route</h3>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl">app/
+├── layout.tsx
+├── page.tsx                 danh sách bài
+└── bai/[slug]/
+    ├── page.tsx             nội dung bài
+    ├── loading.tsx
+    └── binh-luan.tsx        'use client'
+</pre></div>
+<h3 id="s7.2"><span class="n">7.2</span> Đọc dữ liệu ngay trong Server Component</h3>
+<div class="code"><div class="cb"><span>tsx</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// app/page.tsx</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">Link</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'next/link'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">layDanhSachBai</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@/lib/bai'</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Trang</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">ds</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">layDanhSachBai</span><span class="p">();</span><span class="w">   </span><span class="c1">// chạy trên server, không lộ ra trình duyệt</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">main</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">h1</span><span class="p">&gt;</span><span class="nx">Bài</span><span class="w"> </span><span class="nx">viết</span><span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">ul</span><span class="p">&gt;{</span><span class="nx">ds</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">b</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">li</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">b</span><span class="p">.</span><span class="nx">slug</span><span class="p">}&gt;&lt;</span><span class="nt">Link</span><span class="w"> </span><span class="na">href</span><span class="o">=</span><span class="p">{</span><span class="sb">`/bai/</span><span class="si">${</span><span class="nx">b</span><span class="p">.</span><span class="nx">slug</span><span class="si">}</span><span class="sb">`</span><span class="p">}&gt;{</span><span class="nx">b</span><span class="p">.</span><span class="nx">tieuDe</span><span class="p">}&lt;/</span><span class="nt">Link</span><span class="p">&gt;&lt;/</span><span class="nt">li</span><span class="p">&gt;)}&lt;/</span><span class="nt">ul</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">main</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</pre></div>
+<p>Không có <code>useEffect</code>, không có trạng thái loading tự viết, không cần endpoint riêng.</p>
+<h3 id="s7.3"><span class="n">7.3</span> Gửi bình luận bằng Server Action</h3>
+<div class="code"><div class="cb"><span>tsx</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// app/bai/[slug]/binh-luan.tsx</span>
+<span class="s1">'use client'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useActionState</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'react'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">guiBinhLuan</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./actions'</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">BinhLuan</span><span class="p">({</span><span class="w"> </span><span class="nx">slug</span><span class="w"> </span><span class="p">}</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">slug</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">kq</span><span class="p">,</span><span class="w"> </span><span class="nx">action</span><span class="p">,</span><span class="w"> </span><span class="nx">dangGui</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useActionState</span><span class="p">(</span><span class="nx">guiBinhLuan</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">loi</span><span class="o">:</span><span class="w"> </span><span class="s1">''</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">form</span><span class="w"> </span><span class="na">action</span><span class="o">=</span><span class="p">{</span><span class="nx">action</span><span class="p">}&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">input</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"hidden"</span><span class="w"> </span><span class="na">name</span><span class="o">=</span><span class="s">"slug"</span><span class="w"> </span><span class="na">value</span><span class="o">=</span><span class="p">{</span><span class="nx">slug</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">label</span><span class="p">&gt;</span><span class="nx">Bình</span><span class="w"> </span><span class="nx">luận</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">textarea</span><span class="w"> </span><span class="na">name</span><span class="o">=</span><span class="s">"noiDung"</span><span class="w"> </span><span class="na">required</span><span class="w"> </span><span class="na">maxLength</span><span class="o">=</span><span class="p">{</span><span class="mf">1000</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;&lt;/</span><span class="nt">label</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">kq</span><span class="p">.</span><span class="nx">loi</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">role</span><span class="o">=</span><span class="s">"alert"</span><span class="p">&gt;{</span><span class="nx">kq</span><span class="p">.</span><span class="nx">loi</span><span class="p">}&lt;/</span><span class="nt">p</span><span class="p">&gt;}</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">disabled</span><span class="o">=</span><span class="p">{</span><span class="nx">dangGui</span><span class="p">}&gt;{</span><span class="nx">dangGui</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s1">'Đang gửi...'</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s1">'Gửi'</span><span class="p">}&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">form</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</pre></div>
+<p>Trong <code>guiBinhLuan</code>: kiểm tra đăng nhập, kiểm tra dữ liệu bằng Zod, ghi database, rồi <code>updateTag</code> cho đúng bài đó.</p>
+<h3 id="s7.4"><span class="n">7.4</span> Kiểm tra bản build</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npm<span class="w"> </span>run<span class="w"> </span>build<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>start
+</pre></div>
+<p>Kết quả build liệt kê từng route là tĩnh hay động. Route nào "động" ngoài ý muốn thường do đọc <code>cookies()</code> hoặc <code>headers()</code> ở layout. Bản hoàn chỉnh có thể đưa lên <a href="46-vercel-netlify.html">Vercel / Netlify</a> hoặc đóng gói bằng <a href="39-docker.html">Docker</a>.</p>
+<h2 id="s8"><span class="n">8</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Tạo blog có trang danh sách, trang chi tiết <code>[slug]</code>, <code>loading.tsx</code> và <code>not-found.tsx</code>.</li>
+<li>Thêm biểu mẫu bình luận bằng Server Action và <code>useActionState</code>.</li>
+<li>Dùng <code>next/image</code> cho ảnh bìa, so sánh Lighthouse trước và sau.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>Khi nào cần Route Handler thay vì Server Action?</strong> Khi bên ngoài gọi vào: webhook, ứng dụng di động, API công khai.</p>
+<p><strong>Client Component có render trên server không?</strong> Có, để ra HTML ban đầu; sau đó trình duyệt "hydrate" cho nó tương tác được.</p>
+</div>
+<h2 id="s9"><span class="n">9</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Component có <code>onClick</code> và <code>useState</code> phải làm gì trong App Router?</legend><button type="button" data-ok="1">Đặt <code>&#x27;use client&#x27;</code> ở đầu file</button><button type="button" data-ok="0">Chuyển sang thư mục <code>pages/</code></button><button type="button" data-ok="0">Không cần gì thêm</button><p class="why" hidden>Mặc định mọi component là Server Component, không có state và sự kiện.</p></fieldset><fieldset><legend>Biến nào an toàn để đọc trong Client Component?</legend><button type="button" data-ok="0"><code>DATABASE_URL</code></button><button type="button" data-ok="1"><code>NEXT_PUBLIC_API_URL</code></button><button type="button" data-ok="0"><code>STRIPE_SECRET_KEY</code></button><p class="why" hidden>Chỉ biến có tiền tố <code>NEXT_PUBLIC_</code> được gộp vào mã trình duyệt, vì vậy không bao giờ đặt bí mật ở đó.</p></fieldset><fieldset><legend>Người dùng vừa sửa giá và phải thấy giá mới ngay. Gọi hàm nào trong Server Action?</legend><button type="button" data-ok="0"><code>revalidateTag(tag, &#x27;max&#x27;)</code></button><button type="button" data-ok="1"><code>updateTag(tag)</code></button><button type="button" data-ok="0"><code>router.back()</code></button><p class="why" hidden><code>updateTag</code> làm cache hết hạn ngay cho lần đọc kế tiếp. <code>revalidateTag</code> với <code>&#x27;max&#x27;</code> vẫn trả bản cũ một lần.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://nextjs.org/docs">nextjs.org/docs</a>, <a target="_blank" rel="noopener" href="https://nextjs.org/docs/app/guides/upgrading/version-16">Hướng dẫn nâng cấp lên 16</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="06-react.html"><span>Bài trước</span><b>React.js</b></a><a class="nx" href="08-tailwind-css.html"><span>Bài tiếp theo</span><b>Tailwind CSS</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

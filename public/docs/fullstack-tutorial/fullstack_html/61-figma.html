@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Figma | Full-stack tutorial</title>
+<meta name="description" content="Đọc bản thiết kế như lập trình viên: Auto layout, component, variables và Dev Mode">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s9" data-n="61">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">9.8 Figma</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">9. Development Tools, công cụ phát triển</p><h1>Figma</h1><p class="vi">Đọc bản thiết kế như lập trình viên: Auto layout, component, variables và Dev Mode</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="54-vscode.html" data-n="54">VS Code</a></li><li><a href="55-chrome-devtools.html" data-n="55">DevTools</a></li><li><a href="56-npm-pnpm-yarn.html" data-n="56">npm, pnpm, Yarn</a></li><li><a href="57-vite-webpack.html" data-n="57">Vite, Webpack</a></li><li><a href="58-eslint.html" data-n="58">ESLint</a></li><li><a href="59-prettier.html" data-n="59">Prettier</a></li><li><a href="60-swagger-openapi.html" data-n="60">OpenAPI</a></li><li><a href="61-figma.html" aria-current=page data-n="61">Figma</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Vì sao lập trình viên cần biết Figma</a></li><li><a href="#s2">Khái niệm và thứ tương ứng trong code</a></li><li><a href="#s3">Auto layout là Flexbox</a></li><li><a href="#s4">Đọc thiết kế trong Dev Mode</a></li><li><a href="#s5">Variables thành design token</a></li><li><a href="#s6">Component và variant thành props</a></li><li><a href="#s7">Câu hỏi nên đặt trước khi code</a></li><li><a href="#s8">Làm từng bước: từ khung thiết kế đến component</a></li><li><a href="#s9">Thực hành và ôn tập</a></li><li><a href="#s10">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Từ thiết kế ra code</div><div class="lf"><span>Auto layout thành flex</span><span>Variables thành token</span><span>Code Connect, MCP</span></div></div><div class="br k-rose"><div class="bl">Cộng tác</div><div class="lf"><span>Bình luận</span><span>Trạng thái còn thiếu</span></div></div></div><div class="ct">Figma cho lập trình viên</div><div class="sd r"><div class="br k-blue"><div class="bl">Khái niệm</div><div class="lf"><span>Frame, layer</span><span>Auto layout</span><span>Component, variant</span></div></div><div class="br k-green"><div class="bl">Design system</div><div class="lf"><span>Variables, mode</span><span>Style chữ, hiệu ứng</span></div></div><div class="br k-violet"><div class="bl">Bàn giao</div><div class="lf"><span>Dev Mode</span><span>Xem khoảng cách</span><span>Xuất ảnh, SVG</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Figma cho lập trình viên</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Vì sao lập trình viên cần biết Figma</h2>
+<p>Hầu hết bản thiết kế web đến tay bạn qua một đường link Figma. Biết đọc đúng giúp bạn dựng giống thiết kế ngay lần đầu, đặt đúng câu hỏi, và tái sử dụng thay vì viết CSS riêng cho từng màn hình.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>Wireframe</b></div></div><div class="cl"><div class="nd k-violet" data-id="b" data-r="0"><b>Bản thiết kế</b><span>component, variables</span></div></div><div class="cl"><div class="nd k-blue" data-id="c" data-r="0"><b>Dev Mode</b><span>đo, xem token</span></div></div><div class="cl"><div class="nd k-green" data-id="d" data-r="0"><b>Code</b><span>component, CSS</span></div></div><div class="cl"><div class="nd k-amber" data-id="e" data-r="0"><b>So lại với thiết kế</b></div></div></div></div></div><figcaption><b>Hình 2.</b> Từ ý tưởng đến giao diện chạy được</figcaption></figure>
+
+<h2 id="s2"><span class="n">2</span> Khái niệm và thứ tương ứng trong code</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Figma</th>
+<th>Trong code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Frame</td>
+<td><code>&lt;div&gt;</code>, <code>&lt;section&gt;</code></td>
+</tr>
+<tr>
+<td>Auto layout</td>
+<td><code>display: flex</code> hoặc <code>grid</code></td>
+</tr>
+<tr>
+<td>Component, instance</td>
+<td>Component React, thẻ dùng component</td>
+</tr>
+<tr>
+<td>Variant, property</td>
+<td>Props: <code>variant="primary" size="sm"</code></td>
+</tr>
+<tr>
+<td>Variables</td>
+<td>CSS custom property, design token</td>
+</tr>
+<tr>
+<td>Mode (Light, Dark)</td>
+<td><code>[data-theme="dark"]</code></td>
+</tr>
+<tr>
+<td>Constraints</td>
+<td>Cách co giãn khi khung cha đổi kích thước</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s3"><span class="n">3</span> Auto layout là Flexbox</h2>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Cùng một nút: thông số trong Figma và CSS tương ứng" viewBox="0 0 672 170"><rect x="40" y="46" width="230" height="64" rx="10" fill="#e9dff7" stroke="var(--violet)" stroke-dasharray="4 3"/><rect x="72" y="62" width="32" height="32" rx="4" fill="var(--violet-s)"/><rect x="104" y="62" width="16" height="32" fill="#f6c7d3"/><rect x="120" y="62" width="118" height="32" fill="var(--bg)" stroke="var(--violet)"/><text x="179" y="83" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">Thêm vào giỏ</text><g font-size="11" fill="var(--red)" font-weight="700" text-anchor="middle"><text x="56" y="82">16</text><text x="254" y="82">16</text><text x="112" y="122">8</text><text x="155" y="58">8</text></g><g font-size="11" fill="var(--gray)"><text x="40" y="30">Horizontal, gap 8, padding 8 / 16, căn giữa</text><text x="40" y="146">Hug contents: rộng theo nội dung. Fill: chiếm hết chỗ trống. Fixed: cố định</text></g><rect x="350" y="22" width="300" height="106" rx="8" fill="var(--gray-b)" stroke="var(--line2)"/><g font-family="Menlo,monospace" font-size="11.5" fill="var(--ink)"><text x="364" y="46">display: inline-flex;</text><text x="364" y="64">align-items: center;</text><text x="364" y="82">gap: 8px;</text><text x="364" y="100">padding: 8px 16px;</text><text x="364" y="118">border-radius: var(--radius-md);</text></g><path d="M282 78H338" stroke="var(--gray)" stroke-width="2"/><path d="M346 78l-9-4.5v9z" fill="var(--gray)"/></svg></div><figcaption><b>Hình 3.</b> Cùng một nút: thông số trong Figma và CSS tương ứng</figcaption></figure>
+
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Kích thước trong Figma</th>
+<th>CSS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hug contents</td>
+<td><code>width: fit-content</code> (mặc định của phần tử flex)</td>
+</tr>
+<tr>
+<td>Fill container</td>
+<td><code>flex: 1</code> theo trục chính, <code>align-self: stretch</code> theo trục phụ</td>
+</tr>
+<tr>
+<td>Fixed</td>
+<td><code>width: 320px</code>, thường nên thành <code>max-width</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Bản vẽ có số cố định vì nó là một bức hình. Web thì co giãn, nên hãy hỏi "khi hẹp lại thì sao?" thay vì chép nguyên <code>width: 1440px</code>.</p>
+
+<section class="play pv" data-k="html"><div class="ph"><b>Đổi gap, padding, và thử flex: 1 trên từng phần tử</b><span>Sửa code, kết quả cập nhật ngay</span></div><div class="pb"><textarea id="play33" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="21">&lt;style&gt;
+  :root { --action: #2364b8; --space-2: 8px; --space-4: 16px; --radius: 8px; }
+  .khung {                       /* Frame có Auto layout ngang */
+    display: flex;
+    align-items: center;         /* Align: center */
+    gap: var(--space-2);         /* Gap: 8 */
+    padding: var(--space-4);     /* Padding: 16 */
+    border: 1px solid #aebbc6;
+    border-radius: var(--radius);
+  }
+  .anh  { width: 44px; height: 44px; background: #cfe5dd; border-radius: 50%; }  /* Fixed */
+  .chu  { flex: 1; min-width: 0; }                                               /* Fill container */
+  .nut  { background: var(--action); color: #fff; border: 0;                     /* Hug contents */
+          padding: var(--space-2) var(--space-4); border-radius: var(--radius); }
+&lt;/style&gt;
+&lt;div class=&quot;khung&quot;&gt;
+  &lt;div class=&quot;anh&quot;&gt;&lt;/div&gt;
+  &lt;div class=&quot;chu&quot;&gt;&lt;b&gt;Lan Nguyễn&lt;/b&gt;&lt;br&gt;Đã mua 3 đơn&lt;/div&gt;
+  &lt;button class=&quot;nut&quot;&gt;Nhắn tin&lt;/button&gt;
+&lt;/div&gt;</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<h2 id="s4"><span class="n">4</span> Đọc thiết kế trong Dev Mode</h2>
+<ol>
+<li>Mở link, bật <strong>Dev Mode</strong> (<code>Shift + D</code>). Tính năng này cần gói trả phí; người có quyền xem vẫn đo được khoảng cách cơ bản.</li>
+<li>Bấm một layer: xem kích thước, khoảng cách, tên biến màu.</li>
+<li>Giữ <code>Option</code> (Windows: <code>Alt</code>) và rê sang layer khác để đo khoảng cách.</li>
+<li>Tìm trạng thái đánh dấu <strong>Ready for dev</strong> để biết phần nào đã chốt.</li>
+<li>Xuất tài nguyên: SVG cho biểu tượng, WebP hoặc PNG 2x cho ảnh.</li>
+</ol>
+<p>Đừng dán nguyên CSS được sinh ra. Hãy đọc <strong>ý định</strong>: dùng token nào, bố cục gì.</p>
+<h2 id="s5"><span class="n">5</span> Variables thành design token</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>blue/600</b><span>#2364b8</span></div></div><div class="cl"><div class="nd k-blue" data-id="b" data-r="0"><b>blue/300</b><span>#8db8ee</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="c" data-r="1"><b>color/action (Light)</b></div></div><div class="cl"><div class="nd k-green" data-id="d" data-r="1"><b>color/action (Dark)</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-violet" data-id="e" data-r="2"><b>Button, Link, Tab</b><span>chỉ dùng color/action</span></div></div></div></div></div><figcaption><b>Hình 4.</b> Hai tầng token: đổi giao diện chỉ cần đổi ánh xạ</figcaption></figure>
+
+<div class="code"><div class="cb"><span>css</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">:</span><span class="nd">root</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nv">--blue-600</span><span class="p">:</span><span class="w"> </span><span class="mh">#2364b8</span><span class="p">;</span>
+<span class="w">  </span><span class="nv">--blue-300</span><span class="p">:</span><span class="w"> </span><span class="mh">#8db8ee</span><span class="p">;</span>
+<span class="w">  </span><span class="nv">--color-action</span><span class="p">:</span><span class="w"> </span><span class="nf">var</span><span class="p">(</span><span class="nv">--blue-</span><span class="mi">600</span><span class="p">);</span>
+<span class="w">  </span><span class="nv">--space-2</span><span class="p">:</span><span class="w"> </span><span class="mi">8</span><span class="kt">px</span><span class="p">;</span>
+<span class="w">  </span><span class="nv">--space-4</span><span class="p">:</span><span class="w"> </span><span class="mi">16</span><span class="kt">px</span><span class="p">;</span>
+<span class="w">  </span><span class="nv">--radius-md</span><span class="p">:</span><span class="w"> </span><span class="mi">8</span><span class="kt">px</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="o">[</span><span class="nt">data-theme</span><span class="o">=</span><span class="s1">'dark'</span><span class="o">]</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">--color-action</span><span class="p">:</span><span class="w"> </span><span class="nf">var</span><span class="p">(</span><span class="nv">--blue-</span><span class="mi">300</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+
+<span class="p">.</span><span class="nc">button</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">background</span><span class="p">:</span><span class="w"> </span><span class="nf">var</span><span class="p">(</span><span class="nv">--color-action</span><span class="p">);</span><span class="w"> </span><span class="k">padding</span><span class="p">:</span><span class="w"> </span><span class="nf">var</span><span class="p">(</span><span class="nv">--space-</span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="nf">var</span><span class="p">(</span><span class="nv">--space-</span><span class="mi">4</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+</pre></div>
+<p>Đặt tên theo <strong>vai trò</strong> (<code>color/action</code>), không theo màu (<code>blue-button</code>). Khi thương hiệu đổi màu, tên vẫn đúng.</p>
+<h2 id="s6"><span class="n">6</span> Component và variant thành props</h2>
+<div class="code"><div class="cb"><span>tsx</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ComponentProps</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'react'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="s1">'./button.css'</span><span class="p">;</span>
+
+<span class="kr">type</span><span class="w"> </span><span class="nx">Props</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ComponentProps</span><span class="o">&lt;</span><span class="s1">'button'</span><span class="o">&gt;</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">variant</span><span class="o">?:</span><span class="w"> </span><span class="s1">'primary'</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="s1">'secondary'</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="s1">'danger'</span><span class="p">;</span><span class="w">     </span><span class="c1">// trùng tên với property trong Figma</span>
+<span class="w">  </span><span class="nx">size</span><span class="o">?:</span><span class="w"> </span><span class="s1">'sm'</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="s1">'md'</span><span class="p">;</span>
+<span class="p">};</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Button</span><span class="p">({</span><span class="w"> </span><span class="nx">variant</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'primary'</span><span class="p">,</span><span class="w"> </span><span class="nx">size</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'md'</span><span class="p">,</span><span class="w"> </span><span class="nx">className</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">''</span><span class="p">,</span><span class="w"> </span><span class="p">...</span><span class="nx">props</span><span class="w"> </span><span class="p">}</span><span class="o">:</span><span class="w"> </span><span class="nx">Props</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="p">{</span><span class="sb">`button button--</span><span class="si">${</span><span class="nx">variant</span><span class="si">}</span><span class="sb"> button--</span><span class="si">${</span><span class="nx">size</span><span class="si">}</span><span class="sb"> </span><span class="si">${</span><span class="nx">className</span><span class="si">}</span><span class="sb">`</span><span class="p">}</span><span class="w"> </span><span class="p">{</span><span class="na">...props</span><span class="p">}</span><span class="w"> </span><span class="p">/&gt;;</span>
+<span class="p">}</span>
+</pre></div>
+<p>Dùng <strong>cùng tên</strong> ở hai nơi giúp nói chuyện dễ hơn. <strong>Code Connect</strong> gắn component trong Figma với component thật, để Dev Mode hiển thị đúng đoạn code của dự án. <strong>MCP server</strong> của Figma cho phép công cụ AI đọc cấu trúc thiết kế thay vì nhìn ảnh; kết quả vẫn cần bạn kiểm tra lại.</p>
+<h2 id="s7"><span class="n">7</span> Câu hỏi nên đặt trước khi code</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>Đang tải</b><span>skeleton?</span></div></div><div class="cl"><div class="nd k-gray" data-id="b" data-r="0"><b>Rỗng</b><span>chưa có đơn nào</span></div></div><div class="cl"><div class="nd k-red" data-id="c" data-r="0"><b>Lỗi</b><span>mất mạng</span></div></div><div class="cl"><div class="nd k-amber" data-id="d" data-r="0"><b>Chữ dài</b><span>tên 60 ký tự</span></div></div><div class="cl"><div class="nd k-violet" data-id="e" data-r="0"><b>Màn hình nhỏ</b><span>320 px</span></div></div></div></div></div><figcaption><b>Hình 5.</b> Bản thiết kế thường chỉ vẽ trạng thái đẹp nhất</figcaption></figure>
+
+<ul>
+<li>Hover, focus, disabled trông thế nào? Thứ tự khi bấm Tab?</li>
+<li>Màu chữ có đủ tương phản 4.5:1 không?</li>
+<li>Bảng trên điện thoại hiển thị ra sao?</li>
+<li>Ảnh thật có tỉ lệ khác với ảnh mẫu thì cắt thế nào?</li>
+</ul>
+<p>Đặt câu hỏi bằng bình luận ngay trên khung thiết kế để mọi người cùng thấy.</p>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Chép từng pixel mà bỏ qua token: 17 màu xám khác nhau trong CSS.</li>
+<li>Đặt <code>position: absolute</code> theo toạ độ của Figma.</li>
+<li>Dùng font không có dấu tiếng Việt, hoặc quên kiểm tra dấu bị cắt khi <code>line-height</code> quá nhỏ.</li>
+<li>Xuất cả khung chữ thành ảnh.</li>
+</ul>
+</div>
+<h2 id="s8"><span class="n">8</span> Làm từng bước: từ khung thiết kế đến component</h2>
+<h3 id="s8.1"><span class="n">8.1</span> Đọc cả file trước khi mở editor</h3>
+<p>Tìm trang <em>Design system</em> hoặc <em>Foundations</em>. Ghi lại: bảng màu theo vai trò, thang khoảng cách, thang cỡ chữ, danh sách component có sẵn. Hỏi thiết kế viên nếu không có trang này.</p>
+<h3 id="s8.2"><span class="n">8.2</span> Gạch khung theo Auto layout</h3>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Mỗi Auto layout trong Figma là một thẻ có display flex" viewBox="0 0 672 176"><g font-size="12"><rect x="16" y="14" width="300" height="148" rx="10" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.6"/><rect x="28" y="26" width="276" height="50" rx="6" fill="#cfe5dd"/><text x="166" y="56" text-anchor="middle" fill="var(--green)" font-weight="700">ảnh 16:9</text><rect x="28" y="84" width="276" height="34" rx="6" fill="var(--bg)" stroke="var(--violet)" stroke-dasharray="4 3"/><text x="40" y="106">Áo thun trắng</text><rect x="28" y="124" width="276" height="30" rx="6" fill="var(--bg)" stroke="var(--amber)" stroke-dasharray="4 3"/><text x="40" y="144">150.000 đ</text><text x="292" y="144" text-anchor="end">Mua</text>
+<text x="344" y="38" font-weight="700" fill="var(--blue)">Card: dọc, gap 12, padding 16</text><text x="344" y="58">display: flex; flex-direction: column</text><text x="344" y="98" font-weight="700" fill="var(--violet)">Tiêu đề: fill container</text><text x="344" y="132" font-weight="700" fill="var(--amber)">Hàng cuối: ngang, space between</text><text x="344" y="152">justify-content: space-between</text></g></svg></div><figcaption><b>Hình 6.</b> Mỗi Auto layout trong Figma là một thẻ có display flex</figcaption></figure>
+
+<h3 id="s8.3"><span class="n">8.3</span> Đối chiếu với token đã có</h3>
+<p>Khoảng cách 13px trong bản vẽ gần như chắc chắn là lệch tay từ 12px. Dùng token gần nhất và báo lại, đừng tạo <code>--space-13</code>.</p>
+<h3 id="s8.4"><span class="n">8.4</span> Liệt kê trạng thái còn thiếu</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Trạng thái</th>
+<th>Có trong thiết kế?</th>
+<th>Hỏi gì</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Đang tải</td>
+<td>Không</td>
+<td>Khung xương hay vòng quay?</td>
+</tr>
+<tr>
+<td>Rỗng</td>
+<td>Không</td>
+<td>Lời nhắn và nút hành động?</td>
+</tr>
+<tr>
+<td>Lỗi</td>
+<td>Không</td>
+<td>Thử lại ở đâu?</td>
+</tr>
+<tr>
+<td>Tên dài hai dòng</td>
+<td>Không</td>
+<td>Xuống dòng hay cắt bằng dấu ba chấm?</td>
+</tr>
+<tr>
+<td>Hết hàng</td>
+<td>Có</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="s8.5"><span class="n">8.5</span> Dựng, đặt cạnh nhau, chỉnh</h3>
+<p>Mở Figma và trình duyệt cùng kích thước khung. So theo thứ tự: bố cục, khoảng cách, chữ, màu. Gửi địa chỉ xem thử cho thiết kế viên duyệt trên sản phẩm chạy được, không phải trên ảnh chụp.</p>
+<h2 id="s9"><span class="n">9</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Mở một UI kit miễn phí trên Figma Community, dựng lại một thẻ sản phẩm chỉ bằng token.</li>
+<li>Tạo component Button có 3 variant, 2 kích thước, chế độ sáng tối.</li>
+<li>Lấy một màn hình có sẵn, liệt kê năm trạng thái còn thiếu.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong><code>px</code> hay <code>rem</code>?</strong> Figma dùng <code>px</code>. Trong code dùng <code>rem</code> cho cỡ chữ để tôn trọng cài đặt của người dùng: 16 px là 1 rem.</p>
+<p><strong>Cần giống thiết kế tới từng pixel?</strong> Giống về nhịp khoảng cách, thứ bậc và token. Font hiển thị khác nhau giữa hệ điều hành là bình thường.</p>
+</div>
+<h2 id="s10"><span class="n">10</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Layer đặt &quot;Fill container&quot; theo chiều ngang trong Auto layout ngang tương ứng CSS nào?</legend><button type="button" data-ok="0"><code>width: 100px</code></button><button type="button" data-ok="1"><code>flex: 1</code></button><button type="button" data-ok="0"><code>position: absolute</code></button><p class="why" hidden>Fill nghĩa là chiếm phần còn lại của trục chính.</p></fieldset><fieldset><legend>Tên token nào nên dùng trong component?</legend><button type="button" data-ok="0"><code>blue-600</code></button><button type="button" data-ok="1"><code>color-action</code></button><button type="button" data-ok="0"><code>mau-nut-trang-chu</code></button><p class="why" hidden>Tên theo vai trò còn đúng khi đổi thương hiệu hoặc bật nền tối.</p></fieldset><fieldset><legend>Khung thiết kế rộng 1440px. Trong CSS nên viết?</legend><button type="button" data-ok="0"><code>width: 1440px</code></button><button type="button" data-ok="1"><code>max-width</code> kèm lề co giãn</button><button type="button" data-ok="0"><code>zoom: 1.44</code></button><p class="why" hidden>Số trong bản vẽ là một ví dụ, trang thật phải sống được ở mọi bề rộng.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://help.figma.com">help.figma.com</a>, <a target="_blank" rel="noopener" href="https://help.figma.com/hc/en-us/articles/15023124644247">Dev Mode</a>, <a target="_blank" rel="noopener" href="https://www.figma.com/community">Figma Community</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="60-swagger-openapi.html"><span>Bài trước</span><b>Swagger / OpenAPI</b></a><a class="nx" href="62-oop.html"><span>Bài tiếp theo</span><b>Object-Oriented Programming (OOP)</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

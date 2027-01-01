@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Load Balancing | Full-stack tutorial</title>
+<meta name="description" content="Chia tải giữa nhiều máy chủ: thuật toán, health check, L4 và L7, phiên và dự phòng">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s10" data-n="73">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">10.12 Load Balancing</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">10. Software Architecture &amp; Engineering, kiến trúc và kỹ thuật phần mềm</p><h1>Load Balancing</h1><p class="vi">Chia tải giữa nhiều máy chủ: thuật toán, health check, L4 và L7, phiên và dự phòng</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="62-oop.html" data-n="62">OOP</a></li><li><a href="63-functional-programming.html" data-n="63">FP</a></li><li><a href="64-dsa.html" data-n="64">DSA</a></li><li><a href="65-solid.html" data-n="65">SOLID</a></li><li><a href="66-design-patterns.html" data-n="66">Patterns</a></li><li><a href="67-mvc.html" data-n="67">MVC</a></li><li><a href="68-clean-architecture.html" data-n="68">Clean</a></li><li><a href="69-microservices.html" data-n="69">Microservices</a></li><li><a href="70-system-design.html" data-n="70">System Design</a></li><li><a href="71-message-queues.html" data-n="71">Queues</a></li><li><a href="72-caching.html" data-n="72">Caching</a></li><li><a href="73-load-balancing.html" aria-current=page data-n="73">Load Balancing</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Vì sao cần</a></li><li><a href="#s2">L4 và L7</a></li><li><a href="#s3">Thuật toán</a></li><li><a href="#s4">Consistent hashing</a></li><li><a href="#s5">Health check và rút máy êm</a></li><li><a href="#s6">Phiên đăng nhập</a></li><li><a href="#s7">Cấu hình Nginx</a></li><li><a href="#s8">Load balancer có là điểm hỏng đơn lẻ?</a></li><li><a href="#s9">Mô phỏng: một máy chết</a></li><li><a href="#s10">Làm từng bước: thử ba máy trên laptop</a></li><li><a href="#s11">Thực hành và ôn tập</a></li><li><a href="#s12">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Sức khoẻ</div><div class="lf"><span>Health check</span><span>Connection draining</span></div></div><div class="br k-rose"><div class="bl">Phiên</div><div class="lf"><span>Stateless</span><span>Sticky session</span></div></div><div class="br k-teal"><div class="bl">Công cụ</div><div class="lf"><span>Nginx, HAProxy, Envoy</span><span>ALB, Cloudflare</span></div></div></div><div class="ct">Load Balancing</div><div class="sd r"><div class="br k-blue"><div class="bl">Mục đích</div><div class="lf"><span>Chia tải</span><span>Chịu lỗi</span><span>Deploy không gián đoạn</span></div></div><div class="br k-green"><div class="bl">Tầng</div><div class="lf"><span>L4: TCP, UDP</span><span>L7: HTTP</span><span>DNS, Anycast</span></div></div><div class="br k-violet"><div class="bl">Thuật toán</div><div class="lf"><span>Round robin</span><span>Least connections</span><span>Consistent hashing</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Load Balancing</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Vì sao cần</h2>
+<p>Một máy chủ có giới hạn và sẽ có lúc hỏng. Load balancer đứng trước nhiều máy, chia request, bỏ qua máy hỏng, và cho phép thay từng máy khi triển khai.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:52px;--g:20px" data-e="[{&quot;a&quot;: &quot;u&quot;, &quot;b&quot;: &quot;lb&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;lb&quot;, &quot;b&quot;: &quot;a&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;lb&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;ng\u1eebng g\u1eedi&quot;, &quot;d&quot;: true, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;lb&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="u" data-r="0"><b>Người dùng</b></div></div><div class="cl"><div class="nd k-violet" data-id="lb" data-r="0"><b>Load balancer</b><span>kiểm tra sức khoẻ mỗi 5 giây</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="a" data-r="1"><b>API 1</b><span>khoẻ</span></div></div><div class="cl"><div class="nd k-red" data-id="b" data-r="1"><b>API 2</b><span>không trả lời</span></div></div><div class="cl"><div class="nd k-green" data-id="c" data-r="1"><b>API 3</b><span>khoẻ</span></div></div></div></div></div><figcaption><b>Hình 2.</b> Máy 2 hỏng, người dùng không nhận ra</figcaption></figure>
+
+<h2 id="s2"><span class="n">2</span> L4 và L7</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th></th>
+<th>L4 (tầng giao vận)</th>
+<th>L7 (tầng ứng dụng)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nhìn thấy</td>
+<td>IP, cổng</td>
+<td>URL, header, cookie</td>
+</tr>
+<tr>
+<td>Định tuyến</td>
+<td>Theo kết nối</td>
+<td>Theo đường dẫn, tên miền</td>
+</tr>
+<tr>
+<td>Khả năng thêm</td>
+<td>Rất nhanh, mọi giao thức</td>
+<td>TLS, nén, cache, thử lại, WAF</td>
+</tr>
+<tr>
+<td>Ví dụ</td>
+<td>AWS NLB, IPVS</td>
+<td>Nginx, Envoy, AWS ALB</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ứng dụng web thường dùng L7. L4 hợp với database, game, hoặc đứng trước nhiều L7.</p>
+<h2 id="s3"><span class="n">3</span> Thuật toán</h2>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Round robin chia đều số lượt, least connections chia theo mức bận" viewBox="0 0 672 172"><g font-size="12" font-weight="700"><text x="16" y="18">Round robin</text><text x="356" y="18">Least connections</text></g><g font-size="11"><text x="16" y="52">Máy 1</text><text x="16" y="86">Máy 2</text><text x="16" y="120">Máy 3</text><text x="356" y="52">Máy 1</text><text x="356" y="86">Máy 2</text><text x="356" y="120">Máy 3</text></g><g stroke="#fff" stroke-width="1.5"><rect x="66" y="38" width="200" height="20" fill="var(--red-s)"/><rect x="66" y="72" width="30" height="20" fill="var(--green-s)"/><rect x="66" y="106" width="30" height="20" fill="var(--green-s)"/><rect x="266" y="38" width="40" height="20" fill="var(--amber-s)"/><rect x="96" y="72" width="30" height="20" fill="var(--green-s)"/><rect x="96" y="106" width="30" height="20" fill="var(--green-s)"/><rect x="406" y="38" width="200" height="20" fill="var(--red-s)"/><rect x="406" y="72" width="30" height="20" fill="var(--green-s)"/><rect x="406" y="106" width="30" height="20" fill="var(--green-s)"/><rect x="436" y="72" width="30" height="20" fill="var(--green-s)"/><rect x="436" y="106" width="30" height="20" fill="var(--green-s)"/><rect x="466" y="72" width="30" height="20" fill="var(--green-s)"/></g><g font-size="11" fill="var(--gray)"><text x="16" y="154">Request nặng (đỏ) làm request sau (cam) phải chờ</text><text x="356" y="154">Máy 1 đang bận nên được bỏ qua</text></g></svg></div><figcaption><b>Hình 3.</b> Round robin chia đều số lượt, least connections chia theo mức bận</figcaption></figure>
+
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Thuật toán</th>
+<th>Cách chọn</th>
+<th>Hợp với</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Round robin</td>
+<td>Lần lượt</td>
+<td>Request nhẹ, đều nhau</td>
+</tr>
+<tr>
+<td>Weighted</td>
+<td>Theo trọng số</td>
+<td>Máy mạnh yếu khác nhau, canary 5%</td>
+</tr>
+<tr>
+<td>Least connections</td>
+<td>Máy ít kết nối nhất</td>
+<td>Request dài ngắn khác nhau</td>
+</tr>
+<tr>
+<td>Power of two choices</td>
+<td>Chọn ngẫu nhiên hai máy, lấy máy rảnh hơn</td>
+<td>Nhiều load balancer cùng lúc</td>
+</tr>
+<tr>
+<td>Consistent hashing</td>
+<td>Theo khoá (user, URL)</td>
+<td>Cache phân tán</td>
+</tr>
+</tbody>
+</table></div>
+<div class="code"><div class="cb"><span>js</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kd">const</span><span class="w"> </span><span class="nx">mayChu</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">ten</span><span class="o">:</span><span class="w"> </span><span class="s1">'A'</span><span class="p">,</span><span class="w"> </span><span class="nx">dang</span><span class="o">:</span><span class="w"> </span><span class="mf">5</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ten</span><span class="o">:</span><span class="w"> </span><span class="s1">'B'</span><span class="p">,</span><span class="w"> </span><span class="nx">dang</span><span class="o">:</span><span class="w"> </span><span class="mf">1</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ten</span><span class="o">:</span><span class="w"> </span><span class="s1">'C'</span><span class="p">,</span><span class="w"> </span><span class="nx">dang</span><span class="o">:</span><span class="w"> </span><span class="mf">3</span><span class="w"> </span><span class="p">}];</span>
+
+<span class="kd">let</span><span class="w"> </span><span class="nx">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">roundRobin</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">mayChu</span><span class="p">[</span><span class="nx">i</span><span class="o">++</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="nx">mayChu</span><span class="p">.</span><span class="nx">length</span><span class="p">].</span><span class="nx">ten</span><span class="p">;</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">leastConn</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">mayChu</span><span class="p">.</span><span class="nx">reduce</span><span class="p">((</span><span class="nx">m</span><span class="p">,</span><span class="w"> </span><span class="nx">x</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="nx">x</span><span class="p">.</span><span class="nx">dang</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="nx">m</span><span class="p">.</span><span class="nx">dang</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">x</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="nx">m</span><span class="p">)).</span><span class="nx">ten</span><span class="p">;</span>
+
+<span class="p">[</span><span class="nx">roundRobin</span><span class="p">(),</span><span class="w"> </span><span class="nx">roundRobin</span><span class="p">(),</span><span class="w"> </span><span class="nx">roundRobin</span><span class="p">(),</span><span class="w"> </span><span class="nx">roundRobin</span><span class="p">()].</span><span class="nx">join</span><span class="p">(</span><span class="s1">''</span><span class="p">)</span><span class="w"> </span><span class="c1">// -&gt; ABCA</span>
+<span class="nx">leastConn</span><span class="p">()</span><span class="w">                              </span><span class="c1">// -&gt; B</span>
+</pre></div>
+
+<section class="play pc" data-k="js"><div class="ph"><b>5% request rất chậm. So round robin với least connections</b><span>Sửa rồi bấm Chạy</span></div><div class="pb"><textarea id="play43" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="19">let hat = 42;
+const nn = () =&gt; (hat = (hat * 1103515245 + 12345) % 2147483648) / 2147483648;   // ngẫu nhiên lặp lại được
+const viec = Array.from({ length: 4000 }, (_, i) =&gt; ({ den: i * 4, lau: nn() &lt; 0.05 ? 400 : 8 }));
+
+function chay(chon) {
+  const may = Array.from({ length: 4 }, () =&gt; ({ ranhLuc: 0, xong: [] }));
+  const tre = viec.map((v, i) =&gt; {
+    for (const m of may) m.xong = m.xong.filter(t =&gt; t &gt; v.den);
+    const m = chon(may, i);
+    const bd = Math.max(v.den, m.ranhLuc);          // mỗi máy làm từng việc một
+    m.ranhLuc = bd + v.lau; m.xong.push(m.ranhLuc);
+    return m.ranhLuc - v.den;
+  }).sort((a, b) =&gt; a - b);
+  const q = (p) =&gt; Math.round(tre[Math.floor(tre.length * p)]) + &#x27; ms&#x27;;
+  return `p50 = ${q(.5)}, p95 = ${q(.95)}, p99 = ${q(.99)}`;
+}
+console.log(&#x27;Round robin:      &#x27;, chay((m, i) =&gt; m[i % m.length]));
+console.log(&#x27;Least connections:&#x27;, chay((m) =&gt; m.reduce((a, b) =&gt; (b.xong.length &lt; a.xong.length ? b : a))));</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<p>Round robin vẫn đều đặn gửi việc vào máy đang kẹt với request chậm. Least connections nhìn thấy máy đó đang bận nên tránh ra.</p>
+<h2 id="s4"><span class="n">4</span> Consistent hashing</h2>
+<p>Dùng <code>hash(key) % n</code> thì khi thêm một máy, gần như mọi khoá đổi chỗ và cache trượt hàng loạt. Consistent hashing đặt máy và khoá lên một vòng tròn: thêm một máy chỉ di chuyển khoảng 1/n số khoá.</p>
+<div class="code"><div class="cb"><span>js</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createHash</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'node:crypto'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">bam</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">s</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">createHash</span><span class="p">(</span><span class="s1">'md5'</span><span class="p">).</span><span class="nx">update</span><span class="p">(</span><span class="nx">s</span><span class="p">).</span><span class="nx">digest</span><span class="p">().</span><span class="nx">readUInt32BE</span><span class="p">(</span><span class="mf">0</span><span class="p">);</span>
+<span class="kd">function</span><span class="w"> </span><span class="nx">taoVong</span><span class="p">(</span><span class="nx">may</span><span class="p">,</span><span class="w"> </span><span class="nx">diemAo</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">200</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">vong</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">may</span><span class="p">.</span><span class="nx">flatMap</span><span class="p">((</span><span class="nx">m</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nb">Array</span><span class="p">.</span><span class="kr">from</span><span class="p">({</span><span class="w"> </span><span class="nx">length</span><span class="o">:</span><span class="w"> </span><span class="nx">diemAo</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">(</span><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">k</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">[</span><span class="nx">bam</span><span class="p">(</span><span class="sb">`</span><span class="si">${</span><span class="nx">m</span><span class="si">}</span><span class="sb">#</span><span class="si">${</span><span class="nx">k</span><span class="si">}</span><span class="sb">`</span><span class="p">),</span><span class="w"> </span><span class="nx">m</span><span class="p">]));</span>
+<span class="w">  </span><span class="nx">vong</span><span class="p">.</span><span class="nx">sort</span><span class="p">((</span><span class="nx">a</span><span class="p">,</span><span class="w"> </span><span class="nx">b</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">a</span><span class="p">[</span><span class="mf">0</span><span class="p">]</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nx">b</span><span class="p">[</span><span class="mf">0</span><span class="p">]);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="nx">khoa</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="nx">vong</span><span class="p">.</span><span class="nx">find</span><span class="p">(([</span><span class="nx">h</span><span class="p">])</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">h</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="nx">bam</span><span class="p">(</span><span class="nx">khoa</span><span class="p">))</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="nx">vong</span><span class="p">[</span><span class="mf">0</span><span class="p">])[</span><span class="mf">1</span><span class="p">];</span>
+<span class="p">}</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">khoa</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">Array</span><span class="p">.</span><span class="kr">from</span><span class="p">({</span><span class="w"> </span><span class="nx">length</span><span class="o">:</span><span class="w"> </span><span class="mf">1000</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">(</span><span class="nx">_</span><span class="p">,</span><span class="w"> </span><span class="nx">n</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="sb">`user:</span><span class="si">${</span><span class="nx">n</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">doiCho</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">f</span><span class="p">,</span><span class="w"> </span><span class="nx">g</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">khoa</span><span class="p">.</span><span class="nx">filter</span><span class="p">((</span><span class="nx">k</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">f</span><span class="p">(</span><span class="nx">k</span><span class="p">)</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="nx">g</span><span class="p">(</span><span class="nx">k</span><span class="p">)).</span><span class="nx">length</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">vong4</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">taoVong</span><span class="p">([</span><span class="s1">'a'</span><span class="p">,</span><span class="w"> </span><span class="s1">'b'</span><span class="p">,</span><span class="w"> </span><span class="s1">'c'</span><span class="p">,</span><span class="w"> </span><span class="s1">'d'</span><span class="p">]),</span><span class="w"> </span><span class="nx">vong5</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">taoVong</span><span class="p">([</span><span class="s1">'a'</span><span class="p">,</span><span class="w"> </span><span class="s1">'b'</span><span class="p">,</span><span class="w"> </span><span class="s1">'c'</span><span class="p">,</span><span class="w"> </span><span class="s1">'d'</span><span class="p">,</span><span class="w"> </span><span class="s1">'e'</span><span class="p">]);</span>
+<span class="nx">doiCho</span><span class="p">(</span><span class="nx">vong4</span><span class="p">,</span><span class="w"> </span><span class="nx">vong5</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mf">300</span><span class="w">               </span><span class="c1">// -&gt; true</span>
+<span class="nx">doiCho</span><span class="p">((</span><span class="nx">k</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">bam</span><span class="p">(</span><span class="nx">k</span><span class="p">)</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mf">4</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="nx">k</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">bam</span><span class="p">(</span><span class="nx">k</span><span class="p">)</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mf">5</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">700</span><span class="w"> </span><span class="c1">// -&gt; true</span>
+</pre></div>
+<h2 id="s5"><span class="n">5</span> Health check và rút máy êm</h2>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Triển khai mà không rớt request nào" viewBox="0 0 672 249"><defs><marker id="g4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="112.0" y1="36" x2="112.0" y2="249" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="37.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="112.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Load balancer</text><line x1="336.0" y1="36" x2="336.0" y2="249" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="261.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="336.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">API cũ</text><line x1="560.0" y1="36" x2="560.0" y2="249" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="485.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="560.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">API mới</text><g class="st"><text x="336.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">GET /ready</text><line x1="113.0" y1="70" x2="558.0" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b4)"/></g><g class="st"><text x="336.0" y="90" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">200, bắt đầu nhận request</text><line x1="559.0" y1="95" x2="114.0" y2="95" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g4)"/></g><g class="st"><rect x="14" y="108" width="644" height="22" rx="5" fill="var(--amber-b)" stroke="var(--amber)" stroke-opacity=".5"/><text x="336.0" y="123" font-size="10.8" fill="var(--amber)" text-anchor="middle">API cũ nhận SIGTERM</text></g><g class="st"><text x="224.0" y="149" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">/ready trả 503</text><line x1="335.0" y1="154" x2="114.0" y2="154" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g4)"/></g><g class="st"><path d="M112.0 167h18v14h-13" fill="none" stroke="var(--violet)" stroke-width="1.4" marker-end="url(#v4)"/><text x="137.0" y="178" font-size="10.8" fill="var(--violet)" text-anchor="start" class="h">ngừng gửi request mới</text></g><g class="st"><path d="M336.0 193h18v14h-13" fill="none" stroke="var(--violet)" stroke-width="1.4" marker-end="url(#v4)"/><text x="361.0" y="204" font-size="10.8" fill="var(--violet)" text-anchor="start" class="h">xử lý nốt request đang dở</text></g><g class="st"><path d="M336.0 219h18v14h-13" fill="none" stroke="var(--violet)" stroke-width="1.4" marker-end="url(#v4)"/><text x="361.0" y="230" font-size="10.8" fill="var(--violet)" text-anchor="start" class="h">thoát</text></g></svg></div><figcaption><b>Hình 4.</b> Triển khai mà không rớt request nào</figcaption></figure>
+
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createServer</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'node:http'</span><span class="p">;</span>
+
+<span class="kd">let</span><span class="w"> </span><span class="nx">dangTat</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">server</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createServer</span><span class="p">((</span><span class="nx">req</span><span class="p">,</span><span class="w"> </span><span class="nx">res</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">req</span><span class="p">.</span><span class="nx">url</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s1">'/ready'</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">writeHead</span><span class="p">(</span><span class="nx">dangTat</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">503</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kt">200</span><span class="p">).</span><span class="nx">end</span><span class="p">();</span><span class="w"> </span><span class="k">return</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="nx">setTimeout</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">end</span><span class="p">(</span><span class="s1">'xong'</span><span class="p">),</span><span class="w"> </span><span class="mf">200</span><span class="p">);</span>
+<span class="p">});</span>
+<span class="nx">server</span><span class="p">.</span><span class="nx">listen</span><span class="p">(</span><span class="mf">3000</span><span class="p">);</span>
+
+<span class="nx">process</span><span class="p">.</span><span class="nx">on</span><span class="p">(</span><span class="s1">'SIGTERM'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">dangTat</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span><span class="w">                                     </span><span class="c1">// 1. báo load balancer ngừng gửi</span>
+<span class="w">  </span><span class="nx">setTimeout</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">server</span><span class="p">.</span><span class="nx">close</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">process</span><span class="p">.</span><span class="nx">exit</span><span class="p">(</span><span class="mf">0</span><span class="p">));</span><span class="w">              </span><span class="c1">// 2. xử lý nốt rồi thoát</span>
+<span class="w">    </span><span class="nx">setTimeout</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">process</span><span class="p">.</span><span class="nx">exit</span><span class="p">(</span><span class="mf">1</span><span class="p">),</span><span class="w"> </span><span class="mf">20</span><span class="nx">_000</span><span class="p">).</span><span class="nx">unref</span><span class="p">();</span><span class="w">  </span><span class="c1">// 3. quá lâu thì ép dừng</span>
+<span class="w">  </span><span class="p">},</span><span class="w"> </span><span class="mf">6000</span><span class="p">);</span><span class="w">                                           </span><span class="c1">// dài hơn một chu kỳ health check</span>
+<span class="p">});</span>
+</pre></div>
+<h2 id="s6"><span class="n">6</span> Phiên đăng nhập</h2>
+<p><strong>Sticky session</strong> gắn người dùng với một máy (qua cookie). Tiện nhưng tải lệch, và máy chết là mất phiên. Tốt hơn: để API <strong>không giữ trạng thái</strong>, phiên nằm trong Redis hoặc token.</p>
+<p>WebSocket là ngoại lệ hợp lý: kết nối vốn đã gắn với một máy. Các máy trao đổi tin với nhau qua Redis Pub/Sub.</p>
+<h2 id="s7"><span class="n">7</span> Cấu hình Nginx</h2>
+<div class="code"><div class="cb"><span>nginx</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">upstream</span><span class="w"> </span><span class="s">api</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kn">least_conn</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">server</span><span class="w"> </span><span class="n">10.0.0.11</span><span class="p">:</span><span class="mi">3000</span><span class="w"> </span><span class="s">max_fails=3</span><span class="w"> </span><span class="s">fail_timeout=10s</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">server</span><span class="w"> </span><span class="n">10.0.0.12</span><span class="p">:</span><span class="mi">3000</span><span class="w"> </span><span class="s">max_fails=3</span><span class="w"> </span><span class="s">fail_timeout=10s</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">server</span><span class="w"> </span><span class="n">10.0.0.13</span><span class="p">:</span><span class="mi">3000</span><span class="w"> </span><span class="s">backup</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="k">server</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kn">listen</span><span class="w"> </span><span class="mi">80</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">location</span><span class="w"> </span><span class="s">/</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kn">proxy_pass</span><span class="w"> </span><span class="s">http://api</span><span class="p">;</span>
+<span class="w">        </span><span class="kn">proxy_next_upstream</span><span class="w"> </span><span class="s">error</span><span class="w"> </span><span class="s">timeout</span><span class="w"> </span><span class="s">http_502</span><span class="p">;</span><span class="w">   </span><span class="c1"># lỗi thì thử máy khác</span>
+<span class="w">        </span><span class="kn">proxy_next_upstream_tries</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+<p>Mặc định Nginx không tự gửi lại request ghi như <code>POST</code> sang máy khác khi đã gửi đi một phần, để tránh làm hai lần.</p>
+<h2 id="s8"><span class="n">8</span> Load balancer có là điểm hỏng đơn lẻ?</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;l1&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;l2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;l1&quot;, &quot;b&quot;: &quot;a&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;l1&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;l2&quot;, &quot;b&quot;: &quot;a&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;l2&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-gray" data-id="d" data-r="0"><b>DNS</b><span>GeoDNS, Anycast</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-violet" data-id="l1" data-r="1"><b>LB zone A</b><span>đang chạy</span></div></div><div class="cl"><div class="nd k-violet" data-id="l2" data-r="1"><b>LB zone B</b><span>đang chạy</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="a" data-r="2"><b>API × 3</b></div></div><div class="cl"><div class="nd k-green" data-id="b" data-r="2"><b>API × 3</b></div></div></div></div></div><figcaption><b>Hình 5.</b> Dự phòng ở chính tầng cân bằng tải</figcaption></figure>
+
+<p>Dịch vụ của cloud đã lo sẵn phần này. Tự dựng thì cần hai máy chung một IP ảo bằng keepalived.</p>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Health check trả 200 dù ứng dụng không phục vụ được. Ngược lại, <code>/ready</code> kiểm tra quá nhiều thứ khiến mọi máy bị loại cùng lúc khi một dịch vụ phụ chậm.</li>
+<li>Quên đọc <code>X-Forwarded-For</code>: mọi người dùng có cùng IP của load balancer, rate limit chặn nhầm tất cả.</li>
+<li>Thử lại ở mọi tầng: 3 × 3 × 3 = 27 lần gọi, đánh sập dịch vụ đang yếu.</li>
+<li>Hai máy, mỗi máy chạy 80% tải: một máy chết thì máy kia gánh 160%.</li>
+</ul>
+</div>
+<h2 id="s9"><span class="n">9</span> Mô phỏng: một máy chết</h2>
+
+<figure class="trf"><div class="fs"><div class="trace" data-s="[{&quot;l&quot;: [1], &quot;v&quot;: [[&quot;A&quot;, &quot;B&quot;, &quot;C&quot;], [&quot;khoẻ&quot;], [&quot;0%&quot;]], &quot;t&quot;: &quot;Mỗi máy một phần ba.&quot;}, {&quot;l&quot;: [2], &quot;v&quot;: [[&quot;A&quot;, &quot;B&quot;, &quot;C&quot;], [&quot;treo, chưa ai biết&quot;], [&quot;khoảng 33%&quot;]], &quot;t&quot;: &quot;Khoảng hở giữa lúc hỏng và lúc bị phát hiện là nguy hiểm nhất.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;A&quot;, &quot;B&quot;, &quot;C&quot;], [&quot;hỏng 2 lần&quot;], [&quot;gần 0% nếu có thử lại&quot;]], &quot;t&quot;: &quot;&lt;code&gt;proxy_next_upstream&lt;/code&gt; chuyển request lỗi sang máy khác, che được phần lớn khoảng hở.&quot;}, {&quot;l&quot;: [4], &quot;v&quot;: [[&quot;A&quot;, &quot;C&quot;], [&quot;bị loại&quot;], [&quot;0%&quot;]], &quot;t&quot;: &quot;A và C mỗi máy gánh thêm 50%. Nếu trước đó đã chạy 80% tải thì giờ là 120% và sập theo.&quot;}, {&quot;l&quot;: [5], &quot;v&quot;: [[&quot;A&quot;, &quot;B&quot;, &quot;C&quot;], [&quot;trở lại&quot;], [&quot;0%&quot;]], &quot;t&quot;: &quot;Nên tăng tải từ từ cho máy vừa quay lại vì cache của nó còn trống.&quot;}]"><pre class="tc hl"><span class="ln" data-n="1"><i>1</i>Bình thường</span><span class="ln" data-n="2"><i>2</i>Máy B treo ở giây thứ 1</span><span class="ln" data-n="3"><i>3</i>Kiểm tra ở giây 5, 10</span><span class="ln" data-n="4"><i>4</i>Kiểm tra ở giây 15: lần hỏng thứ ba</span><span class="ln" data-n="5"><i>5</i>B hồi phục, đạt 2 lần kiểm tra liên tiếp</span></pre><div class="tg" style="--n:3"><div class="tcl k-blue"><h4>Nhận request</h4><div class="tv"></div></div><div class="tcl k-green"><h4>Máy B</h4><div class="tv"></div></div><div class="tcl k-violet"><h4>Khách gặp lỗi</h4><div class="tv"></div></div></div><p class="tn" aria-live="polite"></p><div class="ctl"><button type="button" data-a="p">Bước trước</button><button type="button" data-a="n" class="pri">Bước tiếp</button><span class="tk"></span></div></div></div><figcaption><b>Hình 6.</b> Health check mỗi 5 giây, hỏng 3 lần liên tiếp thì loại</figcaption></figure>
+
+<h2 id="s10"><span class="n">10</span> Làm từng bước: thử ba máy trên laptop</h2>
+<h3 id="s10.1"><span class="n">10.1</span> Dựng ba bản API giống nhau</h3>
+<div class="code"><div class="cb"><span>yaml</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nt">services</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">api</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">build</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">.</span>
+<span class="w">    </span><span class="nt">deploy</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> replicas</span><span class="p">:</span><span class="w"> </span><span class="nv">3</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">environment</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> NODE_ENV</span><span class="p">:</span><span class="w"> </span><span class="nv">production</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">lb</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nginx:1.30-alpine</span>
+<span class="w">    </span><span class="nt">ports</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"8080:80"</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">volumes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"./lb.conf:/etc/nginx/conf.d/default.conf:ro"</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">depends_on</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">api</span><span class="p p-Indicator">]</span>
+</pre></div>
+<p>Cho mỗi bản trả về <code>os.hostname()</code> trong header <code>x-may</code> để biết ai trả lời.</p>
+<h3 id="s10.2"><span class="n">10.2</span> Xem tải được chia</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="k">$(</span>seq<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">9</span><span class="k">)</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>curl<span class="w"> </span>-s<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-D<span class="w"> </span>-<span class="w"> </span>localhost:8080/<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-i<span class="w"> </span>x-may<span class="p">;</span><span class="w"> </span><span class="k">done</span>
+</pre></div>
+<h3 id="s10.3"><span class="n">10.3</span> Bắn tải và giết một máy</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npx<span class="w"> </span>autocannon<span class="w"> </span>-c<span class="w"> </span><span class="m">50</span><span class="w"> </span>-d<span class="w"> </span><span class="m">30</span><span class="w"> </span>http://localhost:8080/
+</pre></div>
+<p>Trong lúc lệnh trên chạy, mở cửa sổ khác:</p>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">docker<span class="w"> </span><span class="nb">kill</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span>docker<span class="w"> </span>compose<span class="w"> </span>ps<span class="w"> </span>-q<span class="w"> </span>api<span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-1<span class="k">)</span><span class="s2">"</span>
+</pre></div>
+<p>Đọc dòng <code>non 2xx responses</code>. Thêm <code>proxy_next_upstream error timeout http_502;</code> rồi thử lại và so hai con số.</p>
+<h3 id="s10.4"><span class="n">10.4</span> Triển khai lại không rớt request</h3>
+<p>Thêm xử lý <code>SIGTERM</code> như mục 5, bắn tải và chạy <code>docker compose up -d --no-deps --build api</code>. Mục tiêu: không có lỗi nào. Khi chạy thật, cơ chế này do <a href="41-kubernetes.html">Kubernetes</a> hoặc dịch vụ của cloud lo.</p>
+<h2 id="s11"><span class="n">11</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Chạy ba bản API sau Nginx, tắt một bản khi đang bắn tải bằng <code>autocannon</code>.</li>
+<li>So độ trễ p99 của round robin và least connections khi 5% request rất chậm.</li>
+<li>Tính số máy cần để mất một zone vẫn đủ tải.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Gợi ý bài 3</div>
+<p>Cần tổng công suất N ở 3 zone, mất một zone còn 2/3. Vậy phải cấp tổng cộng 1,5N, tức mỗi máy chạy tối đa khoảng 66% tải lúc cao điểm.</p>
+</div>
+<h2 id="s12"><span class="n">12</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Request dài ngắn rất khác nhau (tải file lẫn API nhỏ). Thuật toán nào hợp hơn?</legend><button type="button" data-ok="0">Round robin</button><button type="button" data-ok="1">Least connections</button><button type="button" data-ok="0">Chọn máy đầu tiên</button><p class="why" hidden>Chia đều số lượt không có nghĩa là chia đều công việc.</p></fieldset><fieldset><legend>Đăng nhập xong thỉnh thoảng bị văng ra khi có ba máy chủ. Nguyên nhân?</legend><button type="button" data-ok="1">Phiên lưu trong RAM của từng máy</button><button type="button" data-ok="0">Load balancer quá chậm</button><button type="button" data-ok="0">Cookie quá dài</button><p class="why" hidden>Đưa phiên sang Redis hoặc dùng token để máy nào cũng trả lời được.</p></fieldset><fieldset><legend>Hai máy cùng chạy ở 70% tải. Một máy hỏng thì sao?</legend><button type="button" data-ok="0">Vẫn ổn</button><button type="button" data-ok="1">Máy còn lại phải gánh 140% nên quá tải</button><button type="button" data-ok="0">Load balancer tự thêm máy ngay lập tức</button><p class="why" hidden>Dự phòng chỉ có tác dụng khi phần còn lại đủ sức gánh. Hai máy thì mỗi máy nên dưới 50%.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://nginx.org/en/docs/http/load_balancing.html">Nginx Load Balancing</a>, <a target="_blank" rel="noopener" href="https://samwho.dev/load-balancing/">Load Balancing của Sam Rose</a>, bài minh hoạ tương tác rất hay.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="72-caching.html"><span>Bài trước</span><b>Caching</b></a><a class="nx" href="74-lighthouse.html"><span>Bài tiếp theo</span><b>Lighthouse</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

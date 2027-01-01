@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sentry | Full-stack tutorial</title>
+<meta name="description" content="Bắt lỗi trên production: ngữ cảnh, source map, release, cảnh báo và quyền riêng tư">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s11" data-n="78">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">11.5 Sentry</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">11. Performance &amp; Monitoring, hiệu năng và giám sát</p><h1>Sentry</h1><p class="vi">Bắt lỗi trên production: ngữ cảnh, source map, release, cảnh báo và quyền riêng tư</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="74-lighthouse.html" data-n="74">Lighthouse</a></li><li><a href="75-core-web-vitals.html" data-n="75">Web Vitals</a></li><li><a href="76-seo.html" data-n="76">SEO</a></li><li><a href="77-cdn.html" data-n="77">CDN</a></li><li><a href="78-sentry.html" aria-current=page data-n="78">Sentry</a></li><li><a href="79-prometheus.html" data-n="79">Prometheus</a></li><li><a href="80-grafana.html" data-n="80">Grafana</a></li><li><a href="81-opentelemetry.html" data-n="81">OpenTelemetry</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Người dùng hiếm khi báo lỗi</a></li><li><a href="#s2">Cài cho Node.js</a></li><li><a href="#s3">Cài cho React</a></li><li><a href="#s4">Source map: từ <code>a.js:1:48213</code> thành <code>GioHang.tsx:42</code></a></li><li><a href="#s5">Thêm ngữ cảnh khi tự bắt lỗi</a></li><li><a href="#s6">Cảnh báo có ích</a></li><li><a href="#s7">Thử ngay: lọc dữ liệu riêng trước khi gửi</a></li><li><a href="#s8">Làm từng bước: từ cảnh báo tới bản vá trong 20 phút</a></li><li><a href="#s9">Thực hành và ôn tập</a></li><li><a href="#s10">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Theo dõi</div><div class="lf"><span>Trace, span</span><span>Session replay</span></div></div><div class="br k-rose"><div class="bl">Xử lý</div><div class="lf"><span>Gom nhóm issue</span><span>Cảnh báo</span><span>Suspect commit</span></div></div><div class="br k-teal"><div class="bl">Riêng tư</div><div class="lf"><span>Lọc dữ liệu</span><span>Tỉ lệ lấy mẫu</span></div></div></div><div class="ct">Sentry</div><div class="sd r"><div class="br k-blue"><div class="bl">Bắt lỗi</div><div class="lf"><span>Exception tự động</span><span>captureException</span><span>React error boundary</span></div></div><div class="br k-green"><div class="bl">Ngữ cảnh</div><div class="lf"><span>Breadcrumb</span><span>User, tag</span><span>Release, môi trường</span></div></div><div class="br k-violet"><div class="bl">Source map</div><div class="lf"><span>Stack trace đọc được</span><span>Tải lên khi build</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Sentry</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Người dùng hiếm khi báo lỗi</h2>
+<p>Phần lớn người gặp lỗi chỉ rời đi. Sentry ghi lại từng lỗi kèm stack trace, trình duyệt, các bước vừa làm, rồi <strong>gom</strong> hàng nghìn lần xảy ra thành một issue để bạn biết cái gì cần sửa trước.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-red" data-id="a" data-r="0"><b>Lỗi trong trình duyệt</b><span>hoặc server</span></div></div><div class="cl"><div class="nd k-blue" data-id="b" data-r="0"><b>SDK thêm ngữ cảnh</b><span>lọc dữ liệu riêng</span></div></div><div class="cl"><div class="nd k-violet" data-id="c" data-r="0"><b>Sentry gom nhóm</b><span>1 issue, 1.240 lần</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="e" data-r="1"><b>Sửa, phát hành 1.4.1</b><span>tự đánh dấu đã xử lý</span></div></div><div class="cl"></div><div class="cl"><div class="nd k-amber" data-id="d" data-r="1"><b>Cảnh báo</b><span>Slack, email</span></div></div></div></div></div><figcaption><b>Hình 2.</b> Từ lỗi của người dùng tới bản sửa</figcaption></figure>
+
+
+<section class="play pc" data-k="js"><div class="ph"><b>Sentry gom nhóm lỗi thế nào? Bản rút gọn của ý tưởng</b><span>Sửa rồi bấm Chạy</span></div><div class="pb"><textarea id="play50" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="17">const suKien = [
+  { loi: &#x27;TypeError&#x27;, msg: &quot;Cannot read &#x27;gia&#x27; of undefined&quot;, ham: &#x27;tinhTong@GioHang.tsx&#x27;, user: 1, ban: &#x27;1.4.0&#x27; },
+  { loi: &#x27;TypeError&#x27;, msg: &quot;Cannot read &#x27;gia&#x27; of undefined&quot;, ham: &#x27;tinhTong@GioHang.tsx&#x27;, user: 2, ban: &#x27;1.4.0&#x27; },
+  { loi: &#x27;Error&#x27;, msg: &#x27;Không tìm thấy đơn 1042&#x27;, ham: &#x27;layDon@don.ts&#x27;, user: 3, ban: &#x27;1.3.9&#x27; },
+  { loi: &#x27;Error&#x27;, msg: &#x27;Không tìm thấy đơn 2077&#x27;, ham: &#x27;layDon@don.ts&#x27;, user: 3, ban: &#x27;1.4.0&#x27; },
+  { loi: &#x27;TypeError&#x27;, msg: &quot;Cannot read &#x27;gia&#x27; of undefined&quot;, ham: &#x27;veBang@BaoCao.tsx&#x27;, user: 9, ban: &#x27;1.4.0&#x27; },
+];
+// Dấu vân tay: loại lỗi + vị trí trong code, không dùng thông báo vì nó chứa số thay đổi
+const vanTay = (e) =&gt; `${e.loi} | ${e.ham}`;
+
+const nhom = Map.groupBy ? Map.groupBy(suKien, vanTay)
+  : suKien.reduce((m, e) =&gt; m.set(vanTay(e), [...(m.get(vanTay(e)) ?? []), e]), new Map());
+for (const [k, ds] of nhom) {
+  const nguoi = new Set(ds.map(e =&gt; e.user)).size, dau = ds.map(e =&gt; e.ban).sort()[0];
+  console.log(`${k}\n   ${ds.length} lần, ${nguoi} người, xuất hiện từ bản ${dau}`);
+}</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<p>Hai lỗi <code>Không tìm thấy đơn</code> có chữ khác nhau nhưng cùng một chỗ trong code, nên là một issue. Hai lỗi <code>TypeError</code> giống hệt chữ nhưng ở hai hàm khác nhau, nên là hai issue.</p>
+<h2 id="s2"><span class="n">2</span> Cài cho Node.js</h2>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// instrument.ts: phải nạp TRƯỚC mọi module khác</span>
+<span class="k">import</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">Sentry</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@sentry/node'</span><span class="p">;</span>
+
+<span class="nx">Sentry</span><span class="p">.</span><span class="nx">init</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">dsn</span><span class="o">:</span><span class="w"> </span><span class="kt">process.env.SENTRY_DSN</span><span class="p">,</span><span class="w">                      </span><span class="c1">// không có DSN thì SDK không gửi gì</span>
+<span class="w">  </span><span class="nx">environment</span><span class="o">:</span><span class="w"> </span><span class="kt">process.env.APP_ENV</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s1">'development'</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">release</span><span class="o">:</span><span class="w"> </span><span class="kt">process.env.GIT_SHA</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">tracesSampleRate</span><span class="o">:</span><span class="w"> </span><span class="kt">0.1</span><span class="p">,</span><span class="w">                            </span><span class="c1">// lấy mẫu 10% request để đo hiệu năng</span>
+<span class="w">  </span><span class="nx">beforeSend</span><span class="p">(</span><span class="nx">event</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">event</span><span class="p">.</span><span class="nx">request</span><span class="o">?</span><span class="p">.</span><span class="nx">headers</span><span class="p">)</span><span class="w"> </span><span class="ow">delete</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">request</span><span class="p">.</span><span class="nx">headers</span><span class="p">[</span><span class="s1">'authorization'</span><span class="p">];</span>
+<span class="w">    </span><span class="ow">delete</span><span class="w"> </span><span class="nx">event</span><span class="p">.</span><span class="nx">request</span><span class="o">?</span><span class="p">.</span><span class="nx">cookies</span><span class="p">;</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">event</span><span class="p">;</span><span class="w">                                   </span><span class="c1">// trả null để bỏ hẳn sự kiện</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">});</span>
+</pre></div>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">Sentry</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@sentry/node'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">express</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'express'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">app</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">express</span><span class="p">();</span>
+<span class="nx">app</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s1">'/orders/:id'</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">req</span><span class="p">,</span><span class="w"> </span><span class="nx">res</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">Sentry</span><span class="p">.</span><span class="nx">setTag</span><span class="p">(</span><span class="s1">'khu_vuc'</span><span class="p">,</span><span class="w"> </span><span class="s1">'don-hang'</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">Sentry</span><span class="p">.</span><span class="nx">setUser</span><span class="p">({</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">String</span><span class="p">(</span><span class="nx">res</span><span class="p">.</span><span class="nx">locals</span><span class="p">.</span><span class="nx">userId</span><span class="p">)</span><span class="w"> </span><span class="p">});</span><span class="w">          </span><span class="c1">// id là đủ, không gửi email</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">don</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">layDon</span><span class="p">(</span><span class="nb">Number</span><span class="p">(</span><span class="nx">req</span><span class="p">.</span><span class="nx">params</span><span class="p">.</span><span class="nx">id</span><span class="p">));</span>
+<span class="w">  </span><span class="nx">res</span><span class="p">.</span><span class="nx">json</span><span class="p">(</span><span class="nx">don</span><span class="p">);</span>
+<span class="p">});</span>
+<span class="nx">Sentry</span><span class="p">.</span><span class="nx">setupExpressErrorHandler</span><span class="p">(</span><span class="nx">app</span><span class="p">);</span><span class="w">                         </span><span class="c1">// sau mọi route</span>
+<span class="nx">app</span><span class="p">.</span><span class="nx">listen</span><span class="p">(</span><span class="mf">3000</span><span class="p">);</span>
+
+<span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">layDon</span><span class="p">(</span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nb">Number</span><span class="p">.</span><span class="nx">isInteger</span><span class="p">(</span><span class="nx">id</span><span class="p">))</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s1">'Mã đơn không hợp lệ'</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="w"> </span><span class="p">};</span>
+<span class="p">}</span>
+</pre></div>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">node<span class="w"> </span>--import<span class="w"> </span>./dist/instrument.js<span class="w"> </span>dist/server.js
+</pre></div>
+<h2 id="s3"><span class="n">3</span> Cài cho React</h2>
+<div class="code"><div class="cb"><span>tsx</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">Sentry</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@sentry/react'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createRoot</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'react-dom/client'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">App</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./App'</span><span class="p">;</span>
+
+<span class="nx">Sentry</span><span class="p">.</span><span class="nx">init</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">dsn</span><span class="o">:</span><span class="w"> </span><span class="kt">import.meta.env.VITE_SENTRY_DSN</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">release</span><span class="o">:</span><span class="w"> </span><span class="kt">import.meta.env.VITE_GIT_SHA</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">integrations</span><span class="o">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="nx">Sentry</span><span class="p">.</span><span class="nx">browserTracingIntegration</span><span class="p">(),</span>
+<span class="w">    </span><span class="nx">Sentry</span><span class="p">.</span><span class="nx">replayIntegration</span><span class="p">({</span><span class="w"> </span><span class="nx">maskAllText</span><span class="o">:</span><span class="w"> </span><span class="kt">true</span><span class="p">,</span><span class="w"> </span><span class="nx">blockAllMedia</span><span class="o">:</span><span class="w"> </span><span class="kt">true</span><span class="w"> </span><span class="p">}),</span>
+<span class="w">  </span><span class="p">],</span>
+<span class="w">  </span><span class="nx">tracesSampleRate</span><span class="o">:</span><span class="w"> </span><span class="kt">0.1</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">replaysSessionSampleRate</span><span class="o">:</span><span class="w"> </span><span class="kt">0</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">replaysOnErrorSampleRate</span><span class="o">:</span><span class="w"> </span><span class="kt">0.5</span><span class="p">,</span><span class="w">                  </span><span class="c1">// chỉ ghi lại phiên có lỗi</span>
+<span class="w">  </span><span class="nx">ignoreErrors</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'ResizeObserver loop'</span><span class="p">],</span>
+<span class="p">});</span>
+
+<span class="nx">createRoot</span><span class="p">(</span><span class="nb">document</span><span class="p">.</span><span class="nx">getElementById</span><span class="p">(</span><span class="s1">'root'</span><span class="p">)</span><span class="o">!</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">onUncaughtError</span><span class="o">:</span><span class="w"> </span><span class="kt">Sentry.reactErrorHandler</span><span class="p">(),</span>
+<span class="w">  </span><span class="nx">onCaughtError</span><span class="o">:</span><span class="w"> </span><span class="kt">Sentry.reactErrorHandler</span><span class="p">(),</span>
+<span class="p">}).</span><span class="nx">render</span><span class="p">(</span>
+<span class="w">  </span><span class="p">&lt;</span><span class="nt">Sentry</span><span class="p">.</span><span class="na">ErrorBoundary</span><span class="w"> </span><span class="na">fallback</span><span class="o">=</span><span class="p">{&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">role</span><span class="o">=</span><span class="s">"alert"</span><span class="p">&gt;</span><span class="nx">Có</span><span class="w"> </span><span class="nx">lỗi</span><span class="w"> </span><span class="nx">xảy</span><span class="w"> </span><span class="nx">ra</span><span class="p">.</span><span class="w"> </span><span class="nx">Tải</span><span class="w"> </span><span class="nx">lại</span><span class="w"> </span><span class="nx">trang</span><span class="w"> </span><span class="nx">giúp</span><span class="w"> </span><span class="nx">chúng</span><span class="w"> </span><span class="nx">tôi</span><span class="w"> </span><span class="nx">nhé</span><span class="p">.&lt;/</span><span class="nt">p</span><span class="p">&gt;}&gt;</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">App</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">  </span><span class="p">&lt;/</span><span class="nt">Sentry</span><span class="p">.</span><span class="na">ErrorBoundary</span><span class="p">&gt;,</span>
+<span class="p">);</span>
+</pre></div>
+<p>DSN không phải bí mật, đặt trong frontend được. <strong>Auth token</strong> để tải source map thì phải giữ kín.</p>
+<h2 id="s4"><span class="n">4</span> Source map: từ <code>a.js:1:48213</code> thành <code>GioHang.tsx:42</code></h2>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// vite.config.ts</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">sentryVitePlugin</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@sentry/vite-plugin'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">react</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@vitejs/plugin-react'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineConfig</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'vite'</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="nx">defineConfig</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">build</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">sourcemap</span><span class="o">:</span><span class="w"> </span><span class="s1">'hidden'</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">plugins</span><span class="o">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="nx">react</span><span class="p">(),</span>
+<span class="w">    </span><span class="nx">sentryVitePlugin</span><span class="p">({</span>
+<span class="w">      </span><span class="nx">org</span><span class="o">:</span><span class="w"> </span><span class="s1">'cong-ty'</span><span class="p">,</span><span class="w"> </span><span class="nx">project</span><span class="o">:</span><span class="w"> </span><span class="s1">'web'</span><span class="p">,</span><span class="w"> </span><span class="nx">authToken</span><span class="o">:</span><span class="w"> </span><span class="kt">process.env.SENTRY_AUTH_TOKEN</span><span class="p">,</span>
+<span class="w">      </span><span class="nx">sourcemaps</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">filesToDeleteAfterUpload</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'dist/**/*.map'</span><span class="p">]</span><span class="w"> </span><span class="p">},</span><span class="w">     </span><span class="c1">// không đưa lên web công khai</span>
+<span class="w">    </span><span class="p">}),</span>
+<span class="w">  </span><span class="p">],</span>
+<span class="p">});</span>
+</pre></div>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Source map chỉ nằm ở Sentry" viewBox="0 0 672 215"><defs><marker id="g3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="112.0" y1="36" x2="112.0" y2="215" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="37.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="112.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">CI</text><line x1="336.0" y1="36" x2="336.0" y2="215" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="261.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="336.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">Sentry</text><line x1="560.0" y1="36" x2="560.0" y2="215" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="485.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="560.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">Trình duyệt</text><g class="st"><path d="M112.0 58h18v14h-13" fill="none" stroke="var(--violet)" stroke-width="1.4" marker-end="url(#v3)"/><text x="137.0" y="69" font-size="10.8" fill="var(--violet)" text-anchor="start" class="h">vite build, sinh .js và .map</text></g><g class="st"><text x="224.0" y="91" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">tải .map kèm mã release</text><line x1="113.0" y1="96" x2="334.0" y2="96" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><path d="M112.0 109h18v14h-13" fill="none" stroke="var(--violet)" stroke-width="1.4" marker-end="url(#v3)"/><text x="137.0" y="120" font-size="10.8" fill="var(--violet)" text-anchor="start" class="h">xoá .map rồi mới triển khai</text></g><g class="st"><text x="448.0" y="142" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">lỗi tại index-9f3a.js:1:48213</text><line x1="559.0" y1="147" x2="338.0" y2="147" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><path d="M336.0 160h18v14h-13" fill="none" stroke="var(--violet)" stroke-width="1.4" marker-end="url(#v3)"/><text x="361.0" y="171" font-size="10.8" fill="var(--violet)" text-anchor="start" class="h">đối chiếu với .map</text></g><g class="st"><text x="224.0" y="193" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">hiện GioHang.tsx:42 và commit nghi ngờ</text><line x1="335.0" y1="198" x2="114.0" y2="198" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g3)"/></g></svg></div><figcaption><b>Hình 3.</b> Source map chỉ nằm ở Sentry</figcaption></figure>
+
+<h2 id="s5"><span class="n">5</span> Thêm ngữ cảnh khi tự bắt lỗi</h2>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">Sentry</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@sentry/node'</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">thanhToan</span><span class="p">(</span><span class="nx">donId</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">,</span><span class="w"> </span><span class="nx">thu</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="ow">void</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">Sentry</span><span class="p">.</span><span class="nx">addBreadcrumb</span><span class="p">({</span><span class="w"> </span><span class="nx">category</span><span class="o">:</span><span class="w"> </span><span class="s1">'thanh-toan'</span><span class="p">,</span><span class="w"> </span><span class="nx">message</span><span class="o">:</span><span class="w"> </span><span class="sb">`Bắt đầu đơn </span><span class="si">${</span><span class="nx">donId</span><span class="si">}</span><span class="sb">`</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nx">Sentry</span><span class="p">.</span><span class="nx">startSpan</span><span class="p">({</span><span class="w"> </span><span class="nx">name</span><span class="o">:</span><span class="w"> </span><span class="s1">'thu-tien'</span><span class="p">,</span><span class="w"> </span><span class="nx">op</span><span class="o">:</span><span class="w"> </span><span class="s1">'payment'</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">thu</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">Sentry</span><span class="p">.</span><span class="nx">captureException</span><span class="p">(</span><span class="nx">e</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">tags</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">buoc</span><span class="o">:</span><span class="w"> </span><span class="s1">'thu-tien'</span><span class="w"> </span><span class="p">},</span>
+<span class="w">      </span><span class="nx">extra</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">donId</span><span class="w"> </span><span class="p">},</span>
+<span class="w">      </span><span class="nx">fingerprint</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'thanh-toan'</span><span class="p">,</span><span class="w"> </span><span class="s1">'thu-tien'</span><span class="p">],</span><span class="w">     </span><span class="c1">// ép gom chung một nhóm</span>
+<span class="w">    </span><span class="p">});</span>
+<span class="w">    </span><span class="k">throw</span><span class="w"> </span><span class="nx">e</span><span class="p">;</span><span class="w">                                       </span><span class="c1">// ghi lại xong vẫn phải xử lý tiếp</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+<p>Chỉ báo lỗi <strong>bất ngờ</strong>. Người dùng nhập sai mật khẩu, 404, hết hàng là chuyện bình thường, không phải lỗi hệ thống.</p>
+<h2 id="s6"><span class="n">6</span> Cảnh báo có ích</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Nên báo ngay</th>
+<th>Gom lại xem hằng ngày</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Issue <strong>mới</strong> xuất hiện sau khi phát hành</td>
+<td>Lỗi cũ, ít người gặp</td>
+</tr>
+<tr>
+<td>Lỗi đã sửa mà quay lại (regression)</td>
+<td>Lỗi từ tiện ích trình duyệt</td>
+</tr>
+<tr>
+<td>Trên 100 người dùng bị ảnh hưởng trong 1 giờ</td>
+<td>Cảnh báo hiệu năng nhẹ</td>
+</tr>
+<tr>
+<td>Mọi lỗi ở luồng thanh toán</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>Báo quá nhiều thì mọi người tắt thông báo. Mỗi cảnh báo phải có người chịu trách nhiệm.</p>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Nạp SDK sau các module khác trên Node.js: trace thiếu dữ liệu. Dùng <code>--import</code>.</li>
+<li><code>catch (e) { console.log(e) }</code>: lỗi biến mất, Sentry không thấy.</li>
+<li>Gửi mật khẩu, số thẻ, nội dung chat vào <code>extra</code>.</li>
+<li><code>tracesSampleRate: 1</code> trên trang đông người: hết hạn mức trong một ngày.</li>
+<li>Danh sách 3.000 issue không ai đụng tới. Mỗi tuần dành 30 phút phân loại: sửa, bỏ qua có lý do, hoặc giao việc.</li>
+</ul>
+</div>
+<h2 id="s7"><span class="n">7</span> Thử ngay: lọc dữ liệu riêng trước khi gửi</h2>
+
+<section class="play pc" data-k="js"><div class="ph"><b>Viết beforeSend và kiểm tra nó như mọi hàm khác</b><span>Sửa rồi bấm Chạy</span></div><div class="pb"><textarea id="play51" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="21">const KHOA_CAM = /pass|mat_?khau|token|secret|authorization|cookie|the_?so/i;
+const CHE = [
+  [/\b0\d{9}\b/g, &#x27;[sdt]&#x27;],
+  [/[\w.+-]+@[\w-]+\.[\w.]+/g, &#x27;[email]&#x27;],
+  [/\b(?:\d[ -]?){13,16}\b/g, &#x27;[so-the]&#x27;],
+];
+function loc(v, khoa = &#x27;&#x27;) {
+  if (KHOA_CAM.test(khoa)) return &#x27;[đã che]&#x27;;
+  if (typeof v === &#x27;string&#x27;) return CHE.reduce((s, [r, t]) =&gt; s.replace(r, t), v);
+  if (Array.isArray(v)) return v.map((x) =&gt; loc(x));
+  if (v &amp;&amp; typeof v === &#x27;object&#x27;) return Object.fromEntries(Object.entries(v).map(([k, x]) =&gt; [k, loc(x, k)]));
+  return v;
+}
+const beforeSend = (event) =&gt; loc(event);
+
+console.log(beforeSend({
+  message: &#x27;Gửi SMS tới 0912345678 thất bại&#x27;,
+  request: { headers: { Authorization: &#x27;Bearer abc&#x27;, &#x27;user-agent&#x27;: &#x27;Chrome&#x27; } },
+  extra: { email: &#x27;lan@example.com&#x27;, matKhau: &#x27;123456&#x27;, donId: 42 },
+}));</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<p>Sentry cũng có bộ lọc ở phía máy chủ của họ, nhưng dữ liệu bị chặn ngay trong ứng dụng thì không bao giờ rời khỏi hệ thống của bạn.</p>
+<h2 id="s8"><span class="n">8</span> Làm từng bước: từ cảnh báo tới bản vá trong 20 phút</h2>
+
+<figure class="trf"><div class="fs"><div class="trace" data-s="[{&quot;l&quot;: [1], &quot;v&quot;: [[&quot;chưa có&quot;], [&quot;0&quot;], []], &quot;t&quot;: &quot;Mỗi lần phát hành gửi kèm mã &lt;code&gt;release&lt;/code&gt;. Thiếu nó thì mọi bước sau đều khó hơn.&quot;}, {&quot;l&quot;: [2], &quot;v&quot;: [[&quot;New&quot;], [&quot;14&quot;], [&quot;TypeError ở tinhTong&quot;]], &quot;t&quot;: &quot;Cảnh báo &amp;quot;issue mới trong bản mới nhất&amp;quot; ít ồn và đáng tin nhất.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;New&quot;], [&quot;31&quot;], [&quot;giỏ hàng có sản phẩm đã ngừng bán&quot;]], &quot;t&quot;: &quot;Breadcrumb cho thấy mọi người đều mở giỏ cũ từ hôm trước. Đó là điều kiện tái hiện.&quot;}, {&quot;l&quot;: [4], &quot;v&quot;: [[&quot;In progress&quot;], [&quot;40&quot;], [&quot;commit gây lỗi&quot;]], &quot;t&quot;: &quot;Sentry gợi ý commit nghi ngờ nhờ source map và liên kết với Git.&quot;}, {&quot;l&quot;: [5], &quot;v&quot;: [[&quot;Resolved in 1.4.1&quot;], [&quot;44&quot;], []], &quot;t&quot;: &quot;Đánh dấu theo bản phát hành: người còn dùng 1.4.0 gặp lỗi thì không mở lại issue.&quot;}, {&quot;l&quot;: [6], &quot;v&quot;: [[&quot;Resolved&quot;], [&quot;44&quot;], []], &quot;t&quot;: &quot;Nếu lỗi xuất hiện ở bản mới hơn, issue tự chuyển thành &lt;b&gt;regression&lt;/b&gt; và báo lại cho bạn.&quot;}]"><pre class="tc hl"><span class="ln" data-n="1"><i>1</i>14:02 Phát hành 1.4.0</span><span class="ln" data-n="2"><i>2</i>14:06 Cảnh báo: issue mới trong 1.4.0</span><span class="ln" data-n="3"><i>3</i>14:08 Mở issue, đọc breadcrumb</span><span class="ln" data-n="4"><i>4</i>14:15 Viết test tái hiện, sửa</span><span class="ln" data-n="5"><i>5</i>14:22 Phát hành 1.4.1</span><span class="ln" data-n="6"><i>6</i>Ba ngày sau: không có lần nào mới</span></pre><div class="tg" style="--n:3"><div class="tcl k-blue"><h4>Trạng thái</h4><div class="tv"></div></div><div class="tcl k-green"><h4>Số người gặp</h4><div class="tv"></div></div><div class="tcl k-violet"><h4>Bạn biết gì</h4><div class="tv"></div></div></div><p class="tn" aria-live="polite"></p><div class="ctl"><button type="button" data-a="p">Bước trước</button><button type="button" data-a="n" class="pri">Bước tiếp</button><span class="tk"></span></div></div></div><figcaption><b>Hình 4.</b> Một issue đi qua các trạng thái</figcaption></figure>
+
+<h3 id="s8.1"><span class="n">8.1</span> Tái hiện bằng test trước khi sửa</h3>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">expect</span><span class="p">,</span><span class="w"> </span><span class="nx">it</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'vitest'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">tinhTong</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./gio-hang'</span><span class="p">;</span>
+
+<span class="nx">it</span><span class="p">(</span><span class="s1">'bỏ qua sản phẩm đã ngừng bán trong giỏ cũ'</span><span class="p">,</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span><span class="nx">tinhTong</span><span class="p">([{</span><span class="w"> </span><span class="nx">sp</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">gia</span><span class="o">:</span><span class="w"> </span><span class="kt">100</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">sl</span><span class="o">:</span><span class="w"> </span><span class="kt">2</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">sp</span><span class="o">:</span><span class="w"> </span><span class="kt">undefined</span><span class="p">,</span><span class="w"> </span><span class="nx">sl</span><span class="o">:</span><span class="w"> </span><span class="kt">1</span><span class="w"> </span><span class="p">}])).</span><span class="nx">toBe</span><span class="p">(</span><span class="mf">200</span><span class="p">);</span>
+<span class="p">});</span>
+</pre></div>
+<h3 id="s8.2"><span class="n">8.2</span> Ghi tên issue vào commit</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"Bỏ qua sản phẩm ngừng bán khi tính tổng giỏ hàng</span>
+
+<span class="s2">Fixes WEB-3F2"</span>
+</pre></div>
+<p>Khi đã nối Sentry với kho Git, dòng <code>Fixes</code> tự đóng issue ở bản phát hành chứa commit đó.</p>
+<h3 id="s8.3"><span class="n">8.3</span> Sửa cả nguyên nhân gốc</h3>
+<p>Hỏi thêm: vì sao dữ liệu như vậy tới được giao diện? Có thể API nên lọc sẵn, và kiểu TypeScript nên ghi <code>sp</code> có thể <code>undefined</code>. Cách viết test ở bài <a href="47-unit-testing.html">Unit Testing</a>.</p>
+<h2 id="s9"><span class="n">9</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Tạo dự án miễn phí, ném một lỗi thử và xem stack trace trước, sau khi có source map.</li>
+<li>Viết <code>beforeSend</code> che số điện thoại trong thông báo lỗi.</li>
+<li>Đặt cảnh báo "issue mới trong release mới nhất".</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>Có log rồi còn cần Sentry?</strong> Log cho biết chuỗi sự kiện. Sentry gom nhóm lỗi, đếm số người bị ảnh hưởng, nối với commit và báo cho bạn.</p>
+<p><strong>Tự host được không?</strong> Được bằng Docker Compose, nhưng khá nặng. GlitchTip là lựa chọn nhẹ hơn, dùng chung SDK.</p>
+</div>
+<h2 id="s10"><span class="n">10</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Stack trace hiện <code>a.js:1:48213</code>. Thiếu gì?</legend><button type="button" data-ok="1">Source map của đúng bản phát hành</button><button type="button" data-ok="0">Quyền admin</button><button type="button" data-ok="0">Session replay</button><p class="why" hidden>Sentry cần source map để đổi vị trí trong file đã nén về dòng code gốc.</p></fieldset><fieldset><legend>Có nên đưa file <code>.map</code> lên web công khai?</legend><button type="button" data-ok="0">Nên, để Sentry tải về</button><button type="button" data-ok="1">Không, tải lên Sentry lúc build rồi xoá khỏi thư mục triển khai</button><button type="button" data-ok="0">Chỉ khi dùng React</button><p class="why" hidden>File <code>.map</code> chứa mã nguồn gốc của bạn.</p></fieldset><fieldset><legend>Người dùng nhập sai mật khẩu. Có gọi <code>captureException</code> không?</legend><button type="button" data-ok="0">Có, mọi lỗi đều cần ghi</button><button type="button" data-ok="1">Không, đó là tình huống bình thường</button><button type="button" data-ok="0">Chỉ ghi vào buổi tối</button><p class="why" hidden>Báo cả lỗi dự kiến làm chìm những lỗi thật sự cần sửa.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://docs.sentry.io">docs.sentry.io</a>, <a target="_blank" rel="noopener" href="https://docs.sentry.io/platforms/javascript/sourcemaps/">Source maps</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="77-cdn.html"><span>Bài trước</span><b>Content Delivery Network (CDN)</b></a><a class="nx" href="79-prometheus.html"><span>Bài tiếp theo</span><b>Prometheus</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

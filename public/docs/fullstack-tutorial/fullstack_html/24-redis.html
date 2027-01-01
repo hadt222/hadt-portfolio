@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redis | Full-stack tutorial</title>
+<meta name="description" content="Kho dữ liệu trong RAM: cache, đếm, xếp hạng, hàng đợi và khoá">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s4" data-n="24">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">4.3 Redis</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">4. Database &amp; ORM, cơ sở dữ liệu và ORM</p><h1>Redis</h1><p class="vi">Kho dữ liệu trong RAM: cache, đếm, xếp hạng, hàng đợi và khoá</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="22-postgresql.html" data-n="22">PostgreSQL</a></li><li><a href="23-mongodb.html" data-n="23">MongoDB</a></li><li><a href="24-redis.html" aria-current=page data-n="24">Redis</a></li><li><a href="25-prisma.html" data-n="25">Prisma</a></li><li><a href="26-typeorm.html" data-n="26">TypeORM</a></li><li><a href="27-mongoose.html" data-n="27">Mongoose</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Redis nhanh nhờ đâu</a></li><li><a href="#s2">Chọn cấu trúc dữ liệu</a></li><li><a href="#s3">Cache-aside</a></li><li><a href="#s4">Rate limit</a></li><li><a href="#s5">Khoá đơn giản</a></li><li><a href="#s6">Bền dữ liệu và bộ nhớ</a></li><li><a href="#s7">Mô phỏng: khoá hết hạn giữa chừng</a></li><li><a href="#s8">Làm từng bước: bảng xếp hạng tuần</a></li><li><a href="#s9">Thực hành và ôn tập</a></li><li><a href="#s10">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-violet"><div class="bl">Ứng dụng</div><div class="lf"><span>Session</span><span>Rate limit</span><span>Bảng xếp hạng</span></div></div><div class="br k-amber"><div class="bl">Tin nhắn</div><div class="lf"><span>Pub/Sub</span><span>Stream + consumer group</span></div></div><div class="br k-rose"><div class="bl">Bền dữ liệu</div><div class="lf"><span>RDB snapshot</span><span>AOF</span></div></div><div class="br k-teal"><div class="bl">Mở rộng</div><div class="lf"><span>Replica, Sentinel</span><span>Cluster</span></div></div></div><div class="ct">Redis</div><div class="sd r"><div class="br k-blue"><div class="bl">Cấu trúc dữ liệu</div><div class="lf"><span>String, Hash</span><span>List, Set</span><span>Sorted set</span><span>Stream</span></div></div><div class="br k-green"><div class="bl">Cache</div><div class="lf"><span>TTL, <code>EX</code></span><span>Cache-aside</span><span>Chính sách đuổi key</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Redis</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Redis nhanh nhờ đâu</h2>
+<p>Redis giữ dữ liệu trong RAM và xử lý lệnh gần như tuần tự trên một luồng, nên mỗi lệnh đều <strong>nguyên tử</strong> và thường xong trong dưới một mili giây. Nó bổ sung cho database chính chứ không thay thế.</p>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--name<span class="w"> </span>redis<span class="w"> </span>-p<span class="w"> </span><span class="m">6379</span>:6379<span class="w"> </span>redis:8
+docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>redis<span class="w"> </span>redis-cli
+</pre></div>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl">SET user:7:name "Lan" EX 3600      đặt giá trị, tự xoá sau 1 giờ
+GET user:7:name
+INCR views:post:12                 tăng nguyên tử
+TTL user:7:name                    còn bao nhiêu giây
+</pre></div>
+<p>Đặt tên key theo khuôn <code>loai:id:truong</code> để dễ quản lý.</p>
+<h2 id="s2"><span class="n">2</span> Chọn cấu trúc dữ liệu</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Kiểu</th>
+<th>Lệnh chính</th>
+<th>Dùng cho</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>String</td>
+<td><code>SET GET INCR</code></td>
+<td>Cache JSON, bộ đếm</td>
+</tr>
+<tr>
+<td>Hash</td>
+<td><code>HSET HGETALL HINCRBY</code></td>
+<td>Object: hồ sơ, giỏ hàng</td>
+</tr>
+<tr>
+<td>List</td>
+<td><code>LPUSH BRPOP LTRIM</code></td>
+<td>Hàng đợi đơn giản, N mục gần nhất</td>
+</tr>
+<tr>
+<td>Set</td>
+<td><code>SADD SISMEMBER SINTER</code></td>
+<td>Tập không trùng: ai đã thích</td>
+</tr>
+<tr>
+<td>Sorted set</td>
+<td><code>ZADD ZRANGE ZRANK</code></td>
+<td>Xếp hạng, lịch hẹn</td>
+</tr>
+<tr>
+<td>Stream</td>
+<td><code>XADD XREADGROUP XACK</code></td>
+<td>Hàng đợi có xác nhận</td>
+</tr>
+</tbody>
+</table></div>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Sorted set: mỗi thành viên có một điểm, luôn được giữ theo thứ tự" viewBox="0 0 672 128"><g font-size="11.5" font-weight="700"><text x="12" y="20" fill="var(--gray)">ZADD bang:tuan 980 an 1250 binh 720 chi</text><g fill="var(--blue)"><rect x="90" y="34" width="400" height="24" rx="4"/><rect x="90" y="64" width="314" height="24" rx="4" fill="var(--green-s)"/><rect x="90" y="94" width="230" height="24" rx="4" fill="var(--violet-s)"/></g><text x="12" y="51">1. binh</text><text x="12" y="81">2. an</text><text x="12" y="111">3. chi</text><g fill="#fff"><text x="450" y="51">1250</text><text x="370" y="81">980</text><text x="286" y="111">720</text></g><text x="510" y="51" fill="var(--gray)">ZRANGE ... REV</text><text x="510" y="81" fill="var(--gray)">ZREVRANK an = 1</text></g></svg></div><figcaption><b>Hình 2.</b> Sorted set: mỗi thành viên có một điểm, luôn được giữ theo thứ tự</figcaption></figure>
+
+<h2 id="s3"><span class="n">3</span> Cache-aside</h2>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Đọc cache trước, trượt thì đọc DB rồi cất lại" viewBox="0 0 672 221"><defs><marker id="g3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="112.0" y1="36" x2="112.0" y2="221" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="37.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="112.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">App</text><line x1="336.0" y1="36" x2="336.0" y2="221" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="261.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="336.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">Redis</text><line x1="560.0" y1="36" x2="560.0" y2="221" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="485.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="560.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">PostgreSQL</text><g class="st"><text x="224.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">GET product:42</text><line x1="113.0" y1="70" x2="334.0" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><text x="224.0" y="90" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">(nil), trượt</text><line x1="335.0" y1="95" x2="114.0" y2="95" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g3)"/></g><g class="st"><text x="336.0" y="115" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">SELECT ... WHERE id = 42</text><line x1="113.0" y1="120" x2="558.0" y2="120" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><text x="336.0" y="140" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">dòng dữ liệu</text><line x1="559.0" y1="145" x2="114.0" y2="145" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g3)"/></g><g class="st"><text x="224.0" y="165" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">SET product:42 {...} EX 300</text><line x1="113.0" y1="170" x2="334.0" y2="170" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><rect x="14" y="183" width="644" height="22" rx="5" fill="var(--amber-b)" stroke="var(--amber)" stroke-opacity=".5"/><text x="336.0" y="198" font-size="10.8" fill="var(--amber)" text-anchor="middle">Khi sửa sản phẩm: ghi DB trước, sau đó DEL product:42</text></g></svg></div><figcaption><b>Hình 3.</b> Đọc cache trước, trượt thì đọc DB rồi cất lại</figcaption></figure>
+
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Redis</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'ioredis'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">db</span><span class="p">,</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="nx">Product</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./db.js'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">redis</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">Redis</span><span class="p">(</span><span class="nx">process</span><span class="p">.</span><span class="nx">env</span><span class="p">.</span><span class="nx">REDIS_URL</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s1">'redis://localhost:6379'</span><span class="p">);</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">layProduct</span><span class="p">(</span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="nx">Product</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">null</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">key</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`product:</span><span class="si">${</span><span class="nx">id</span><span class="si">}</span><span class="sb">`</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">cu</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">redis</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="nx">key</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">cu</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nb">JSON</span><span class="p">.</span><span class="nx">parse</span><span class="p">(</span><span class="nx">cu</span><span class="p">)</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">Product</span><span class="p">;</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">product</span><span class="p">.</span><span class="nx">find</span><span class="p">(</span><span class="nx">id</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">p</span><span class="p">)</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">redis</span><span class="p">.</span><span class="nx">set</span><span class="p">(</span><span class="nx">key</span><span class="p">,</span><span class="w"> </span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">(</span><span class="nx">p</span><span class="p">),</span><span class="w"> </span><span class="s1">'EX'</span><span class="p">,</span><span class="w"> </span><span class="mf">300</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nb">Math</span><span class="p">.</span><span class="nx">floor</span><span class="p">(</span><span class="nb">Math</span><span class="p">.</span><span class="nx">random</span><span class="p">()</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">60</span><span class="p">));</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">p</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">suaProduct</span><span class="p">(</span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">,</span><span class="w"> </span><span class="nx">thayDoi</span><span class="o">:</span><span class="w"> </span><span class="kt">Partial</span><span class="o">&lt;</span><span class="nx">Product</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">product</span><span class="p">.</span><span class="nx">update</span><span class="p">(</span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="nx">thayDoi</span><span class="p">);</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">redis</span><span class="p">.</span><span class="nx">del</span><span class="p">(</span><span class="sb">`product:</span><span class="si">${</span><span class="nx">id</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+<span class="p">}</span>
+</pre></div>
+<p>Cộng thời gian ngẫu nhiên vào TTL để nhiều key không hết hạn cùng lúc rồi dồn hết vào database.</p>
+<h2 id="s4"><span class="n">4</span> Rate limit</h2>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Redis</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'ioredis'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">LUA</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`</span>
+<span class="sb">local n = redis.call('INCR', KEYS[1])</span>
+<span class="sb">if n == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end</span>
+<span class="sb">return n`</span><span class="p">;</span>
+
+<span class="cm">/** Cho phép tối đa `toiDa` lượt trong mỗi cửa sổ `giay` giây. */</span>
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">choPhep</span><span class="p">(</span><span class="nx">redis</span><span class="o">:</span><span class="w"> </span><span class="kt">Redis</span><span class="p">,</span><span class="w"> </span><span class="nx">ai</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">toiDa</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">100</span><span class="p">,</span><span class="w"> </span><span class="nx">giay</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">60</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">cuaSo</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">Math</span><span class="p">.</span><span class="nx">floor</span><span class="p">(</span><span class="nb">Date</span><span class="p">.</span><span class="nx">now</span><span class="p">()</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">1000</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nx">giay</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="nx">redis</span><span class="p">.</span><span class="nb">eval</span><span class="p">(</span><span class="nx">LUA</span><span class="p">,</span><span class="w"> </span><span class="mf">1</span><span class="p">,</span><span class="w"> </span><span class="sb">`rl:</span><span class="si">${</span><span class="nx">ai</span><span class="si">}</span><span class="sb">:</span><span class="si">${</span><span class="nx">cuaSo</span><span class="si">}</span><span class="sb">`</span><span class="p">,</span><span class="w"> </span><span class="nx">giay</span><span class="p">))</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">n</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="nx">toiDa</span><span class="p">;</span>
+<span class="p">}</span>
+</pre></div>
+<p>Script Lua chạy nguyên tử: không có chuyện <code>INCR</code> xong mà tiến trình chết trước khi đặt <code>EXPIRE</code>, để lại key sống mãi.</p>
+
+<section class="play pc" data-k="js"><div class="ph"><b>Cửa sổ cố định có kẽ hở ở ranh giới; token bucket thì mượt hơn</b><span>Sửa rồi bấm Chạy</span></div><div class="pb"><textarea id="play18" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="22">function cuaSoCoDinh(toiDa, giay) {
+  const dem = new Map();
+  return (t) =&gt; {
+    const k = Math.floor(t / giay);
+    dem.set(k, (dem.get(k) ?? 0) + 1);
+    return dem.get(k) &lt;= toiDa;
+  };
+}
+function tokenBucket(sucChua, moiGiay) {
+  let token = sucChua, truoc = 0;
+  return (t) =&gt; {
+    token = Math.min(sucChua, token + (t - truoc) * moiGiay); truoc = t;
+    if (token &lt; 1) return false;
+    token -= 1; return true;
+  };
+}
+// 10 request ở giây 9.5 và 10 request ở giây 10.5, giới hạn &quot;10 lượt mỗi 10 giây&quot;
+const luc = [...Array(10).fill(9.5), ...Array(10).fill(10.5)];
+const a = cuaSoCoDinh(10, 10), b = tokenBucket(10, 1);
+console.log(&#x27;Cửa sổ cố định cho qua:&#x27;, luc.filter(t =&gt; a(t)).length);
+console.log(&#x27;Token bucket cho qua:  &#x27;, luc.filter(t =&gt; b(t)).length);</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<p>Cửa sổ cố định cho qua 20 lượt chỉ trong một giây vì hai loạt rơi vào hai cửa sổ khác nhau.</p>
+<h2 id="s5"><span class="n">5</span> Khoá đơn giản</h2>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl">SET lock:bao-cao &lt;chuoi-ngau-nhien&gt; NX PX 30000     chỉ thành công nếu chưa ai giữ
+</pre></div>
+<p>Khi mở khoá phải so chuỗi ngẫu nhiên trước khi xoá (bằng Lua), tránh xoá nhầm khoá của người khác. Khoá Redis hợp để tránh làm trùng việc; với tiền bạc hãy dựa vào transaction và ràng buộc của database.</p>
+<h2 id="s6"><span class="n">6</span> Bền dữ liệu và bộ nhớ</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Cơ chế</th>
+<th>Cách làm</th>
+<th>Mất tối đa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RDB</td>
+<td>Chụp toàn bộ theo chu kỳ</td>
+<td>Vài phút gần nhất</td>
+</tr>
+<tr>
+<td>AOF <code>everysec</code></td>
+<td>Ghi nhật ký lệnh</td>
+<td>Khoảng 1 giây</td>
+</tr>
+</tbody>
+</table></div>
+<p>Đặt <code>maxmemory</code> và <code>maxmemory-policy</code>: dùng làm cache thì <code>allkeys-lru</code> hoặc <code>allkeys-lfu</code>; dùng làm hàng đợi thì <code>noeviction</code> để không mất việc. Không nên trộn hai mục đích trong một instance.</p>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Chạy <code>KEYS *</code> trên production: chặn cả server. Dùng <code>SCAN</code>.</li>
+<li>Lưu một key vài chục MB: mỗi lần đọc làm người khác chờ.</li>
+<li>Pub/Sub không lưu tin: ai không kết nối lúc đó sẽ mất. Cần chắc chắn thì dùng Stream.</li>
+<li>Mở cổng Redis ra Internet không mật khẩu.</li>
+</ul>
+</div>
+<h2 id="s7"><span class="n">7</span> Mô phỏng: khoá hết hạn giữa chừng</h2>
+
+<figure class="trf"><div class="fs"><div class="trace" data-s="[{&quot;l&quot;: [1], &quot;v&quot;: [[&quot;abc (30 giây)&quot;], [&quot;tôi giữ khoá&quot;], []], &quot;t&quot;: &quot;A lấy được khoá.&quot;}, {&quot;l&quot;: [2], &quot;v&quot;: [[&quot;hết hạn&quot;], [&quot;tôi vẫn giữ khoá&quot;], []], &quot;t&quot;: &quot;A bị treo lâu hơn thời hạn khoá. Redis tự xoá khoá mà A không biết.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;xyz (30 giây)&quot;], [&quot;tôi vẫn giữ khoá&quot;], [&quot;tôi giữ khoá&quot;]], &quot;t&quot;: &quot;B lấy được khoá một cách hợp lệ. Lúc này &lt;b&gt;hai bên cùng tin&lt;/b&gt; mình đang giữ.&quot;}, {&quot;l&quot;: [4], &quot;v&quot;: [[&quot;xyz&quot;], [&quot;ghi dữ liệu&quot;], [&quot;ghi dữ liệu&quot;]], &quot;t&quot;: &quot;Cả hai cùng ghi. Đây là lý do khoá chỉ nên dùng để tránh làm trùng việc, không dùng để bảo đảm đúng.&quot;}, {&quot;l&quot;: [5], &quot;v&quot;: [[&quot;xyz&quot;], [&quot;khoá không phải của tôi, bỏ qua&quot;], [&quot;vẫn giữ&quot;]], &quot;t&quot;: &quot;Nhờ so sánh giá trị ngẫu nhiên, ít nhất A không xoá nhầm khoá của B.&quot;}]"><pre class="tc hl"><span class="ln" data-n="1"><i>1</i>A: SET lock abc NX PX 30000</span><span class="ln" data-n="2"><i>2</i>A: làm việc... tạm dừng 40 giây (GC, mạng nghẽn)</span><span class="ln" data-n="3"><i>3</i>B: SET lock xyz NX PX 30000</span><span class="ln" data-n="4"><i>4</i>A: chạy tiếp, ghi kết quả</span><span class="ln" data-n="5"><i>5</i>A: mở khoá, chỉ xoá nếu giá trị còn là abc</span></pre><div class="tg" style="--n:3"><div class="tcl k-blue"><h4>Khoá đang giữ</h4><div class="tv"></div></div><div class="tcl k-green"><h4>A nghĩ rằng</h4><div class="tv"></div></div><div class="tcl k-violet"><h4>B nghĩ rằng</h4><div class="tv"></div></div></div><p class="tn" aria-live="polite"></p><div class="ctl"><button type="button" data-a="p">Bước trước</button><button type="button" data-a="n" class="pri">Bước tiếp</button><span class="tk"></span></div></div></div><figcaption><b>Hình 4.</b> Vì sao khoá Redis không đủ an toàn cho việc liên quan tới tiền</figcaption></figure>
+
+<p>Với dữ liệu quan trọng, để database quyết định bằng ràng buộc <code>UNIQUE</code> hoặc điều kiện trong câu <code>UPDATE</code>.</p>
+<h2 id="s8"><span class="n">8</span> Làm từng bước: bảng xếp hạng tuần</h2>
+<h3 id="s8.1"><span class="n">8.1</span> Chọn tên key có thời gian</h3>
+<p><code>xephang:2026-w53</code> tự tách mỗi tuần một bảng, không cần việc dọn dẹp chạy đêm.</p>
+<h3 id="s8.2"><span class="n">8.2</span> Cộng điểm và đặt hạn</h3>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">congDiem</span><span class="p">(</span><span class="nx">userId</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">diem</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">,</span><span class="w"> </span><span class="nx">tuan</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">key</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`xephang:</span><span class="si">${</span><span class="nx">tuan</span><span class="si">}</span><span class="sb">`</span><span class="p">;</span>
+<span class="w">  </span><span class="k">await</span><span class="w"> </span><span class="nx">redis</span><span class="p">.</span><span class="nx">multi</span><span class="p">()</span>
+<span class="w">    </span><span class="p">.</span><span class="nx">zincrby</span><span class="p">(</span><span class="nx">key</span><span class="p">,</span><span class="w"> </span><span class="nx">diem</span><span class="p">,</span><span class="w"> </span><span class="nx">userId</span><span class="p">)</span>
+<span class="w">    </span><span class="p">.</span><span class="nx">expire</span><span class="p">(</span><span class="nx">key</span><span class="p">,</span><span class="w"> </span><span class="mf">14</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">24</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">3600</span><span class="p">)</span>
+<span class="w">    </span><span class="p">.</span><span class="nx">exec</span><span class="p">();</span>
+<span class="p">}</span>
+</pre></div>
+<h3 id="s8.3"><span class="n">8.3</span> Lấy top 10 và thứ hạng của tôi</h3>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">xemBang</span><span class="p">(</span><span class="nx">userId</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">tuan</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">key</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`xephang:</span><span class="si">${</span><span class="nx">tuan</span><span class="si">}</span><span class="sb">`</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">top</span><span class="p">,</span><span class="w"> </span><span class="nx">hang</span><span class="p">,</span><span class="w"> </span><span class="nx">diem</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nb">Promise</span><span class="p">.</span><span class="nx">all</span><span class="p">([</span>
+<span class="w">    </span><span class="nx">redis</span><span class="p">.</span><span class="nx">zrevrange</span><span class="p">(</span><span class="nx">key</span><span class="p">,</span><span class="w"> </span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="mf">9</span><span class="p">,</span><span class="w"> </span><span class="s1">'WITHSCORES'</span><span class="p">),</span>
+<span class="w">    </span><span class="nx">redis</span><span class="p">.</span><span class="nx">zrevrank</span><span class="p">(</span><span class="nx">key</span><span class="p">,</span><span class="w"> </span><span class="nx">userId</span><span class="p">),</span><span class="w">         </span><span class="c1">// bắt đầu từ 0, null nếu chưa có điểm</span>
+<span class="w">    </span><span class="nx">redis</span><span class="p">.</span><span class="nx">zscore</span><span class="p">(</span><span class="nx">key</span><span class="p">,</span><span class="w"> </span><span class="nx">userId</span><span class="p">),</span>
+<span class="w">  </span><span class="p">]);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">top</span><span class="p">,</span><span class="w"> </span><span class="nx">hang</span><span class="o">:</span><span class="w"> </span><span class="kt">hang</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">null</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kt">hang</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">,</span><span class="w"> </span><span class="nx">diem</span><span class="o">:</span><span class="w"> </span><span class="kt">Number</span><span class="p">(</span><span class="nx">diem</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="mf">0</span><span class="p">)</span><span class="w"> </span><span class="p">};</span>
+<span class="p">}</span>
+</pre></div>
+<p>Với một triệu người chơi, các lệnh này vẫn chỉ mất O(log n) bước.</p>
+<h3 id="s8.4"><span class="n">8.4</span> Kiểm tra bằng redis-cli</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">redis-cli<span class="w"> </span>ZREVRANGE<span class="w"> </span>xephang:2026-w53<span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="m">9</span><span class="w"> </span>WITHSCORES
+</pre></div>
+<p>Các chiến lược cache tổng quát hơn nằm ở bài <a href="72-caching.html">Caching</a>, hàng đợi ở bài <a href="71-message-queues.html">Message Queues (RabbitMQ / Kafka)</a>.</p>
+<h2 id="s9"><span class="n">9</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Làm bảng xếp hạng tuần bằng sorted set, tự xoá sau 14 ngày.</li>
+<li>Đo thời gian phản hồi một API trước và sau khi thêm cache-aside.</li>
+<li>Dùng hash lưu giỏ hàng, mỗi trường là một sku.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>Vì sao xoá key thay vì cập nhật cache khi ghi?</strong> Hai lần ghi đồng thời có thể cập nhật cache sai thứ tự. Xoá đi để lần đọc sau tự nạp bản đúng.</p>
+<p><strong>Cache stampede là gì?</strong> Key nóng hết hạn, hàng nghìn request cùng đổ vào DB. Chống bằng khoá ngắn, hoặc làm mới trước khi hết hạn.</p>
+</div>
+<h2 id="s10"><span class="n">10</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Đếm lượt xem khi nhiều server cùng ghi, cách nào đúng?</legend><button type="button" data-ok="0"><code>GET</code> rồi <code>SET</code> giá trị cộng một</button><button type="button" data-ok="1"><code>INCR</code></button><button type="button" data-ok="0">Dùng <code>KEYS</code></button><p class="why" hidden><code>INCR</code> nguyên tử trong một lệnh. <code>GET</code> rồi <code>SET</code> mất lượt khi hai server đọc cùng giá trị.</p></fieldset><fieldset><legend>Sự kiện bắt buộc phải được xử lý, kể cả khi worker đang tắt. Dùng gì?</legend><button type="button" data-ok="0">Pub/Sub</button><button type="button" data-ok="1">Stream với consumer group</button><button type="button" data-ok="0">String có TTL</button><p class="why" hidden>Pub/Sub không lưu tin. Stream giữ lại cho đến khi được <code>XACK</code>.</p></fieldset><fieldset><legend>Redis dùng thuần làm cache, RAM đầy thì nên?</legend><button type="button" data-ok="1">Đặt <code>maxmemory-policy allkeys-lfu</code> hoặc <code>allkeys-lru</code></button><button type="button" data-ok="0">Để <code>noeviction</code></button><button type="button" data-ok="0">Xoá tay mỗi ngày</button><p class="why" hidden>Cache thì bỏ được dữ liệu ít dùng. <code>noeviction</code> sẽ trả lỗi cho mọi lệnh ghi khi đầy.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://redis.io/docs/latest/">redis.io/docs</a>, <a target="_blank" rel="noopener" href="https://university.redis.io">Redis University</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="23-mongodb.html"><span>Bài trước</span><b>MongoDB</b></a><a class="nx" href="25-prisma.html"><span>Bài tiếp theo</span><b>Prisma</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

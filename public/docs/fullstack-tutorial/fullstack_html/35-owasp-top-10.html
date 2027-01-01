@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OWASP Top 10 | Full-stack tutorial</title>
+<meta name="description" content="Mười nhóm rủi ro bảo mật web phổ biến nhất (bản 2025) và cách phòng">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s5" data-n="35">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">5.8 OWASP Top 10</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">5. Authentication &amp; Security, xác thực và bảo mật</p><h1>OWASP Top 10</h1><p class="vi">Mười nhóm rủi ro bảo mật web phổ biến nhất (bản 2025) và cách phòng</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="28-jwt.html" data-n="28">JWT</a></li><li><a href="29-oauth2.html" data-n="29">OAuth 2.0</a></li><li><a href="30-openid-connect.html" data-n="30">OpenID Connect</a></li><li><a href="31-session-cookie.html" data-n="31">Session, Cookie</a></li><li><a href="32-rbac.html" data-n="32">RBAC</a></li><li><a href="33-https-tls.html" data-n="33">HTTPS, TLS</a></li><li><a href="34-cors.html" data-n="34">CORS</a></li><li><a href="35-owasp-top-10.html" aria-current=page data-n="35">OWASP</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">OWASP Top 10 là gì</a></li><li><a href="#s2">A01: Broken Access Control</a></li><li><a href="#s3">A05: Injection</a></li><li><a href="#s4">A02 và A03: cấu hình và chuỗi cung ứng</a></li><li><a href="#s5">A04 và A07: mật mã và đăng nhập</a></li><li><a href="#s6">A01 mở rộng: SSRF</a></li><li><a href="#s7">A08, A09, A10</a></li><li><a href="#s8">A06: nghĩ như kẻ tấn công từ lúc thiết kế</a></li><li><a href="#s9">Phòng thủ nhiều lớp</a></li><li><a href="#s10">Làm từng bước: rà bảo mật một dự án trong một buổi</a></li><li><a href="#s11">Thực hành và ôn tập</a></li><li><a href="#s12">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Thiết kế</div><div class="lf"><span>A06 Insecure Design</span></div></div><div class="br k-rose"><div class="bl">Vận hành</div><div class="lf"><span>A09 Logging and Alerting</span><span>A10 Exceptional Conditions</span></div></div><div class="br k-teal"><div class="bl">Thực hành</div><div class="lf"><span>Threat modeling</span><span>Quét SAST, SCA</span></div></div></div><div class="ct">OWASP Top 10:2025</div><div class="sd r"><div class="br k-blue"><div class="bl">Kiểm soát</div><div class="lf"><span>A01 Broken Access Control</span><span>A07 Authentication Failures</span></div></div><div class="br k-green"><div class="bl">Cấu hình, chuỗi cung ứng</div><div class="lf"><span>A02 Misconfiguration</span><span>A03 Supply Chain</span></div></div><div class="br k-violet"><div class="bl">Dữ liệu</div><div class="lf"><span>A04 Cryptographic Failures</span><span>A05 Injection</span><span>A08 Integrity Failures</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: OWASP Top 10:2025</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> OWASP Top 10 là gì</h2>
+<p>OWASP là tổ chức phi lợi nhuận về an toàn ứng dụng. Top 10 là danh sách các nhóm rủi ro quan trọng nhất, cập nhật vài năm một lần từ dữ liệu thực tế. Nó là điểm khởi đầu để nâng nhận thức, không phải danh sách kiểm tra đầy đủ (muốn đầy đủ hãy xem OWASP ASVS).</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Mã</th>
+<th>Tên</th>
+<th>Một câu tóm tắt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A01</td>
+<td>Broken Access Control</td>
+<td>Làm được việc không được phép</td>
+</tr>
+<tr>
+<td>A02</td>
+<td>Security Misconfiguration</td>
+<td>Cấu hình hở, để mặc định</td>
+</tr>
+<tr>
+<td>A03</td>
+<td>Software Supply Chain Failures</td>
+<td>Thư viện, công cụ build bị cài độc</td>
+</tr>
+<tr>
+<td>A04</td>
+<td>Cryptographic Failures</td>
+<td>Mã hoá yếu hoặc thiếu</td>
+</tr>
+<tr>
+<td>A05</td>
+<td>Injection</td>
+<td>Dữ liệu bị hiểu thành lệnh</td>
+</tr>
+<tr>
+<td>A06</td>
+<td>Insecure Design</td>
+<td>Lỗi từ khâu thiết kế</td>
+</tr>
+<tr>
+<td>A07</td>
+<td>Authentication Failures</td>
+<td>Đăng nhập yếu</td>
+</tr>
+<tr>
+<td>A08</td>
+<td>Software or Data Integrity Failures</td>
+<td>Tin dữ liệu, bản cập nhật chưa kiểm tra</td>
+</tr>
+<tr>
+<td>A09</td>
+<td>Security Logging and Alerting Failures</td>
+<td>Bị tấn công mà không biết</td>
+</tr>
+<tr>
+<td>A10</td>
+<td>Mishandling of Exceptional Conditions</td>
+<td>Xử lý lỗi sai, "hỏng thì mở"</td>
+</tr>
+</tbody>
+</table></div>
+<p>So với bản 2021: A03 mở rộng từ "thành phần lỗi thời" thành cả chuỗi cung ứng, A10 là nhóm mới, và SSRF được gộp vào A01.</p>
+<h2 id="s2"><span class="n">2</span> A01: Broken Access Control</h2>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Router</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'express'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">db</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./db.js'</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Router</span><span class="p">();</span>
+
+<span class="c1">// SAI: đổi số trên URL là xem được hoá đơn của người khác</span>
+<span class="nx">r</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s1">'/bad/invoices/:id'</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">req</span><span class="p">,</span><span class="w"> </span><span class="nx">res</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">res</span><span class="p">.</span><span class="nx">json</span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">invoice</span><span class="p">.</span><span class="nx">findFirst</span><span class="p">({</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">req.params.id</span><span class="w"> </span><span class="p">}));</span>
+<span class="p">});</span>
+
+<span class="c1">// ĐÚNG: chủ sở hữu nằm trong điều kiện truy vấn, lấy từ phiên đăng nhập</span>
+<span class="nx">r</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s1">'/invoices/:id'</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">req</span><span class="p">,</span><span class="w"> </span><span class="nx">res</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">hd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">invoice</span><span class="p">.</span><span class="nx">findFirst</span><span class="p">({</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">req.params.id</span><span class="p">,</span><span class="w"> </span><span class="nx">ownerId</span><span class="o">:</span><span class="w"> </span><span class="kt">res.locals.userId</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">hd</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">status</span><span class="p">(</span><span class="mf">404</span><span class="p">).</span><span class="nx">end</span><span class="p">();</span><span class="w"> </span><span class="k">return</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="nx">res</span><span class="p">.</span><span class="nx">json</span><span class="p">(</span><span class="nx">hd</span><span class="p">);</span>
+<span class="p">});</span>
+</pre></div>
+<h2 id="s3"><span class="n">3</span> A05: Injection</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:52px;--g:20px" data-e="[{&quot;a&quot;: &quot;u&quot;, &quot;b&quot;: &quot;s&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;u&quot;, &quot;b&quot;: &quot;h&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;u&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;u&quot;, &quot;b&quot;: &quot;p&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;s&quot;, &quot;b&quot;: &quot;s2&quot;, &quot;t&quot;: &quot;ph\u00f2ng&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;h&quot;, &quot;b&quot;: &quot;h2&quot;, &quot;t&quot;: &quot;ph\u00f2ng&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;c2&quot;, &quot;t&quot;: &quot;ph\u00f2ng&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;p&quot;, &quot;b&quot;: &quot;p2&quot;, &quot;t&quot;: &quot;ph\u00f2ng&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-red" data-id="u" data-r="0"><b>Dữ liệu người dùng</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-amber" data-id="s" data-r="1"><b>SQL</b><span>SQL injection</span></div></div><div class="cl"><div class="nd k-amber" data-id="h" data-r="1"><b>HTML</b><span>XSS</span></div></div><div class="cl"><div class="nd k-amber" data-id="c" data-r="1"><b>Shell</b><span>command injection</span></div></div><div class="cl"><div class="nd k-amber" data-id="p" data-r="1"><b>Prompt LLM</b><span>prompt injection</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="s2" data-r="2"><b>Truy vấn tham số</b></div></div><div class="cl"><div class="nd k-green" data-id="h2" data-r="2"><b>Escape, CSP</b></div></div><div class="cl"><div class="nd k-green" data-id="c2" data-r="2"><b>execFile, không shell</b></div></div><div class="cl"><div class="nd k-green" data-id="p2" data-r="2"><b>Giới hạn quyền công cụ</b></div></div></div></div></div><figcaption><b>Hình 2.</b> Cùng một gốc rễ: dữ liệu của người dùng bị trộn vào mã lệnh</figcaption></figure>
+
+<div class="code"><div class="cb"><span>js</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">execFile</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'node:child_process'</span><span class="p">;</span>
+
+<span class="c1">// SAI:  db.query(`SELECT * FROM users WHERE email = '${email}'`)</span>
+<span class="c1">//       email = "' OR '1'='1"  trả về mọi người dùng</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">timUser</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">db</span><span class="p">,</span><span class="w"> </span><span class="nx">email</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">query</span><span class="p">(</span><span class="s1">'SELECT id FROM users WHERE email = $1'</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="nx">email</span><span class="p">]);</span>
+
+<span class="c1">// SAI:  exec(`convert ${ten} out.png`)     ten = "a.png; rm -rf /"</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">doiAnh</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">ten</span><span class="p">,</span><span class="w"> </span><span class="nx">cb</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">execFile</span><span class="p">(</span><span class="s1">'convert'</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="s1">'--'</span><span class="p">,</span><span class="w"> </span><span class="nx">ten</span><span class="p">,</span><span class="w"> </span><span class="s1">'out.png'</span><span class="p">],</span><span class="w"> </span><span class="nx">cb</span><span class="p">);</span>
+</pre></div>
+<p>XSS: React, Vue, Django tự escape. Lỗ hổng xuất hiện khi bạn tắt nó đi (<code>dangerouslySetInnerHTML</code>, <code>v-html</code>, <code>|safe</code>). Bắt buộc hiển thị HTML của người dùng thì làm sạch bằng DOMPurify và thêm Content-Security-Policy:</p>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl">Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-&lt;ngau-nhien&gt;'; object-src 'none'; base-uri 'none'
+</pre></div>
+
+<section class="play pc" data-k="js"><div class="ph"><b>SQL injection: nhìn câu lệnh thật sự được gửi đi</b><span>Sửa rồi bấm Chạy</span></div><div class="pb"><textarea id="play24" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="17">const email = &quot;x&#x27; OR &#x27;1&#x27;=&#x27;1&quot;;
+
+const noiChuoi = `SELECT * FROM users WHERE email = &#x27;${email}&#x27;`;
+console.log(&#x27;Nối chuỗi:\n &#x27;, noiChuoi);
+console.log(&#x27;  Database hiểu: email = x HOẶC 1 = 1, tức là mọi dòng\n&#x27;);
+
+console.log(&#x27;Tham số hoá:&#x27;);
+console.log(&#x27;  Lệnh:   SELECT * FROM users WHERE email = $1&#x27;);
+console.log(&#x27;  Dữ liệu:&#x27;, [email]);
+console.log(&#x27;  Lệnh đã cố định trước khi dữ liệu tới, dấu nháy chỉ còn là một ký tự.\n&#x27;);
+
+// Cùng nguyên tắc cho HTML
+const ten = &#x27;&lt;img src=x onerror=alert(1)&gt;&#x27;;
+const thoat = (s) =&gt; s.replace(/[&amp;&lt;&gt;&quot;&#x27;]/g, c =&gt; &#x27;&amp;#&#x27; + c.charCodeAt(0) + &#x27;;&#x27;);
+console.log(&#x27;HTML chưa thoát:&#x27;, ten);
+console.log(&#x27;HTML đã thoát:  &#x27;, thoat(ten));</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<h2 id="s4"><span class="n">4</span> A02 và A03: cấu hình và chuỗi cung ứng</h2>
+<ul>
+<li>Tắt debug, trang lỗi chi tiết, tài khoản mặc định. Dùng <code>helmet</code> cho các header an toàn.</li>
+<li>Bucket lưu trữ để riêng tư, chỉ mở những gì cần.</li>
+<li>Commit lockfile, cài bằng <code>npm ci</code>. Chờ vài ngày trước khi lên bản mới vừa phát hành.</li>
+<li>Chặn script cài đặt không cần thiết, quét bằng Dependabot hoặc <code>npm audit</code>.</li>
+<li>Ghim GitHub Action theo SHA, cấp quyền tối thiểu cho token của CI.</li>
+</ul>
+<h2 id="s5"><span class="n">5</span> A04 và A07: mật mã và đăng nhập</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Việc</th>
+<th>Nên</th>
+<th>Không</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lưu mật khẩu</td>
+<td>argon2id, bcrypt</td>
+<td>MD5, SHA-256 trần, mã hoá hai chiều</td>
+</tr>
+<tr>
+<td>Truyền dữ liệu</td>
+<td>TLS 1.2 trở lên</td>
+<td>HTTP</td>
+</tr>
+<tr>
+<td>Sinh token</td>
+<td><code>crypto.randomBytes</code></td>
+<td><code>Math.random()</code></td>
+</tr>
+<tr>
+<td>Chống dò mật khẩu</td>
+<td>Rate limit, MFA, passkey</td>
+<td>Chỉ CAPTCHA</td>
+</tr>
+<tr>
+<td>Thông báo lỗi</td>
+<td>"Email hoặc mật khẩu sai"</td>
+<td>"Email không tồn tại"</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s6"><span class="n">6</span> A01 mở rộng: SSRF</h2>
+<p>Tính năng "nhập URL để lấy ảnh" có thể bị lợi dụng để đọc dịch vụ nội bộ, ví dụ địa chỉ metadata của cloud.</p>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="SSRF: mượn tay máy chủ để vào mạng nội bộ" viewBox="0 0 672 221"><defs><marker id="g3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="112.0" y1="36" x2="112.0" y2="221" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="37.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="112.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Kẻ tấn công</text><line x1="336.0" y1="36" x2="336.0" y2="221" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="261.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="336.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">Máy chủ web</text><line x1="560.0" y1="36" x2="560.0" y2="221" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="485.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="560.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">Metadata nội bộ</text><g class="st"><text x="224.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">POST /preview {url:</text><text x="224.0" y="77" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">&quot;http://169.254.169.254/...&quot;}</text><line x1="113.0" y1="82" x2="334.0" y2="82" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><text x="448.0" y="102" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">GET /...</text><line x1="337.0" y1="107" x2="558.0" y2="107" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><text x="448.0" y="127" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">khoá truy cập tạm thời</text><line x1="559.0" y1="132" x2="338.0" y2="132" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g3)"/></g><g class="st"><text x="224.0" y="152" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">lộ khoá</text><line x1="335.0" y1="157" x2="114.0" y2="157" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g3)"/></g><g class="st"><rect x="14" y="170" width="644" height="35" rx="5" fill="var(--amber-b)" stroke="var(--amber)" stroke-opacity=".5"/><text x="336.0" y="185" font-size="10.8" fill="var(--amber)" text-anchor="middle">Phòng: danh sách tên miền cho phép, chặn dải IP nội bộ sau khi phân giải DNS, bật IMDSv2, giới hạn</text><text x="336.0" y="198" font-size="10.8" fill="var(--amber)" text-anchor="middle">mạng đi ra</text></g></svg></div><figcaption><b>Hình 3.</b> SSRF: mượn tay máy chủ để vào mạng nội bộ</figcaption></figure>
+
+<h2 id="s7"><span class="n">7</span> A08, A09, A10</h2>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createHmac</span><span class="p">,</span><span class="w"> </span><span class="nx">timingSafeEqual</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'node:crypto'</span><span class="p">;</span>
+
+<span class="c1">// A08: chỉ tin webhook có chữ ký đúng, tính trên body thô</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">webhookHopLe</span><span class="p">(</span><span class="nx">rawBody</span><span class="o">:</span><span class="w"> </span><span class="kt">Buffer</span><span class="p">,</span><span class="w"> </span><span class="nx">chuKy</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">khoa</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">dung</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Buffer</span><span class="p">.</span><span class="kr">from</span><span class="p">(</span><span class="nx">createHmac</span><span class="p">(</span><span class="s1">'sha256'</span><span class="p">,</span><span class="w"> </span><span class="nx">khoa</span><span class="p">).</span><span class="nx">update</span><span class="p">(</span><span class="nx">rawBody</span><span class="p">).</span><span class="nx">digest</span><span class="p">(</span><span class="s1">'hex'</span><span class="p">));</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">nhan</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Buffer</span><span class="p">.</span><span class="kr">from</span><span class="p">(</span><span class="nx">chuKy</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">dung</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">nhan</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">timingSafeEqual</span><span class="p">(</span><span class="nx">dung</span><span class="p">,</span><span class="w"> </span><span class="nx">nhan</span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="c1">// A10: gặp lỗi thì từ chối (fail closed), không phải cho qua</span>
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">duocPhep</span><span class="p">(</span><span class="nx">kiemTra</span><span class="o">:</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="kt">boolean</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">try</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">kiemTra</span><span class="p">();</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">console</span><span class="p">.</span><span class="nx">error</span><span class="p">(</span><span class="s1">'Kiểm tra quyền lỗi'</span><span class="p">,</span><span class="w"> </span><span class="nx">e</span><span class="p">);</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+<p>Về A09: ghi lại đăng nhập thất bại, thay đổi quyền, thao tác tiền bạc; <strong>đặt cảnh báo</strong> trên chúng; và không ghi mật khẩu, token, số thẻ vào log.</p>
+<h2 id="s8"><span class="n">8</span> A06: nghĩ như kẻ tấn công từ lúc thiết kế</h2>
+<p>Với mỗi tính năng mới, hỏi bốn câu: Đang xây gì? Điều gì có thể sai? Sẽ làm gì với nó? Đã làm đủ tốt chưa? Ví dụ mã giảm giá: dùng nhiều lần cùng lúc thì sao? Dò mã thì sao? Giá trị đơn âm thì sao?</p>
+<h2 id="s9"><span class="n">9</span> Phòng thủ nhiều lớp</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:29px;--g:22px" data-e="[{&quot;a&quot;: &quot;u&quot;, &quot;b&quot;: &quot;a&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: true, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-gray" data-id="u" data-r="0"><b>Request</b><span>từ Internet</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="1"><b>Rìa mạng</b><span>TLS, rate limit, WAF</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="b" data-r="2"><b>Ứng dụng</b><span>xác thực, phân quyền, kiểm tra dữ liệu</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-violet" data-id="c" data-r="3"><b>Truy vấn</b><span>tham số hoá, lọc theo chủ sở hữu</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-amber" data-id="d" data-r="4"><b>Database</b><span>tài khoản quyền tối thiểu, ràng buộc, RLS</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-rose" data-id="e" data-r="5"><b>Giám sát</b><span>log, cảnh báo, sao lưu</span></div></div></div></div></div><figcaption><b>Hình 4.</b> Một lớp hỏng thì lớp sau vẫn giữ được</figcaption></figure>
+
+<h2 id="s10"><span class="n">10</span> Làm từng bước: rà bảo mật một dự án trong một buổi</h2>
+<h3 id="s10.1"><span class="n">10.1</span> Tìm lỗi phân quyền</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">grep<span class="w"> </span>-rnE<span class="w"> </span><span class="s2">"params\.(id|[a-zA-Z]+Id)"</span><span class="w"> </span>src/<span class="w"> </span>--include<span class="o">=</span><span class="s1">'*.ts'</span>
+</pre></div>
+<p>Với mỗi kết quả, hỏi: truy vấn có lọc theo người đang đăng nhập không? Đăng nhập bằng tài khoản A, gọi thử id của B.</p>
+<h3 id="s10.2"><span class="n">10.2</span> Tìm chỗ nối chuỗi nguy hiểm</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">grep<span class="w"> </span>-rnE<span class="w"> </span><span class="s2">"query\(\`|exec\(\`|dangerouslySetInnerHTML|innerHTML *="</span><span class="w"> </span>src/
+</pre></div>
+<h3 id="s10.3"><span class="n">10.3</span> Kiểm tra bí mật bị lộ</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">git<span class="w"> </span>log<span class="w"> </span>-p<span class="w"> </span>--all<span class="w"> </span>-S<span class="w"> </span><span class="s1">'SECRET'</span><span class="w"> </span>--<span class="w"> </span>.<span class="w"> </span><span class="s1">':!*.lock'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-50
+</pre></div>
+<p>Tìm thấy khoá thật trong lịch sử Git thì <strong>thu hồi và tạo khoá mới</strong>. Xoá commit không đủ vì có thể đã có người sao chép.</p>
+<h3 id="s10.4"><span class="n">10.4</span> Kiểm tra thư viện và header</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npm<span class="w"> </span>audit<span class="w"> </span>--omit<span class="o">=</span>dev
+</pre></div>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">curl<span class="w"> </span>-sI<span class="w"> </span>https://shop.example.com<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-iE<span class="w"> </span><span class="s2">"content-security|strict-transport|x-content-type|referrer"</span>
+</pre></div>
+<h3 id="s10.5"><span class="n">10.5</span> Lập danh sách việc theo mức rủi ro</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Mức</th>
+<th>Ví dụ</th>
+<th>Hạn</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Khẩn cấp</td>
+<td>Xem được đơn của người khác, khoá bị lộ</td>
+<td>Trong ngày</td>
+</tr>
+<tr>
+<td>Cao</td>
+<td>Thiếu rate limit ở đăng nhập, thư viện có lỗ hổng đang bị khai thác</td>
+<td>Trong tuần</td>
+</tr>
+<tr>
+<td>Vừa</td>
+<td>Thiếu CSP, log chưa có cảnh báo</td>
+<td>Trong tháng</td>
+</tr>
+</tbody>
+</table></div>
+<p>Chỉ kiểm tra trên hệ thống của bạn hoặc nơi bạn được phép bằng văn bản. Các bài liên quan: <a href="32-rbac.html">Role-Based Access Control (RBAC)</a>, <a href="31-session-cookie.html">Session &amp; Cookie</a>, <a href="33-https-tls.html">HTTPS / SSL / TLS</a>.</p>
+<h2 id="s11"><span class="n">11</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Chạy <a target="_blank" rel="noopener" href="https://owasp.org/www-project-juice-shop/">OWASP Juice Shop</a> trên máy bằng Docker và giải năm thử thách đầu. Chỉ thử tấn công trên hệ thống của mình hoặc được cho phép.</li>
+<li>Rà một dự án cũ: tìm mọi chỗ lấy bản ghi theo id mà không kiểm tra chủ sở hữu.</li>
+<li>Thêm CSP ở chế độ <code>Report-Only</code>, xem báo cáo rồi mới bật thật.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>Dùng ORM thì hết SQL injection?</strong> Gần hết, trừ khi bạn ghép chuỗi vào raw query hay vào tên cột sắp xếp. Tên cột phải lấy từ danh sách cho phép.</p>
+<p><strong>WAF có thay được việc sửa code?</strong> Không. Nó giúp câu giờ, còn lỗ hổng vẫn ở đó.</p>
+</div>
+<h2 id="s12"><span class="n">12</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Đổi <code>/hoa-don/41</code> thành <code>/hoa-don/42</code> và thấy hoá đơn người khác. Thuộc nhóm nào?</legend><button type="button" data-ok="1">A01 Broken Access Control</button><button type="button" data-ok="0">A05 Injection</button><button type="button" data-ok="0">A04 Cryptographic Failures</button><p class="why" hidden>Đây là lỗi IDOR, dạng phổ biến nhất của phân quyền hỏng.</p></fieldset><fieldset><legend>Dịch vụ kiểm tra quyền bị timeout. Ứng dụng nên làm gì?</legend><button type="button" data-ok="0">Cho qua để không ảnh hưởng người dùng</button><button type="button" data-ok="1">Từ chối và ghi log</button><button type="button" data-ok="0">Thử lại vô hạn</button><p class="why" hidden>Hỏng thì đóng. &quot;Hỏng thì mở&quot; biến sự cố thành lỗ hổng.</p></fieldset><fieldset><legend>Cách chống SQL injection đúng gốc?</legend><button type="button" data-ok="0">Lọc bỏ dấu nháy</button><button type="button" data-ok="1">Truy vấn tham số hoá</button><button type="button" data-ok="0">Mã hoá database</button><p class="why" hidden>Tách lệnh khỏi dữ liệu. Lọc ký tự luôn có cách lách.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://owasp.org/Top10/2025/">OWASP Top 10:2025</a>, <a target="_blank" rel="noopener" href="https://cheatsheetseries.owasp.org">Cheat Sheet Series</a>, <a target="_blank" rel="noopener" href="https://portswigger.net/web-security">PortSwigger Web Security Academy</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="34-cors.html"><span>Bài trước</span><b>CORS</b></a><a class="nx" href="36-git-github-gitlab.html"><span>Bài tiếp theo</span><b>Git / GitHub / GitLab / Git Branching / Pull Requests &amp; Code Review</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

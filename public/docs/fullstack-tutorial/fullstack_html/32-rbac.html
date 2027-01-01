@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Role-Based Access Control (RBAC) | Full-stack tutorial</title>
+<meta name="description" content="Phân quyền theo vai trò: mô hình dữ liệu, kiểm tra ở server và quyền theo tài nguyên">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s5" data-n="32">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">5.5 Role-Based Access Control (RBAC)</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">5. Authentication &amp; Security, xác thực và bảo mật</p><h1>Role-Based Access Control (RBAC)</h1><p class="vi">Phân quyền theo vai trò: mô hình dữ liệu, kiểm tra ở server và quyền theo tài nguyên</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="28-jwt.html" data-n="28">JWT</a></li><li><a href="29-oauth2.html" data-n="29">OAuth 2.0</a></li><li><a href="30-openid-connect.html" data-n="30">OpenID Connect</a></li><li><a href="31-session-cookie.html" data-n="31">Session, Cookie</a></li><li><a href="32-rbac.html" aria-current=page data-n="32">RBAC</a></li><li><a href="33-https-tls.html" data-n="33">HTTPS, TLS</a></li><li><a href="34-cors.html" data-n="34">CORS</a></li><li><a href="35-owasp-top-10.html" data-n="35">OWASP</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Xác thực và phân quyền</a></li><li><a href="#s2">Mô hình dữ liệu</a></li><li><a href="#s3">Kiểm tra theo quyền, không theo tên vai trò</a></li><li><a href="#s4">Quyền trên từng tài nguyên</a></li><li><a href="#s5">Giao diện chỉ là phần nhìn</a></li><li><a href="#s6">Khi RBAC chưa đủ</a></li><li><a href="#s7">Làm từng bước: thêm phân quyền vào ứng dụng đang chạy</a></li><li><a href="#s8">Thực hành và ôn tập</a></li><li><a href="#s9">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-violet"><div class="bl">Kiểm tra</div><div class="lf"><span>Middleware, guard</span><span>Trong tầng nghiệp vụ</span><span>Trong câu truy vấn</span></div></div><div class="br k-amber"><div class="bl">Nguyên tắc</div><div class="lf"><span>Mặc định từ chối</span><span>Quyền tối thiểu</span><span>Ghi nhật ký</span></div></div><div class="br k-rose"><div class="bl">Mở rộng</div><div class="lf"><span>ABAC: theo thuộc tính</span><span>ReBAC: theo quan hệ</span></div></div></div><div class="ct">RBAC</div><div class="sd r"><div class="br k-blue"><div class="bl">Khái niệm</div><div class="lf"><span>User, Role</span><span>Permission: orders:read</span><span>Authn khác Authz</span></div></div><div class="br k-green"><div class="bl">Mô hình dữ liệu</div><div class="lf"><span>user_roles</span><span>role_permissions</span><span>Theo tổ chức (tenant)</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: RBAC</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Xác thực và phân quyền</h2>
+<p><strong>Xác thực</strong> (authentication) trả lời "bạn là ai". <strong>Phân quyền</strong> (authorization) trả lời "bạn được làm gì". Broken Access Control đứng đầu OWASP Top 10 cả hai bản 2021 và 2025, nên phần này đáng làm cẩn thận.</p>
+<p>RBAC gắn quyền vào <strong>vai trò</strong>, rồi gắn vai trò cho người dùng. Khi có nhân viên mới, bạn chỉ chọn vai trò thay vì tích từng quyền.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;u1&quot;, &quot;b&quot;: &quot;r1&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;u2&quot;, &quot;b&quot;: &quot;r2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;u3&quot;, &quot;b&quot;: &quot;r3&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;r1&quot;, &quot;b&quot;: &quot;p1&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;r1&quot;, &quot;b&quot;: &quot;p2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;r1&quot;, &quot;b&quot;: &quot;p3&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;r2&quot;, &quot;b&quot;: &quot;p1&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;r3&quot;, &quot;b&quot;: &quot;p3&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="u1" data-r="0"><b>Lan</b></div></div><div class="cl"><div class="nd k-blue" data-id="u2" data-r="0"><b>Minh</b></div></div><div class="cl"><div class="nd k-blue" data-id="u3" data-r="0"><b>Hoa</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-violet" data-id="r1" data-r="1"><b>quan_ly</b></div></div><div class="cl"><div class="nd k-violet" data-id="r2" data-r="1"><b>ban_hang</b></div></div><div class="cl"><div class="nd k-violet" data-id="r3" data-r="1"><b>ke_toan</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="p1" data-r="2"><b>orders:read</b></div></div><div class="cl"><div class="nd k-green" data-id="p2" data-r="2"><b>orders:refund</b></div></div><div class="cl"><div class="nd k-green" data-id="p3" data-r="2"><b>reports:read</b></div></div></div></div></div><figcaption><b>Hình 2.</b> Người dùng nhận quyền thông qua vai trò</figcaption></figure>
+
+<h2 id="s2"><span class="n">2</span> Mô hình dữ liệu</h2>
+<div class="code"><div class="cb"><span>sql</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">users</span><span class="w"> </span><span class="p">(</span><span class="n">id</span><span class="w"> </span><span class="nb">int</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span><span class="w"> </span><span class="n">email</span><span class="w"> </span><span class="nb">text</span><span class="w"> </span><span class="k">UNIQUE</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">);</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">roles</span><span class="w"> </span><span class="p">(</span><span class="n">id</span><span class="w"> </span><span class="nb">int</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span><span class="w"> </span><span class="n">ten</span><span class="w"> </span><span class="nb">text</span><span class="w"> </span><span class="k">UNIQUE</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">);</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">permissions</span><span class="w"> </span><span class="p">(</span><span class="n">ma</span><span class="w"> </span><span class="nb">text</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">);</span><span class="w">          </span><span class="c1">-- 'orders:refund'</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">role_permissions</span><span class="w"> </span><span class="p">(</span>
+<span class="w">  </span><span class="n">role_id</span><span class="w"> </span><span class="nb">int</span><span class="w"> </span><span class="k">REFERENCES</span><span class="w"> </span><span class="n">roles</span><span class="w"> </span><span class="p">(</span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="k">DELETE</span><span class="w"> </span><span class="k">CASCADE</span><span class="p">,</span>
+<span class="w">  </span><span class="n">ma</span><span class="w"> </span><span class="nb">text</span><span class="w"> </span><span class="k">REFERENCES</span><span class="w"> </span><span class="n">permissions</span><span class="w"> </span><span class="p">(</span><span class="n">ma</span><span class="p">)</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="k">DELETE</span><span class="w"> </span><span class="k">CASCADE</span><span class="p">,</span>
+<span class="w">  </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="w"> </span><span class="p">(</span><span class="n">role_id</span><span class="p">,</span><span class="w"> </span><span class="n">ma</span><span class="p">)</span>
+<span class="p">);</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">user_roles</span><span class="w"> </span><span class="p">(</span>
+<span class="w">  </span><span class="n">user_id</span><span class="w"> </span><span class="nb">int</span><span class="w"> </span><span class="k">REFERENCES</span><span class="w"> </span><span class="n">users</span><span class="w"> </span><span class="p">(</span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="k">DELETE</span><span class="w"> </span><span class="k">CASCADE</span><span class="p">,</span>
+<span class="w">  </span><span class="n">role_id</span><span class="w"> </span><span class="nb">int</span><span class="w"> </span><span class="k">REFERENCES</span><span class="w"> </span><span class="n">roles</span><span class="w"> </span><span class="p">(</span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="k">DELETE</span><span class="w"> </span><span class="k">CASCADE</span><span class="p">,</span>
+<span class="w">  </span><span class="n">to_chuc_id</span><span class="w"> </span><span class="nb">int</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w">                               </span><span class="c1">-- vai trò theo từng tổ chức</span>
+<span class="w">  </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="w"> </span><span class="p">(</span><span class="n">user_id</span><span class="p">,</span><span class="w"> </span><span class="n">role_id</span><span class="p">,</span><span class="w"> </span><span class="n">to_chuc_id</span><span class="p">)</span>
+<span class="p">);</span>
+
+<span class="k">SELECT</span><span class="w"> </span><span class="k">DISTINCT</span><span class="w"> </span><span class="n">rp</span><span class="p">.</span><span class="n">ma</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">user_roles</span><span class="w"> </span><span class="n">ur</span><span class="w"> </span><span class="k">JOIN</span><span class="w"> </span><span class="n">role_permissions</span><span class="w"> </span><span class="n">rp</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">rp</span><span class="p">.</span><span class="n">role_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ur</span><span class="p">.</span><span class="n">role_id</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">ur</span><span class="p">.</span><span class="n">user_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">7</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">ur</span><span class="p">.</span><span class="n">to_chuc_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</pre></div>
+<p>Dự án nhỏ với vài vai trò cố định có thể khai báo ngay trong code, dễ đọc và có kiểu:</p>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">QUYEN</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">quan_ly</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'orders:read'</span><span class="p">,</span><span class="w"> </span><span class="s1">'orders:refund'</span><span class="p">,</span><span class="w"> </span><span class="s1">'reports:read'</span><span class="p">,</span><span class="w"> </span><span class="s1">'users:manage'</span><span class="p">],</span>
+<span class="w">  </span><span class="nx">ban_hang</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'orders:read'</span><span class="p">,</span><span class="w"> </span><span class="s1">'orders:create'</span><span class="p">],</span>
+<span class="w">  </span><span class="nx">ke_toan</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'orders:read'</span><span class="p">,</span><span class="w"> </span><span class="s1">'reports:read'</span><span class="p">],</span>
+<span class="p">}</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="kd">const</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="nx">VaiTro</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">keyof</span><span class="w"> </span><span class="ow">typeof</span><span class="w"> </span><span class="nx">QUYEN</span><span class="p">;</span>
+<span class="k">export</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="nx">Quyen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="ow">typeof</span><span class="w"> </span><span class="nx">QUYEN</span><span class="p">)[</span><span class="nx">VaiTro</span><span class="p">][</span><span class="kt">number</span><span class="p">];</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">coQuyen</span><span class="p">(</span><span class="nx">vaiTro</span><span class="o">:</span><span class="w"> </span><span class="kt">readonly</span><span class="w"> </span><span class="nx">VaiTro</span><span class="p">[],</span><span class="w"> </span><span class="nx">can</span><span class="o">:</span><span class="w"> </span><span class="kt">Quyen</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">vaiTro</span><span class="p">.</span><span class="nx">some</span><span class="p">((</span><span class="nx">v</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="nx">QUYEN</span><span class="p">[</span><span class="nx">v</span><span class="p">]</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="k">readonly</span><span class="w"> </span><span class="nx">Quyen</span><span class="p">[]).</span><span class="nx">includes</span><span class="p">(</span><span class="nx">can</span><span class="p">));</span>
+<span class="p">}</span>
+</pre></div>
+<h2 id="s3"><span class="n">3</span> Kiểm tra theo quyền, không theo tên vai trò</h2>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">RequestHandler</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'express'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">coQuyen</span><span class="p">,</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="nx">Quyen</span><span class="p">,</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="nx">VaiTro</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./quyen.js'</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">canQuyen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">q</span><span class="o">:</span><span class="w"> </span><span class="kt">Quyen</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nx">RequestHandler</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="nx">_req</span><span class="p">,</span><span class="w"> </span><span class="nx">res</span><span class="p">,</span><span class="w"> </span><span class="nx">next</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">user</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">locals</span><span class="p">.</span><span class="nx">user</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">vaiTro</span><span class="o">:</span><span class="w"> </span><span class="kt">VaiTro</span><span class="p">[]</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">undefined</span><span class="p">;</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">user</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">status</span><span class="p">(</span><span class="mf">401</span><span class="p">).</span><span class="nx">json</span><span class="p">({</span><span class="w"> </span><span class="nx">error</span><span class="o">:</span><span class="w"> </span><span class="s1">'Cần đăng nhập'</span><span class="w"> </span><span class="p">});</span><span class="w"> </span><span class="k">return</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">coQuyen</span><span class="p">(</span><span class="nx">user</span><span class="p">.</span><span class="nx">vaiTro</span><span class="p">,</span><span class="w"> </span><span class="nx">q</span><span class="p">))</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">status</span><span class="p">(</span><span class="mf">403</span><span class="p">).</span><span class="nx">json</span><span class="p">({</span><span class="w"> </span><span class="nx">error</span><span class="o">:</span><span class="w"> </span><span class="s1">'Không có quyền'</span><span class="w"> </span><span class="p">});</span><span class="w"> </span><span class="k">return</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="nx">next</span><span class="p">();</span>
+<span class="p">};</span>
+<span class="c1">// app.post('/orders/:id/refund', canQuyen('orders:refund'), hoanTien);</span>
+</pre></div>
+<p>Viết <code>if (role === 'admin')</code> rải rác khắp nơi thì khi thêm vai trò "phó quản lý" phải sửa từng chỗ. Kiểm tra <code>orders:refund</code> thì chỉ cần sửa bảng quyền.</p>
+
+<section class="play pc" data-k="js"><div class="ph"><b>Thêm vai trò mới chỉ sửa bảng, không sửa chỗ kiểm tra</b><span>Sửa rồi bấm Chạy</span></div><div class="pb"><textarea id="play21" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="22">const QUYEN = {
+  quan_ly:  [&#x27;orders:read&#x27;, &#x27;orders:refund&#x27;, &#x27;users:manage&#x27;],
+  ban_hang: [&#x27;orders:read&#x27;, &#x27;orders:create&#x27;],
+  ke_toan:  [&#x27;orders:read&#x27;, &#x27;reports:read&#x27;],
+};
+const coQuyen = (user, can) =&gt; user.vaiTro.some(v =&gt; QUYEN[v]?.includes(can));
+
+function hoanTien(user, don) {
+  if (!coQuyen(user, &#x27;orders:refund&#x27;)) return &#x27;403 thiếu quyền&#x27;;
+  if (don.toChuc !== user.toChuc) return &#x27;404 không tìm thấy&#x27;;     // lớp 2: phạm vi dữ liệu
+  if (don.tong &gt; 2_000_000 &amp;&amp; !user.xacNhan2Lop) return &#x27;403 cần xác nhận hai lớp&#x27;;
+  return &#x27;200 đã hoàn tiền&#x27;;
+}
+
+const don = { id: 42, toChuc: 1, tong: 3_000_000 };
+for (const u of [
+  { ten: &#x27;Lan (bán hàng)&#x27;, vaiTro: [&#x27;ban_hang&#x27;], toChuc: 1 },
+  { ten: &#x27;Minh (quản lý nơi khác)&#x27;, vaiTro: [&#x27;quan_ly&#x27;], toChuc: 2 },
+  { ten: &#x27;An (quản lý)&#x27;, vaiTro: [&#x27;quan_ly&#x27;], toChuc: 1 },
+  { ten: &#x27;An, đã xác nhận&#x27;, vaiTro: [&#x27;quan_ly&#x27;], toChuc: 1, xacNhan2Lop: true },
+]) console.log(u.ten.padEnd(26), hoanTien(u, don));</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<h2 id="s4"><span class="n">4</span> Quyền trên từng tài nguyên</h2>
+<p>Có quyền <code>orders:read</code> không có nghĩa là đọc được đơn của <strong>mọi người</strong>. Phải kiểm tra thêm: đơn này có thuộc về họ không?</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:52px;--g:32px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;c\u00f3&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;c\u00f3&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;kh\u00f4ng&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;f&quot;, &quot;t&quot;: &quot;kh\u00f4ng&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>Request</b></div></div><div class="cl"><div class="nd k-violet" data-id="b" data-r="0"><b>Có quyền orders:read?</b><span>theo vai trò</span></div></div><div class="cl"><div class="nd k-amber" data-id="c" data-r="0"><b>Đơn 42 thuộc tổ chức của họ?</b><span>theo dữ liệu</span></div></div><div class="cl"><div class="nd k-green" data-id="d" data-r="0"><b>Trả dữ liệu</b></div></div></div><div class="rw"><div class="cl"></div><div class="cl"><div class="nd k-red" data-id="e" data-r="1"><b>403</b></div></div><div class="cl"><div class="nd k-red" data-id="f" data-r="1"><b>404</b></div></div><div class="cl"></div></div></div></div><figcaption><b>Hình 3.</b> Hai lớp kiểm tra cho GET /orders/42</figcaption></figure>
+
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">db</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./db.js'</span><span class="p">;</span>
+
+<span class="c1">// Đặt điều kiện ngay trong truy vấn: quên kiểm tra cũng không lộ dữ liệu</span>
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">layDon</span><span class="p">(</span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">,</span><span class="w"> </span><span class="nx">nguoi</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">toChucId</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">don</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">order</span><span class="p">.</span><span class="nx">findFirst</span><span class="p">({</span><span class="w"> </span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="nx">toChucId</span><span class="o">:</span><span class="w"> </span><span class="kt">nguoi.toChucId</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">don</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="s1">'NOT_FOUND'</span><span class="p">);</span><span class="w">     </span><span class="c1">// 404 để không tiết lộ rằng đơn có tồn tại</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">don</span><span class="p">;</span>
+<span class="p">}</span>
+</pre></div>
+<p>PostgreSQL còn có Row Level Security, chặn ngay ở database như lớp phòng thủ cuối:</p>
+<div class="code"><div class="cb"><span>sql</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">don_hang</span><span class="w"> </span><span class="p">(</span><span class="n">id</span><span class="w"> </span><span class="nb">int</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span><span class="w"> </span><span class="n">to_chuc_id</span><span class="w"> </span><span class="nb">int</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w"> </span><span class="n">tong</span><span class="w"> </span><span class="nb">int</span><span class="p">);</span>
+<span class="k">ALTER</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">don_hang</span><span class="w"> </span><span class="n">ENABLE</span><span class="w"> </span><span class="k">ROW</span><span class="w"> </span><span class="k">LEVEL</span><span class="w"> </span><span class="k">SECURITY</span><span class="p">;</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="n">POLICY</span><span class="w"> </span><span class="n">theo_to_chuc</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">don_hang</span>
+<span class="w">  </span><span class="k">USING</span><span class="w"> </span><span class="p">(</span><span class="n">to_chuc_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">current_setting</span><span class="p">(</span><span class="s1">'app.to_chuc_id'</span><span class="p">)::</span><span class="nb">int</span><span class="p">);</span>
+<span class="c1">-- Mỗi transaction: SELECT set_config('app.to_chuc_id', '1', true);</span>
+</pre></div>
+<p>Lưu ý: chủ sở hữu bảng và superuser mặc định bỏ qua RLS, nên ứng dụng phải kết nối bằng một tài khoản khác.</p>
+<h2 id="s5"><span class="n">5</span> Giao diện chỉ là phần nhìn</h2>
+<p>Ẩn nút "Hoàn tiền" giúp giao diện gọn, nhưng ai cũng có thể gọi thẳng API. Quyết định cuối cùng luôn ở server.</p>
+<h2 id="s6"><span class="n">6</span> Khi RBAC chưa đủ</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Mô hình</th>
+<th>Quyết định theo</th>
+<th>Ví dụ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RBAC</td>
+<td>Vai trò</td>
+<td>Kế toán xem được báo cáo</td>
+</tr>
+<tr>
+<td>ABAC</td>
+<td>Thuộc tính người, tài nguyên, bối cảnh</td>
+<td>Hoàn tiền dưới 2 triệu, trong giờ làm việc</td>
+</tr>
+<tr>
+<td>ReBAC</td>
+<td>Quan hệ</td>
+<td>Biên tập được tài liệu nằm trong thư mục được chia sẻ</td>
+</tr>
+</tbody>
+</table></div>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Quên kiểm tra ở một endpoint phụ: xuất Excel, API nội bộ, GraphQL.</li>
+<li>Lấy <code>toChucId</code> từ body của request thay vì từ phiên đăng nhập.</li>
+<li>Bùng nổ vai trò: <code>quan_ly_hn</code>, <code>quan_ly_hcm</code>... Đó là dấu hiệu cần tách phần "phạm vi" ra khỏi vai trò.</li>
+<li>Đổi quyền xong nhưng token cũ vẫn mang vai trò cũ.</li>
+</ul>
+</div>
+<h2 id="s7"><span class="n">7</span> Làm từng bước: thêm phân quyền vào ứng dụng đang chạy</h2>
+<h3 id="s7.1"><span class="n">7.1</span> Kiểm kê endpoint</h3>
+<p>Liệt kê mọi route có đọc hoặc ghi dữ liệu, gồm cả xuất file, webhook và API nội bộ. Với mỗi route, viết ra một quyền dạng <code>tài-nguyên:hành-động</code>.</p>
+<h3 id="s7.2"><span class="n">7.2</span> Vẽ ma trận với người làm nghiệp vụ</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Quyền</th>
+<th>Quản lý</th>
+<th>Bán hàng</th>
+<th>Kế toán</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>orders:read</code></td>
+<td>Có</td>
+<td>Có</td>
+<td>Có</td>
+</tr>
+<tr>
+<td><code>orders:create</code></td>
+<td>Có</td>
+<td>Có</td>
+<td>Không</td>
+</tr>
+<tr>
+<td><code>orders:refund</code></td>
+<td>Có</td>
+<td>Không</td>
+<td>Không</td>
+</tr>
+<tr>
+<td><code>reports:read</code></td>
+<td>Có</td>
+<td>Không</td>
+<td>Có</td>
+</tr>
+</tbody>
+</table></div>
+<p>Bảng này vừa là tài liệu, vừa là dữ liệu đầu vào cho test ở bước cuối.</p>
+<h3 id="s7.3"><span class="n">7.3</span> Từ chối là mặc định</h3>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// Cách duy nhất để thêm route: thiếu tham số quyền thì TypeScript báo lỗi ngay</span>
+<span class="kr">type</span><span class="w"> </span><span class="nx">PhuongThuc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'get'</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="s1">'post'</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="s1">'patch'</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="s1">'delete'</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">themRoute</span><span class="p">(</span><span class="nx">r</span><span class="o">:</span><span class="w"> </span><span class="kt">Router</span><span class="p">,</span><span class="w"> </span><span class="nx">pt</span><span class="o">:</span><span class="w"> </span><span class="kt">PhuongThuc</span><span class="p">,</span><span class="w"> </span><span class="nx">duong</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">quyen</span><span class="o">:</span><span class="w"> </span><span class="kt">Quyen</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="s1">'cong-khai'</span><span class="p">,</span><span class="w"> </span><span class="nx">xuLy</span><span class="o">:</span><span class="w"> </span><span class="kt">RequestHandler</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">quyen</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s1">'cong-khai'</span><span class="p">)</span><span class="w"> </span><span class="nx">r</span><span class="p">[</span><span class="nx">pt</span><span class="p">](</span><span class="nx">duong</span><span class="p">,</span><span class="w"> </span><span class="nx">xuLy</span><span class="p">);</span>
+<span class="w">  </span><span class="k">else</span><span class="w"> </span><span class="nx">r</span><span class="p">[</span><span class="nx">pt</span><span class="p">](</span><span class="nx">duong</span><span class="p">,</span><span class="w"> </span><span class="nx">canQuyen</span><span class="p">(</span><span class="nx">quyen</span><span class="p">),</span><span class="w"> </span><span class="nx">xuLy</span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="nx">themRoute</span><span class="p">(</span><span class="nx">router</span><span class="p">,</span><span class="w"> </span><span class="s1">'post'</span><span class="p">,</span><span class="w"> </span><span class="s1">'/orders/:id/refund'</span><span class="p">,</span><span class="w"> </span><span class="s1">'orders:refund'</span><span class="p">,</span><span class="w"> </span><span class="nx">hoanTien</span><span class="p">);</span>
+</pre></div>
+<h3 id="s7.4"><span class="n">7.4</span> Chạy ở chế độ ghi nhận trước</h3>
+<p>Tuần đầu chỉ ghi log những lượt <strong>sẽ bị</strong> từ chối. Xem log để tìm quyền còn thiếu rồi mới bật chặn thật, tránh làm gián đoạn công việc của mọi người.</p>
+<h3 id="s7.5"><span class="n">7.5</span> Test cả ma trận</h3>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nx">describe</span><span class="p">.</span><span class="nx">each</span><span class="p">(</span><span class="nx">MA_TRAN</span><span class="p">)(</span><span class="s1">'$vaiTro gọi $phuongThuc $duongDan'</span><span class="p">,</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">vaiTro</span><span class="p">,</span><span class="w"> </span><span class="nx">phuongThuc</span><span class="p">,</span><span class="w"> </span><span class="nx">duongDan</span><span class="p">,</span><span class="w"> </span><span class="nx">mongDoi</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">it</span><span class="p">(</span><span class="sb">`trả </span><span class="si">${</span><span class="nx">mongDoi</span><span class="si">}</span><span class="sb">`</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">goi</span><span class="p">(</span><span class="nx">phuongThuc</span><span class="p">,</span><span class="w"> </span><span class="nx">duongDan</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">dangNhapBang</span><span class="o">:</span><span class="w"> </span><span class="kt">vaiTro</span><span class="w"> </span><span class="p">});</span>
+<span class="w">    </span><span class="nx">expect</span><span class="p">(</span><span class="nx">r</span><span class="p">.</span><span class="nx">status</span><span class="p">).</span><span class="nx">toBe</span><span class="p">(</span><span class="nx">mongDoi</span><span class="p">);</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="p">});</span>
+</pre></div>
+<p>Quy trình viết loại test này ở bài <a href="48-integration-testing.html">Integration Testing</a>.</p>
+<h2 id="s8"><span class="n">8</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Viết test ma trận: với mỗi vai trò và mỗi endpoint, kỳ vọng 200, 403 hay 404.</li>
+<li>Thêm quy tắc: người bán chỉ huỷ được đơn do mình tạo, trong vòng 30 phút.</li>
+<li>Ghi nhật ký mỗi lần thay đổi vai trò: ai, cho ai, lúc nào.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>Trả 403 hay 404?</strong> 404 khi muốn giấu cả việc tài nguyên có tồn tại; 403 khi người dùng biết nó tồn tại nhưng thiếu quyền.</p>
+<p><strong>Một người nhiều vai trò thì sao?</strong> Hợp các quyền lại. Tránh quyền "cấm" ngoại lệ vì rất khó suy luận.</p>
+</div>
+<h2 id="s9"><span class="n">9</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Nhân viên có quyền <code>orders:read</code> đổi id trên URL và xem được đơn của công ty khác. Thiếu gì?</legend><button type="button" data-ok="0">Thiếu vai trò</button><button type="button" data-ok="1">Thiếu kiểm tra phạm vi dữ liệu</button><button type="button" data-ok="0">Thiếu HTTPS</button><p class="why" hidden>Quyền theo hành động và quyền theo tài nguyên là hai lớp khác nhau.</p></fieldset><fieldset><legend>Ẩn nút &quot;Xoá&quot; trên giao diện đã đủ chưa?</legend><button type="button" data-ok="0">Đủ, người dùng không bấm được</button><button type="button" data-ok="1">Chưa, server vẫn phải kiểm tra</button><button type="button" data-ok="0">Đủ nếu dùng React</button><p class="why" hidden>Ai cũng gọi thẳng API được bằng curl hoặc Console.</p></fieldset><fieldset><legend><code>if (user.role === &#x27;admin&#x27; || user.role === &#x27;pho_quan_ly&#x27;)</code> nằm ở 30 chỗ. Nên đổi thành?</legend><button type="button" data-ok="1"><code>can(user, &#x27;orders:refund&#x27;)</code></button><button type="button" data-ok="0">Thêm một biến toàn cục</button><button type="button" data-ok="0">Gộp thành một file 30 dòng</button><p class="why" hidden>Kiểm tra quyền thay vì tên vai trò. Thêm vai trò chỉ cần sửa bảng quyền.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html">OWASP Authorization Cheat Sheet</a>, <a target="_blank" rel="noopener" href="https://www.postgresql.org/docs/current/ddl-rowsecurity.html">PostgreSQL RLS</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="31-session-cookie.html"><span>Bài trước</span><b>Session &amp; Cookie</b></a><a class="nx" href="33-https-tls.html"><span>Bài tiếp theo</span><b>HTTPS / SSL / TLS</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

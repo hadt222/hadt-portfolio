@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RESTful API | Full-stack tutorial</title>
+<meta name="description" content="Thiết kế API theo tài nguyên: phương thức, mã trạng thái, phân trang và phiên bản">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s3" data-n="19">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">3.7 RESTful API</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">3. Backend Development, phát triển máy chủ</p><h1>RESTful API</h1><p class="vi">Thiết kế API theo tài nguyên: phương thức, mã trạng thái, phân trang và phiên bản</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="13-nodejs.html" data-n="13">Node.js</a></li><li><a href="14-expressjs.html" data-n="14">Express</a></li><li><a href="15-nestjs.html" data-n="15">NestJS</a></li><li><a href="16-flask.html" data-n="16">Flask</a></li><li><a href="17-django.html" data-n="17">Django</a></li><li><a href="18-fastapi.html" data-n="18">FastAPI</a></li><li><a href="19-restful-api.html" aria-current=page data-n="19">REST</a></li><li><a href="20-graphql.html" data-n="20">GraphQL</a></li><li><a href="21-websocket.html" data-n="21">WebSocket</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">REST trong thực tế</a></li><li><a href="#s2">Đặt tên đường dẫn</a></li><li><a href="#s3">Phương thức và tính chất</a></li><li><a href="#s4">Mã trạng thái cần thuộc</a></li><li><a href="#s5">Danh sách: lọc, sắp xếp, phân trang</a></li><li><a href="#s6">Tránh ghi đè lẫn nhau với ETag</a></li><li><a href="#s7">Phiên bản và thay đổi không phá vỡ</a></li><li><a href="#s8">Chọn phương thức và mã trả về</a></li><li><a href="#s9">Thử ngay: phân trang bằng cursor</a></li><li><a href="#s10">Làm từng bước: thiết kế API đặt bàn</a></li><li><a href="#s11">Thực hành và ôn tập</a></li><li><a href="#s12">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Danh sách</div><div class="lf"><span>Lọc, sắp xếp</span><span>Phân trang cursor</span></div></div><div class="br k-rose"><div class="bl">Độ tin cậy</div><div class="lf"><span>Idempotency-Key</span><span>ETag, If-Match</span><span>Rate limit</span></div></div><div class="br k-teal"><div class="bl">Hợp đồng</div><div class="lf"><span>OpenAPI</span><span>Phiên bản</span></div></div></div><div class="ct">RESTful API</div><div class="sd r"><div class="br k-blue"><div class="bl">Tài nguyên</div><div class="lf"><span>Danh từ số nhiều</span><span><code>/orders/42/items</code></span></div></div><div class="br k-green"><div class="bl">Phương thức</div><div class="lf"><span>GET đọc</span><span>POST tạo</span><span>PUT thay, PATCH sửa</span><span>DELETE xoá</span></div></div><div class="br k-violet"><div class="bl">Mã trạng thái</div><div class="lf"><span>2xx thành công</span><span>4xx lỗi phía gọi</span><span>5xx lỗi phía server</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: RESTful API</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> REST trong thực tế</h2>
+<p>REST là phong cách kiến trúc dùng chính các khái niệm của HTTP: mỗi <strong>tài nguyên</strong> có một địa chỉ, và <strong>phương thức</strong> cho biết muốn làm gì với nó. Máy chủ không nhớ trạng thái phiên giữa hai request (stateless), nhờ đó dễ thêm máy chủ khi tải tăng.</p>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Tạo rồi đọc một đơn hàng" viewBox="0 0 672 238"><defs><marker id="g2" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b2" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v2" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="112.0" y1="36" x2="112.0" y2="238" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="37.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="112.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Client</text><line x1="336.0" y1="36" x2="336.0" y2="238" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="261.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="336.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">API</text><line x1="560.0" y1="36" x2="560.0" y2="238" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="485.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="560.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">Database</text><g class="st"><text x="224.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">POST /orders {items: [...]}</text><line x1="113.0" y1="70" x2="334.0" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b2)"/></g><g class="st"><path d="M336.0 83h18v14h-13" fill="none" stroke="var(--violet)" stroke-width="1.4" marker-end="url(#v2)"/><text x="361.0" y="94" font-size="10.8" fill="var(--violet)" text-anchor="start" class="h">kiểm tra token, dữ liệu</text></g><g class="st"><text x="448.0" y="116" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">INSERT</text><line x1="337.0" y1="121" x2="558.0" y2="121" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b2)"/></g><g class="st"><text x="448.0" y="141" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">id = 42</text><line x1="559.0" y1="146" x2="338.0" y2="146" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g2)"/></g><g class="st"><text x="224.0" y="166" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">201 Created, Location: /orders/42</text><line x1="335.0" y1="171" x2="114.0" y2="171" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g2)"/></g><g class="st"><text x="224.0" y="191" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">GET /orders/42</text><line x1="113.0" y1="196" x2="334.0" y2="196" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b2)"/></g><g class="st"><text x="224.0" y="216" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">200 OK, ETag: &quot;v1&quot;</text><line x1="335.0" y1="221" x2="114.0" y2="221" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g2)"/></g></svg></div><figcaption><b>Hình 2.</b> Tạo rồi đọc một đơn hàng</figcaption></figure>
+
+<h2 id="s2"><span class="n">2</span> Đặt tên đường dẫn</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Nên</th>
+<th>Không nên</th>
+<th>Vì sao</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /orders</code></td>
+<td><code>GET /getOrders</code></td>
+<td>Phương thức đã là động từ</td>
+</tr>
+<tr>
+<td><code>GET /orders/42</code></td>
+<td><code>GET /order?id=42</code></td>
+<td>Mỗi tài nguyên một địa chỉ</td>
+</tr>
+<tr>
+<td><code>GET /users/7/orders</code></td>
+<td><code>GET /users/7/orders/42/items/3/...</code></td>
+<td>Lồng tối đa một, hai cấp</td>
+</tr>
+<tr>
+<td><code>POST /orders/42/cancel</code></td>
+<td><code>PATCH /orders/42</code> với quy tắc ẩn</td>
+<td>Hành động nghiệp vụ rõ ràng thì đặt tên</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s3"><span class="n">3</span> Phương thức và tính chất</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Phương thức</th>
+<th>An toàn (không đổi dữ liệu)</th>
+<th>Idempotent (lặp lại vẫn như một lần)</th>
+<th>Mã thường trả</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td>Có</td>
+<td>Có</td>
+<td>200, 304, 404</td>
+</tr>
+<tr>
+<td>POST</td>
+<td>Không</td>
+<td>Không</td>
+<td>201, 202</td>
+</tr>
+<tr>
+<td>PUT</td>
+<td>Không</td>
+<td>Có</td>
+<td>200, 204</td>
+</tr>
+<tr>
+<td>PATCH</td>
+<td>Không</td>
+<td>Không bảo đảm</td>
+<td>200</td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td>Không</td>
+<td>Có</td>
+<td>204, 404</td>
+</tr>
+</tbody>
+</table></div>
+<p>Idempotent quan trọng vì mạng hay đứt: client có thể gửi lại GET, PUT, DELETE mà không lo. Với POST thanh toán, dùng header <code>Idempotency-Key</code>.</p>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Idempotency-Key giúp gửi lại mà không bị trừ tiền hai lần" viewBox="0 0 672 237"><defs><marker id="g3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="112.0" y1="36" x2="112.0" y2="237" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="37.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="112.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Client</text><line x1="336.0" y1="36" x2="336.0" y2="237" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="261.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="336.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">API</text><line x1="560.0" y1="36" x2="560.0" y2="237" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="485.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="560.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">Kho khoá</text><g class="st"><text x="224.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">POST /payments, Idempotency-Key: abc</text><line x1="113.0" y1="70" x2="334.0" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><text x="448.0" y="90" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">lưu abc và kết quả</text><line x1="337.0" y1="95" x2="558.0" y2="95" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><text x="224.0" y="115" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">201 (mạng đứt, client không nhận được)</text><line x1="335.0" y1="120" x2="114.0" y2="120" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g3)"/></g><g class="st"><text x="224.0" y="140" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">gửi lại đúng key abc</text><line x1="113.0" y1="145" x2="334.0" y2="145" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><text x="448.0" y="165" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">đã có abc?</text><line x1="337.0" y1="170" x2="558.0" y2="170" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><text x="448.0" y="190" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">kết quả cũ</text><line x1="559.0" y1="195" x2="338.0" y2="195" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g3)"/></g><g class="st"><text x="224.0" y="215" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">201, trả lại kết quả lần đầu</text><line x1="335.0" y1="220" x2="114.0" y2="220" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g3)"/></g></svg></div><figcaption><b>Hình 3.</b> Idempotency-Key giúp gửi lại mà không bị trừ tiền hai lần</figcaption></figure>
+
+<h2 id="s4"><span class="n">4</span> Mã trạng thái cần thuộc</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Mã</th>
+<th>Ý nghĩa</th>
+<th>Tình huống</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>200 / 201 / 204</td>
+<td>Thành công / đã tạo / không có nội dung</td>
+<td></td>
+</tr>
+<tr>
+<td>400</td>
+<td>Request sai định dạng</td>
+<td>JSON hỏng</td>
+</tr>
+<tr>
+<td>401</td>
+<td>Chưa xác thực</td>
+<td>Thiếu hoặc hết hạn token</td>
+</tr>
+<tr>
+<td>403</td>
+<td>Đã biết là ai nhưng không được phép</td>
+<td>Nhân viên xoá đơn của kho khác</td>
+</tr>
+<tr>
+<td>404</td>
+<td>Không có tài nguyên</td>
+<td>Cũng dùng để giấu việc tài nguyên tồn tại</td>
+</tr>
+<tr>
+<td>409</td>
+<td>Xung đột trạng thái</td>
+<td>Trùng email, huỷ đơn đã giao</td>
+</tr>
+<tr>
+<td>422</td>
+<td>Đúng định dạng nhưng sai quy tắc</td>
+<td>Số lượng âm</td>
+</tr>
+<tr>
+<td>429</td>
+<td>Gọi quá nhiều</td>
+<td>Kèm <code>Retry-After</code></td>
+</tr>
+<tr>
+<td>500 / 503</td>
+<td>Lỗi server / tạm không phục vụ</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>Thân lỗi nên theo một khuôn, ví dụ RFC 9457 với <code>content-type: application/problem+json</code>:</p>
+<div class="code"><div class="cb"><span>json</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">{</span>
+<span class="w">  </span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://api.example.com/loi/het-hang"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Không đủ hàng"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"status"</span><span class="p">:</span><span class="w"> </span><span class="mi">409</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"detail"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Áo thun M chỉ còn 2 cái"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"instance"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/orders/42"</span>
+<span class="p">}</span>
+</pre></div>
+<h2 id="s5"><span class="n">5</span> Danh sách: lọc, sắp xếp, phân trang</h2>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl">GET /products?category=ao&amp;price_lte=200000&amp;sort=-created_at&amp;limit=20&amp;cursor=eyJpZCI6MTIwfQ
+</pre></div>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Offset đọc rồi bỏ; cursor nhảy thẳng tới vị trí nhờ index" viewBox="0 0 672 128"><g font-size="11" font-weight="700"><text x="10" y="34" fill="var(--red)">offset=100000</text><rect x="130" y="16" width="400" height="28" rx="4" fill="var(--red-b)" stroke="var(--red)"/><text x="330" y="34" text-anchor="middle" fill="var(--red)">đọc và bỏ 100.000 dòng</text><rect x="534" y="16" width="44" height="28" rx="4" fill="var(--red-s)"/><text x="586" y="34" fill="var(--red)">20 dòng</text>
+<text x="10" y="94" fill="var(--green)">cursor (id &lt; 120)</text><path d="M130 90H524" stroke="var(--green)" stroke-width="1.6" stroke-dasharray="4 3"/><path d="M523 85l9 5l-9 5z" fill="var(--green)"/><text x="330" y="82" text-anchor="middle" fill="var(--green)">đi qua index</text><rect x="534" y="76" width="44" height="28" rx="4" fill="var(--green-s)"/><text x="586" y="94" fill="var(--green)">20 dòng</text></g></svg></div><figcaption><b>Hình 4.</b> Offset đọc rồi bỏ; cursor nhảy thẳng tới vị trí nhờ index</figcaption></figure>
+
+<div class="tw"><table>
+<thead>
+<tr>
+<th></th>
+<th>Offset</th>
+<th>Cursor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nhảy tới trang bất kỳ</td>
+<td>Được</td>
+<td>Không</td>
+</tr>
+<tr>
+<td>Trang sâu</td>
+<td>Chậm dần</td>
+<td>Ổn định</td>
+</tr>
+<tr>
+<td>Dữ liệu mới chèn vào</td>
+<td>Có thể trùng hoặc sót</td>
+<td>Ổn định</td>
+</tr>
+</tbody>
+</table></div>
+<div class="code"><div class="cb"><span>json</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">{</span>
+<span class="w">  </span><span class="nt">"data"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">119</span><span class="p">,</span><span class="w"> </span><span class="nt">"ten"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Áo sơ mi"</span><span class="w"> </span><span class="p">}],</span>
+<span class="w">  </span><span class="nt">"next_cursor"</span><span class="p">:</span><span class="w"> </span><span class="s2">"eyJpZCI6MTAwfQ"</span>
+<span class="p">}</span>
+</pre></div>
+<h2 id="s6"><span class="n">6</span> Tránh ghi đè lẫn nhau với ETag</h2>
+<p>Client đọc tài nguyên kèm <code>ETag: "v1"</code>. Khi sửa, gửi <code>If-Match: "v1"</code>. Nếu ai đó đã sửa trước, server trả <code>412 Precondition Failed</code> thay vì âm thầm ghi đè. Cùng header <code>ETag</code> còn giúp cache: GET với <code>If-None-Match</code> trả <code>304</code> không có thân.</p>
+<h2 id="s7"><span class="n">7</span> Phiên bản và thay đổi không phá vỡ</h2>
+<p>Thêm trường mới là an toàn. Đổi tên, xoá trường, đổi kiểu hoặc đổi ý nghĩa là <strong>phá vỡ</strong>. Cách đơn giản nhất là để phiên bản ở đường dẫn: <code>/v1/orders</code>. Khi ra <code>/v2</code>, giữ <code>/v1</code> một thời gian và báo ngày ngừng bằng header <code>Sunset</code>.</p>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Trả <code>200</code> kèm <code>{ "error": ... }</code>: công cụ giám sát và client đều hiểu nhầm là thành công.</li>
+<li>Dùng id trong URL mà quên kiểm tra chủ sở hữu: ai cũng xem được đơn người khác (lỗi IDOR).</li>
+<li>Danh sách không giới hạn: luôn đặt <code>limit</code> mặc định và tối đa.</li>
+<li>Lộ nguyên stack trace trong lỗi 500.</li>
+</ul>
+</div>
+<h2 id="s8"><span class="n">8</span> Chọn phương thức và mã trả về</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:52px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;g&quot;, &quot;t&quot;: &quot;kh\u00f4ng&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;c\u00f3&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;p&quot;, &quot;t&quot;: &quot;kh\u00f4ng&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;c\u00f3&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;mu\u1ed1n xo\u00e1&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;u&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;h&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"></div><div class="cl"><div class="nd k-gray" data-id="a" data-r="0"><b>Có đổi dữ liệu không?</b></div></div><div class="cl"></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="g" data-r="1"><b>GET</b><span>200, 404</span></div></div><div class="cl"><div class="nd k-gray" data-id="b" data-r="1"><b>Biết trước địa chỉ của tài nguyên?</b></div></div><div class="cl"></div></div><div class="rw"><div class="cl"><div class="nd k-blue" data-id="p" data-r="2"><b>POST</b><span>201 + Location</span></div></div><div class="cl"><div class="nd k-gray" data-id="c" data-r="2"><b>Thay toàn bộ hay một phần?</b></div></div><div class="cl"><div class="nd k-red" data-id="d" data-r="2"><b>DELETE</b><span>204</span></div></div></div><div class="rw"><div class="cl"></div><div class="cl"><div class="nd k-violet" data-id="u" data-r="3"><b>PUT</b><span>thay toàn bộ</span></div></div><div class="cl"><div class="nd k-amber" data-id="h" data-r="3"><b>PATCH</b><span>sửa một phần</span></div></div></div></div></div><figcaption><b>Hình 5.</b> Đi từ câu hỏi &quot;client muốn làm gì&quot; tới phương thức</figcaption></figure>
+
+<h2 id="s9"><span class="n">9</span> Thử ngay: phân trang bằng cursor</h2>
+
+<section class="play pc" data-k="js"><div class="ph"><b>Chèn thêm dữ liệu giữa hai lần đọc để thấy offset bị trùng còn cursor thì không</b><span>Sửa rồi bấm Chạy</span></div><div class="pb"><textarea id="play14" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="14">let ds = Array.from({ length: 10 }, (_, i) =&gt; ({ id: 10 - i }));   // mới nhất trước
+
+const offset = (trang, n = 3) =&gt; ds.slice((trang - 1) * n, trang * n).map(x =&gt; x.id);
+const cursor = (sau = Infinity, n = 3) =&gt; {
+  const data = ds.filter(x =&gt; x.id &lt; sau).slice(0, n).map(x =&gt; x.id);
+  return { data, next: data.at(-1) };
+};
+
+const t1 = offset(1), c1 = cursor();
+ds.unshift({ id: 11 });                    // có đơn hàng mới chen vào đầu
+
+console.log(&#x27;Offset trang 1:&#x27;, t1, &#x27; trang 2:&#x27;, offset(2));
+console.log(&#x27;Cursor trang 1:&#x27;, c1.data, &#x27; trang 2:&#x27;, cursor(c1.next).data);</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<p>Offset trả lại id 8 lần thứ hai. Với bảng lớn, <code>OFFSET 100000</code> còn phải đọc rồi bỏ 100.000 dòng.</p>
+<h2 id="s10"><span class="n">10</span> Làm từng bước: thiết kế API đặt bàn</h2>
+<h3 id="s10.1"><span class="n">10.1</span> Liệt kê danh từ và quan hệ</h3>
+<p>Nhà hàng có <strong>bàn</strong> (<code>tables</code>), khách tạo <strong>lượt đặt</strong> (<code>reservations</code>). Lượt đặt thuộc về một bàn và một khoảng giờ.</p>
+<h3 id="s10.2"><span class="n">10.2</span> Viết bảng hợp đồng trước khi viết code</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Việc</th>
+<th>Gọi</th>
+<th>Thành công</th>
+<th>Lỗi đáng chú ý</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Xem bàn trống</td>
+<td><code>GET /tables?free_at=2026-12-31T19:00&amp;seats=4</code></td>
+<td>200</td>
+<td>400 sai ngày giờ</td>
+</tr>
+<tr>
+<td>Đặt bàn</td>
+<td><code>POST /reservations</code></td>
+<td>201 kèm <code>Location</code></td>
+<td>409 bàn vừa có người đặt</td>
+</tr>
+<tr>
+<td>Đổi giờ</td>
+<td><code>PATCH /reservations/42</code></td>
+<td>200</td>
+<td>412 bản đang sửa đã cũ</td>
+</tr>
+<tr>
+<td>Huỷ</td>
+<td><code>POST /reservations/42/cancel</code></td>
+<td>200</td>
+<td>409 đã quá giờ huỷ</td>
+</tr>
+<tr>
+<td>Lịch sử của tôi</td>
+<td><code>GET /me/reservations?cursor=...</code></td>
+<td>200</td>
+<td>401 chưa đăng nhập</td>
+</tr>
+</tbody>
+</table></div>
+<p>Huỷ là hành động nghiệp vụ, có thể tính phí và gửi email, nên đặt tên riêng thay vì <code>DELETE</code>.</p>
+<h3 id="s10.3"><span class="n">10.3</span> Chống đặt trùng ở tầng dữ liệu</h3>
+<p>Hai khách bấm cùng lúc thì kiểm tra trong code là chưa đủ. Dùng ràng buộc loại trừ trong <a href="22-postgresql.html">PostgreSQL</a> rồi đổi lỗi của database thành 409.</p>
+<div class="code"><div class="cb"><span>sql</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">CREATE</span><span class="w"> </span><span class="n">EXTENSION</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">btree_gist</span><span class="p">;</span>
+<span class="k">ALTER</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">reservations</span><span class="w"> </span><span class="k">ADD</span><span class="w"> </span><span class="k">CONSTRAINT</span><span class="w"> </span><span class="n">khong_trung_gio</span>
+<span class="w">  </span><span class="n">EXCLUDE</span><span class="w"> </span><span class="k">USING</span><span class="w"> </span><span class="n">gist</span><span class="w"> </span><span class="p">(</span><span class="n">table_id</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="o">=</span><span class="p">,</span><span class="w"> </span><span class="n">tstzrange</span><span class="p">(</span><span class="n">starts_at</span><span class="p">,</span><span class="w"> </span><span class="n">ends_at</span><span class="p">)</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="p">)</span>
+<span class="w">  </span><span class="k">WHERE</span><span class="w"> </span><span class="p">(</span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'active'</span><span class="p">);</span>
+</pre></div>
+<h3 id="s10.4"><span class="n">10.4</span> Ghi thành OpenAPI</h3>
+<p>Mô tả bảng trên thành file OpenAPI để frontend làm song song bằng máy chủ giả. Xem <a href="60-swagger-openapi.html">Swagger / OpenAPI</a>.</p>
+<h2 id="s11"><span class="n">11</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Thiết kế API cho thư viện: sách, bạn đọc, lượt mượn. Trả sách là phương thức và đường dẫn nào?</li>
+<li>Viết middleware kiểm tra <code>Idempotency-Key</code>.</li>
+<li>Lấy một API công khai (GitHub, Stripe) và chỉ ra họ phân trang, báo lỗi thế nào.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Gợi ý bài 1</div>
+<p><code>POST /loans</code> tạo lượt mượn <code>{ bookId, memberId }</code>. Trả sách: <code>POST /loans/42/return</code>, trả <code>409</code> nếu lượt mượn đã đóng. Sách đang được mượn: <code>GET /loans?status=active</code>.</p>
+</div>
+<h2 id="s12"><span class="n">12</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Người dùng đã đăng nhập nhưng không có quyền xoá đơn. Trả mã nào?</legend><button type="button" data-ok="0">401</button><button type="button" data-ok="1">403</button><button type="button" data-ok="0">400</button><p class="why" hidden>401 nghĩa là chưa biết bạn là ai. 403 là biết rồi nhưng không cho phép.</p></fieldset><fieldset><legend>Phương thức nào an toàn để client tự gửi lại khi mất mạng?</legend><button type="button" data-ok="1">PUT</button><button type="button" data-ok="0">POST</button><button type="button" data-ok="0">Không phương thức nào</button><p class="why" hidden>PUT đặt tài nguyên về đúng một trạng thái, lặp lại vẫn thế. POST cần thêm <code>Idempotency-Key</code>.</p></fieldset><fieldset><legend>Thay đổi nào <b>không</b> phá vỡ client cũ?</legend><button type="button" data-ok="0">Đổi <code>price</code> thành <code>amount</code></button><button type="button" data-ok="1">Thêm trường <code>discount</code> vào phản hồi</button><button type="button" data-ok="0">Đổi <code>id</code> từ số sang chuỗi</button><p class="why" hidden>Client viết đúng sẽ bỏ qua trường lạ. Đổi tên hoặc đổi kiểu thì hỏng ngay.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://www.rfc-editor.org/rfc/rfc9110">RFC 9110 HTTP Semantics</a>, <a target="_blank" rel="noopener" href="https://www.rfc-editor.org/rfc/rfc9457">Problem Details RFC 9457</a>, <a target="_blank" rel="noopener" href="https://github.com/microsoft/api-guidelines">Microsoft API Guidelines</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="18-fastapi.html"><span>Bài trước</span><b>FastAPI</b></a><a class="nx" href="20-graphql.html"><span>Bài tiếp theo</span><b>GraphQL</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

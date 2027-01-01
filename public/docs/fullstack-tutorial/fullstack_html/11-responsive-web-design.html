@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Responsive Web Design | Full-stack tutorial</title>
+<meta name="description" content="Một trang phục vụ mọi kích thước màn hình: mobile-first, đơn vị linh hoạt, ảnh đáp ứng">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s2" data-n="11">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">2.6 Responsive Web Design</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">2. Frontend Development, phát triển giao diện</p><h1>Responsive Web Design</h1><p class="vi">Một trang phục vụ mọi kích thước màn hình: mobile-first, đơn vị linh hoạt, ảnh đáp ứng</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="06-react.html" data-n="6">React</a></li><li><a href="07-nextjs.html" data-n="7">Next.js</a></li><li><a href="08-tailwind-css.html" data-n="8">Tailwind</a></li><li><a href="09-bootstrap.html" data-n="9">Bootstrap</a></li><li><a href="10-redux-zustand.html" data-n="10">Redux, Zustand</a></li><li><a href="11-responsive-web-design.html" aria-current=page data-n="11">Responsive</a></li><li><a href="12-web-accessibility.html" data-n="12">a11y</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Ba nguyên liệu gốc</a></li><li><a href="#s2">Mobile-first</a></li><li><a href="#s3">Đơn vị nào cho việc gì</a></li><li><a href="#s4">Co giãn không cần breakpoint</a></li><li><a href="#s5">Container query</a></li><li><a href="#s6">Ảnh đáp ứng</a></li><li><a href="#s7">Vì sao điện thoại 390px lại tải ảnh 1200px</a></li><li><a href="#s8">Làm từng bước: sửa một trang chỉ có bản desktop</a></li><li><a href="#s9">Thực hành và ôn tập</a></li><li><a href="#s10">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Query</div><div class="lf"><span><code>@media</code> theo màn hình</span><span><code>@container</code> theo khung</span><span>prefers-* theo sở thích</span></div></div><div class="br k-rose"><div class="bl">Chữ và ảnh</div><div class="lf"><span><code>clamp()</code></span><span>srcset, sizes</span><span>aspect-ratio</span></div></div><div class="br k-teal"><div class="bl">Kiểm tra</div><div class="lf"><span>DevTools device mode</span><span>Zoom 200%, xoay ngang</span></div></div></div><div class="ct">Responsive Web Design</div><div class="sd r"><div class="br k-blue"><div class="bl">Nền tảng</div><div class="lf"><span>meta viewport</span><span>Mobile-first</span><span>Nội dung quyết định breakpoint</span></div></div><div class="br k-green"><div class="bl">Đơn vị</div><div class="lf"><span>rem, em, %</span><span>vw, dvh, svh</span><span>fr trong Grid</span></div></div><div class="br k-violet"><div class="bl">Layout co giãn</div><div class="lf"><span>auto-fit + minmax</span><span>flex-wrap</span><span>max-width</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Responsive Web Design</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Ba nguyên liệu gốc</h2>
+<p>Responsive Web Design gồm lưới co giãn, hình ảnh co giãn và media query. Ngày nay thêm container query và các hàm như <code>clamp()</code>, nên nhiều bố cục tự thích nghi mà không cần breakpoint nào.</p>
+<p>Bắt buộc phải có dòng này, nếu không điện thoại sẽ giả vờ rộng khoảng 980px rồi thu nhỏ cả trang:</p>
+<div class="code"><div class="cb"><span>html</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">&lt;</span><span class="nt">meta</span> <span class="na">name</span><span class="o">=</span><span class="s">"viewport"</span> <span class="na">content</span><span class="o">=</span><span class="s">"width=device-width, initial-scale=1"</span><span class="p">&gt;</span>
+</pre></div>
+<p>Đừng thêm <code>user-scalable=no</code> hay <code>maximum-scale=1</code>: người thị lực kém cần phóng to.</p>
+<h2 id="s2"><span class="n">2</span> Mobile-first</h2>
+<p>Viết kiểu cho màn hình nhỏ trước, rồi <strong>thêm</strong> cho màn hình lớn bằng <code>min-width</code>. Màn hình nhỏ có bố cục đơn giản nhất, nên phần CSS cơ bản cũng gọn nhất.</p>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Cùng nội dung, ba bố cục" viewBox="0 0 672 210"><g font-size="10.5" font-weight="700" text-anchor="middle">
+<rect x="20" y="22" width="92" height="160" rx="10" fill="var(--bg)" stroke="#1d3340" stroke-width="2"/><g><rect x="28" y="32" width="76" height="18" fill="var(--blue-s)"/><rect x="28" y="54" width="76" height="66" fill="var(--green-s)"/><rect x="28" y="124" width="76" height="26" fill="var(--amber-s)"/><rect x="28" y="154" width="76" height="18" fill="var(--gray-s)"/></g><g fill="#fff"><text x="66" y="45">menu</text><text x="66" y="90">nội dung</text><text x="66" y="141">phụ</text></g><text x="66" y="202" fill="var(--ink)">Điện thoại: 1 cột</text>
+<rect x="160" y="22" width="178" height="160" rx="10" fill="var(--bg)" stroke="#1d3340" stroke-width="2"/><rect x="170" y="32" width="158" height="20" fill="var(--blue-s)"/><rect x="170" y="56" width="104" height="94" fill="var(--green-s)"/><rect x="278" y="56" width="50" height="94" fill="var(--amber-s)"/><rect x="170" y="154" width="158" height="18" fill="var(--gray-s)"/><g fill="#fff"><text x="249" y="46">menu</text><text x="222" y="106">nội dung</text><text x="303" y="106">phụ</text></g><text x="249" y="202" fill="var(--ink)">Tablet: 2 cột</text>
+<rect x="386" y="22" width="270" height="160" rx="10" fill="var(--bg)" stroke="#1d3340" stroke-width="2"/><rect x="396" y="32" width="250" height="20" fill="var(--blue-s)"/><rect x="396" y="56" width="50" height="94" fill="var(--violet-s)"/><rect x="450" y="56" width="138" height="94" fill="var(--green-s)"/><rect x="592" y="56" width="54" height="94" fill="var(--amber-s)"/><rect x="396" y="154" width="250" height="18" fill="var(--gray-s)"/><g fill="#fff"><text x="521" y="46">menu</text><text x="421" y="106">mục lục</text><text x="519" y="106">nội dung</text><text x="619" y="106">phụ</text></g><text x="521" y="202" fill="var(--ink)">Desktop: 3 cột</text></g></svg></div><figcaption><b>Hình 2.</b> Cùng nội dung, ba bố cục</figcaption></figure>
+
+<div class="code"><div class="cb"><span>css</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">.</span><span class="nc">trang</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">display</span><span class="p">:</span><span class="w"> </span><span class="k">grid</span><span class="p">;</span><span class="w"> </span><span class="k">gap</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="kt">rem</span><span class="p">;</span><span class="w"> </span><span class="k">padding</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="kt">rem</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w">          </span><span class="c">/* mặc định: 1 cột */</span>
+<span class="p">.</span><span class="nc">muc-luc</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">display</span><span class="p">:</span><span class="w"> </span><span class="kc">none</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+
+<span class="p">@</span><span class="k">media</span><span class="w"> </span><span class="o">(</span><span class="nt">min-width</span><span class="o">:</span><span class="w"> </span><span class="nt">45rem</span><span class="o">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="p">.</span><span class="nc">trang</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">grid-template-columns</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="n">fr</span><span class="w"> </span><span class="mi">14</span><span class="kt">rem</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+<span class="p">@</span><span class="k">media</span><span class="w"> </span><span class="o">(</span><span class="nt">min-width</span><span class="o">:</span><span class="w"> </span><span class="nt">70rem</span><span class="o">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="p">.</span><span class="nc">trang</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">grid-template-columns</span><span class="p">:</span><span class="w"> </span><span class="mi">12</span><span class="kt">rem</span><span class="w"> </span><span class="nf">minmax</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="n">fr</span><span class="p">)</span><span class="w"> </span><span class="mi">16</span><span class="kt">rem</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">.</span><span class="nc">muc-luc</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">display</span><span class="p">:</span><span class="w"> </span><span class="kc">block</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+<p>Chọn breakpoint tại nơi <strong>nội dung bắt đầu trông xấu</strong> (dòng chữ quá dài, thẻ quá hẹp), không theo kích thước của một mẫu điện thoại cụ thể.</p>
+<h2 id="s3"><span class="n">3</span> Đơn vị nào cho việc gì</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Việc</th>
+<th>Đơn vị nên dùng</th>
+<th>Lý do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cỡ chữ, khoảng cách</td>
+<td><code>rem</code></td>
+<td>Tôn trọng cỡ chữ người dùng cài trong trình duyệt</td>
+</tr>
+<tr>
+<td>Chiều rộng cột chữ</td>
+<td><code>ch</code>, ví dụ <code>max-width: 65ch</code></td>
+<td>Dòng 45 đến 75 ký tự dễ đọc</td>
+</tr>
+<tr>
+<td>Cao bằng màn hình</td>
+<td><code>100dvh</code></td>
+<td><code>100vh</code> trên điện thoại bị thanh địa chỉ che mất một phần</td>
+</tr>
+<tr>
+<td>Chia cột</td>
+<td><code>fr</code>, <code>minmax()</code></td>
+<td>Tự chia phần còn lại</td>
+</tr>
+<tr>
+<td>Đường viền</td>
+<td><code>px</code></td>
+<td>Không cần co giãn</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s4"><span class="n">4</span> Co giãn không cần breakpoint</h2>
+<div class="code"><div class="cb"><span>css</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">.</span><span class="nc">luoi</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">display</span><span class="p">:</span><span class="w"> </span><span class="k">grid</span><span class="p">;</span>
+<span class="w">  </span><span class="k">gap</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="kt">rem</span><span class="p">;</span>
+<span class="w">  </span><span class="c">/* mỗi thẻ rộng ít nhất 15rem, tự tính số cột; min() tránh tràn trên màn hẹp */</span>
+<span class="w">  </span><span class="k">grid-template-columns</span><span class="p">:</span><span class="w"> </span><span class="nf">repeat</span><span class="p">(</span><span class="kc">auto</span><span class="nv">-fit</span><span class="p">,</span><span class="w"> </span><span class="nf">minmax</span><span class="p">(</span><span class="nf">min</span><span class="p">(</span><span class="mi">15</span><span class="kt">rem</span><span class="p">,</span><span class="w"> </span><span class="mi">100</span><span class="kt">%</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="n">fr</span><span class="p">));</span>
+<span class="p">}</span>
+<span class="nt">h1</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">font-size</span><span class="p">:</span><span class="w"> </span><span class="nf">clamp</span><span class="p">(</span><span class="mf">1.8</span><span class="kt">rem</span><span class="p">,</span><span class="w"> </span><span class="mf">1.2</span><span class="kt">rem</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">2.5</span><span class="kt">vw</span><span class="p">,</span><span class="w"> </span><span class="mf">3.2</span><span class="kt">rem</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+<span class="p">.</span><span class="nc">bai-viet</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">max-width</span><span class="p">:</span><span class="w"> </span><span class="mi">65</span><span class="kt">ch</span><span class="p">;</span><span class="w"> </span><span class="k">margin-inline</span><span class="p">:</span><span class="w"> </span><span class="kc">auto</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="nt">img</span><span class="o">,</span><span class="w"> </span><span class="nt">video</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">max-width</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="kt">%</span><span class="p">;</span><span class="w"> </span><span class="k">height</span><span class="p">:</span><span class="w"> </span><span class="kc">auto</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</pre></div>
+<p><code>clamp(nhỏ nhất, mong muốn, lớn nhất)</code>: cỡ chữ tăng dần theo màn hình nhưng không vượt hai đầu. Luôn cộng một phần <code>rem</code> vào giá trị giữa để zoom vẫn có tác dụng.</p>
+
+<section class="play pv" data-k="html"><div class="ph"><b>Kéo thanh trượt để đổi bề rộng khung: số cột và cỡ chữ tự tính lại</b><span>Sửa code, kết quả cập nhật ngay</span></div><div class="pb"><textarea id="play9" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="14">&lt;style&gt;
+  .khung { container-type: inline-size; border: 2px dashed #7550b5; padding: 10px; margin-top: 10px; }
+  .luoi { display: grid; gap: 10px;
+          grid-template-columns: repeat(auto-fit, minmax(min(110px, 100%), 1fr)); }
+  .luoi div { background: #0b7f63; color: #fff; padding: 16px; border-radius: 6px; }
+  h2 { font-size: clamp(1rem, .6rem + 5cqi, 2rem); margin: 0 0 10px; }
+&lt;/style&gt;
+&lt;label&gt;Bề rộng &lt;input type=&quot;range&quot; min=&quot;25&quot; max=&quot;100&quot; value=&quot;100&quot;
+  oninput=&quot;k.style.width = this.value + &#x27;%&#x27;&quot;&gt;&lt;/label&gt;
+&lt;div class=&quot;khung&quot; id=&quot;k&quot;&gt;
+  &lt;h2&gt;Sản phẩm mới&lt;/h2&gt;
+  &lt;div class=&quot;luoi&quot;&gt;&lt;div&gt;1&lt;/div&gt;&lt;div&gt;2&lt;/div&gt;&lt;div&gt;3&lt;/div&gt;&lt;div&gt;4&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<p>Không có media query nào trong đoạn trên. Đơn vị <code>cqi</code> bằng 1% bề rộng của khung chứa.</p>
+<h2 id="s5"><span class="n">5</span> Container query</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:52px;--g:20px" data-e="[{&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;a&quot;, &quot;t&quot;: &quot;khung h\u1eb9p&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;khung r\u1ed9ng&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="c" data-r="0"><b>Component TheTin</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-amber" data-id="a" data-r="1"><b>Đặt ở sidebar 14rem</b><span>ảnh trên, chữ dưới</span></div></div><div class="cl"><div class="nd k-green" data-id="b" data-r="1"><b>Đặt ở cột chính 45rem</b><span>ảnh trái, chữ phải</span></div></div></div></div></div><figcaption><b>Hình 3.</b> Cùng một component, bố cục theo khung chứa chứ không theo màn hình</figcaption></figure>
+
+<div class="code"><div class="cb"><span>css</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">.</span><span class="nc">khung</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">container</span><span class="p">:</span><span class="w"> </span><span class="n">tin</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="kc">inline</span><span class="o">-</span><span class="n">size</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+
+<span class="p">.</span><span class="nc">the-tin</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">display</span><span class="p">:</span><span class="w"> </span><span class="k">grid</span><span class="p">;</span><span class="w"> </span><span class="k">gap</span><span class="p">:</span><span class="w"> </span><span class="mf">.75</span><span class="kt">rem</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="p">@</span><span class="k">container</span><span class="w"> </span><span class="nt">tin</span><span class="w"> </span><span class="o">(</span><span class="nt">min-width</span><span class="o">:</span><span class="w"> </span><span class="nt">30rem</span><span class="o">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="p">.</span><span class="nc">the-tin</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">grid-template-columns</span><span class="p">:</span><span class="w"> </span><span class="mi">12</span><span class="kt">rem</span><span class="w"> </span><span class="mi">1</span><span class="n">fr</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+<h2 id="s6"><span class="n">6</span> Ảnh đáp ứng</h2>
+<div class="code"><div class="cb"><span>html</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">&lt;</span><span class="nt">img</span> <span class="na">src</span><span class="o">=</span><span class="s">"nui-800.jpg"</span>
+     <span class="na">srcset</span><span class="o">=</span><span class="s">"nui-400.jpg 400w, nui-800.jpg 800w, nui-1600.jpg 1600w"</span>
+     <span class="na">sizes</span><span class="o">=</span><span class="s">"(min-width: 70rem) 45rem, 100vw"</span>
+     <span class="na">width</span><span class="o">=</span><span class="s">"1600"</span> <span class="na">height</span><span class="o">=</span><span class="s">"900"</span> <span class="na">alt</span><span class="o">=</span><span class="s">"Ruộng bậc thang mùa lúa chín"</span><span class="p">&gt;</span>
+</pre></div>
+<p><code>srcset</code> liệt kê các bản có sẵn, <code>sizes</code> cho biết ảnh sẽ hiển thị rộng bao nhiêu. Trình duyệt tự tính theo độ phân giải màn hình rồi chọn file. Cần <strong>cắt khung khác nhau</strong> cho từng cỡ màn hình thì dùng <code>&lt;picture&gt;</code> với <code>media</code>.</p>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Bảng rộng làm trang cuộn ngang: bọc trong khối có <code>overflow-x: auto</code>.</li>
+<li>Nút bấm quá nhỏ trên cảm ứng: chừa vùng chạm khoảng 44 x 44px. WCAG 2.2 yêu cầu tối thiểu 24 x 24px ở mức AA.</li>
+<li>Chức năng chỉ hiện khi hover: màn cảm ứng không có hover. Kiểm tra bằng <code>@media (hover: hover)</code>.</li>
+<li>Ẩn nội dung quan trọng trên điện thoại: người dùng di động cũng cần nó.</li>
+</ul>
+</div>
+<h2 id="s7"><span class="n">7</span> Vì sao điện thoại 390px lại tải ảnh 1200px</h2>
+<p>Trình duyệt chọn ảnh theo <strong>điểm ảnh vật lý</strong>, không theo pixel CSS.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>Khung nhìn</b><span>390px CSS</span></div></div><div class="cl"><div class="nd k-violet" data-id="b" data-r="0"><b>sizes: 100vw</b><span>ảnh rộng 390px</span></div></div><div class="cl"><div class="nd k-amber" data-id="c" data-r="0"><b>Màn hình 3x</b><span>390 × 3 = 1170</span></div></div><div class="cl"><div class="nd k-green" data-id="d" data-r="0"><b>Chọn file</b><span>1600w: nhỏ nhất ≥ 1170</span></div></div></div></div></div><figcaption><b>Hình 4.</b> Phép tính trình duyệt làm với srcset và sizes</figcaption></figure>
+
+<p>Thêm bản <code>1200w</code> vào <code>srcset</code> thì điện thoại này tải ít hơn hẳn so với bản 1600.</p>
+<h2 id="s8"><span class="n">8</span> Làm từng bước: sửa một trang chỉ có bản desktop</h2>
+<h3 id="s8.1"><span class="n">8.1</span> Thu nhỏ và ghi lại chỗ vỡ</h3>
+<p>Mở DevTools, bật thanh thiết bị, kéo dần từ 1200px xuống 320px. Ghi lại <strong>bề rộng tại đó trang bắt đầu xấu</strong> và nguyên nhân. Đó chính là breakpoint của bạn.</p>
+<h3 id="s8.2"><span class="n">8.2</span> Gỡ kích thước cố định</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Đang có</th>
+<th>Đổi thành</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>width: 1200px</code></td>
+<td><code>max-width: 75rem; margin-inline: auto; padding-inline: 1rem</code></td>
+</tr>
+<tr>
+<td><code>height: 400px</code> cho khối chữ</td>
+<td><code>min-height</code> hoặc bỏ hẳn</td>
+</tr>
+<tr>
+<td><code>float</code>, cột bằng phần trăm</td>
+<td><code>grid</code> hoặc <code>flex</code> với <code>gap</code></td>
+</tr>
+<tr>
+<td><code>font-size: 14px</code></td>
+<td><code>font-size: .875rem</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="s8.3"><span class="n">8.3</span> Lật ngược media query</h3>
+<p>Chuyển các luật <code>max-width</code> thành kiểu mặc định cho màn hẹp cộng <code>min-width</code> cho màn rộng. Thường số dòng CSS giảm vì màn hẹp vốn ít luật.</p>
+<h3 id="s8.4"><span class="n">8.4</span> Xử lý bảng, menu và ảnh</h3>
+<p>Bảng nhiều cột: bọc trong khối cuộn ngang, hoặc biến mỗi hàng thành một thẻ. Menu dài: gom vào nút. Ảnh: thêm <code>srcset</code>, <code>sizes</code>, <code>width</code>, <code>height</code>.</p>
+<h3 id="s8.5"><span class="n">8.5</span> Kiểm tra lần cuối</h3>
+<p>320px, 390px, 768px, 1280px, xoay ngang điện thoại, zoom 200%, tăng cỡ chữ hệ thống. Bật thêm mô phỏng mạng chậm trong <a href="55-chrome-devtools.html">Chrome DevTools</a>.</p>
+<h2 id="s9"><span class="n">9</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Lấy một trang chỉ có bản desktop, làm lại theo mobile-first với tối đa hai breakpoint.</li>
+<li>Kiểm tra trang ở chiều rộng 320px và ở zoom 200%. Có phải cuộn ngang không?</li>
+<li>Biến một thẻ tin thành component dùng container query, đặt nó ở cả sidebar và cột chính.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong><code>auto-fit</code> khác <code>auto-fill</code>?</strong> Khi ít phần tử, <code>auto-fit</code> kéo giãn chúng cho đầy hàng, <code>auto-fill</code> giữ lại các cột trống.</p>
+<p><strong>Vì sao breakpoint nên viết bằng <code>rem</code> hoặc <code>em</code>?</strong> Khi người dùng tăng cỡ chữ, bố cục chuyển sớm hơn và không bị chật.</p>
+</div>
+<h2 id="s10"><span class="n">10</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Thiếu thẻ <code>&lt;meta name=&quot;viewport&quot;&gt;</code> thì media query <code>max-width: 600px</code> trên điện thoại sẽ?</legend><button type="button" data-ok="0">Vẫn chạy bình thường</button><button type="button" data-ok="1">Không khớp, vì trang giả vờ rộng khoảng 980px</button><button type="button" data-ok="0">Báo lỗi trong Console</button><p class="why" hidden>Trình duyệt di động dựng trang trên khung nhìn ảo rộng rồi thu nhỏ lại.</p></fieldset><fieldset><legend>Khối cần cao đúng bằng màn hình điện thoại nên dùng?</legend><button type="button" data-ok="0"><code>100vh</code></button><button type="button" data-ok="1"><code>100dvh</code></button><button type="button" data-ok="0"><code>100%</code> không cần gì thêm</button><p class="why" hidden><code>dvh</code> tính theo vùng nhìn thấy thật khi thanh địa chỉ hiện hoặc ẩn.</p></fieldset><fieldset><legend>Thẻ tin nằm khi ở sidebar hẹp, khi ở cột chính rộng, trên cùng một trang. Dùng gì?</legend><button type="button" data-ok="1">Container query</button><button type="button" data-ok="0">Media query</button><button type="button" data-ok="0">Hai component khác nhau</button><p class="why" hidden>Màn hình như nhau trong cả hai trường hợp, chỉ khung chứa khác nhau.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://web.dev/learn/design">web.dev Learn Responsive Design</a>, <a target="_blank" rel="noopener" href="https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/CSS_layout/Responsive_Design">MDN Responsive design</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="10-redux-zustand.html"><span>Bài trước</span><b>Redux Toolkit / Zustand</b></a><a class="nx" href="12-web-accessibility.html"><span>Bài tiếp theo</span><b>Web Accessibility (a11y)</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

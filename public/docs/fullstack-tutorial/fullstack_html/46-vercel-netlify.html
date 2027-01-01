@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vercel / Netlify | Full-stack tutorial</title>
+<meta name="description" content="Triển khai frontend và serverless từ Git: preview, edge, biến môi trường và giới hạn">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s7" data-n="46">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">7.10 Vercel / Netlify</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">7. DevOps &amp; Cloud Computing, DevOps và điện toán đám mây</p><h1>Vercel / Netlify</h1><p class="vi">Triển khai frontend và serverless từ Git: preview, edge, biến môi trường và giới hạn</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="37-linux.html" data-n="37">Linux</a></li><li><a href="38-bash.html" data-n="38">Bash</a></li><li><a href="39-docker.html" data-n="39">Docker</a></li><li><a href="40-docker-compose.html" data-n="40">Compose</a></li><li><a href="41-kubernetes.html" data-n="41">Kubernetes</a></li><li><a href="42-ci-cd.html" data-n="42">CI/CD</a></li><li><a href="43-github-actions.html" data-n="43">GitHub Actions</a></li><li><a href="44-nginx.html" data-n="44">Nginx</a></li><li><a href="45-aws.html" data-n="45">AWS</a></li><li><a href="46-vercel-netlify.html" aria-current=page data-n="46">Vercel, Netlify</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Push là triển khai</a></li><li><a href="#s2">Bắt đầu</a></li><li><a href="#s3">Ba kiểu nội dung</a></li><li><a href="#s4">Function</a></li><li><a href="#s5">Cấu hình</a></li><li><a href="#s6">Biến môi trường</a></li><li><a href="#s7">Làm việc với database</a></li><li><a href="#s8">Khi nào không hợp</a></li><li><a href="#s9">Mô phỏng: từ push đến khi khách thấy bản mới</a></li><li><a href="#s10">Làm từng bước: triển khai một app Vite có API</a></li><li><a href="#s11">Thực hành và ôn tập</a></li><li><a href="#s12">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Biến môi trường</div><div class="lf"><span>Production, preview</span><span>Tiền tố công khai</span></div></div><div class="br k-rose"><div class="bl">Giới hạn</div><div class="lf"><span>Thời gian chạy</span><span>Không giữ trạng thái</span><span>Chi phí theo lượt</span></div></div><div class="br k-teal"><div class="bl">Lựa chọn khác</div><div class="lf"><span>Cloudflare, tự host</span></div></div></div><div class="ct">Vercel và Netlify</div><div class="sd r"><div class="br k-blue"><div class="bl">Luồng làm việc</div><div class="lf"><span>Nối với Git</span><span>Preview mỗi PR</span><span>Quay lui tức thì</span></div></div><div class="br k-green"><div class="bl">Nội dung</div><div class="lf"><span>Tĩnh trên CDN</span><span>SSR, ISR</span><span>Function</span></div></div><div class="br k-violet"><div class="bl">Cấu hình</div><div class="lf"><span>vercel.json</span><span>netlify.toml</span><span>Redirect, header</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Vercel và Netlify</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Push là triển khai</h2>
+<p>Hai nền tảng này nối với repository. Mỗi lần push, chúng build và phát hành lên mạng phân phối toàn cầu kèm HTTPS. Bạn không quản lý máy chủ nào.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;g&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;p&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;m&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;p&quot;, &quot;b&quot;: &quot;r&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;m&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="g" data-r="0"><b>git push</b></div></div><div class="cl"><div class="nd k-violet" data-id="b" data-r="0"><b>Build</b><span>npm run build</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-amber" data-id="p" data-r="1"><b>Nhánh tính năng</b><span>shop-git-gio-hang.vercel.app</span></div></div><div class="cl"><div class="nd k-green" data-id="m" data-r="1"><b>Nhánh main</b><span>shop.example.com</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-amber" data-id="r" data-r="2"><b>Nhóm xem thử, góp ý</b></div></div><div class="cl"><div class="nd k-green" data-id="e" data-r="2"><b>CDN toàn cầu</b></div></div></div></div></div><figcaption><b>Hình 2.</b> Mỗi PR có một địa chỉ xem thử riêng</figcaption></figure>
+
+<p>Mỗi bản triển khai là <strong>bất biến</strong>. Quay lui chỉ là trỏ tên miền về bản cũ nên gần như tức thì.</p>
+<h2 id="s2"><span class="n">2</span> Bắt đầu</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npm<span class="w"> </span>i<span class="w"> </span>-g<span class="w"> </span>vercel
+vercel<span class="w">                      </span><span class="c1"># nối dự án, triển khai bản xem thử</span>
+vercel<span class="w"> </span>--prod<span class="w">               </span><span class="c1"># lên production</span>
+vercel<span class="w"> </span>env<span class="w"> </span>pull<span class="w"> </span>.env.local<span class="w">  </span><span class="c1"># tải biến môi trường về máy</span>
+
+npm<span class="w"> </span>i<span class="w"> </span>-g<span class="w"> </span>netlify-cli
+netlify<span class="w"> </span>init
+netlify<span class="w"> </span>dev<span class="w">                 </span><span class="c1"># mô phỏng function và redirect trên máy</span>
+netlify<span class="w"> </span>deploy<span class="w"> </span>--prod
+</pre></div>
+<p>Cách thường dùng hơn: vào trang web, chọn repository, xác nhận lệnh build và thư mục đầu ra. Vite là <code>dist</code>; Next.js được nhận diện tự động.</p>
+<h2 id="s3"><span class="n">3</span> Ba kiểu nội dung</h2>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Request được trả lời ở đâu" viewBox="0 0 672 170"><g font-size="11.5"><rect x="10" y="60" width="96" height="44" rx="6" fill="var(--gray-b)" stroke="var(--gray)"/><text x="58" y="86" text-anchor="middle" font-weight="700">Trình duyệt</text><rect x="190" y="14" width="190" height="142" rx="8" fill="var(--green-b)" stroke="var(--green)"/><text x="285" y="34" text-anchor="middle" font-weight="700" fill="var(--green)">Điểm CDN gần nhất</text><text x="204" y="62">File tĩnh: trả ngay</text><text x="204" y="100">ISR: trả bản đã lưu,</text><text x="204" y="114">làm mới phía sau</text><text x="204" y="144">SSR, API: chuyển tiếp</text><rect x="462" y="40" width="194" height="104" rx="8" fill="var(--blue-b)" stroke="var(--blue)"/><text x="559" y="60" text-anchor="middle" font-weight="700" fill="var(--blue)">Function (một region)</text><text x="476" y="88">Chạy code, đọc database</text><text x="476" y="108">Nên đặt gần database</text></g><g stroke="var(--gray)" stroke-width="1.8" fill="none"><path d="M106 82H182"/><path d="M380 110H454" stroke-dasharray="4 3"/><path d="M380 140H454"/></g><g fill="var(--gray)"><path d="M190 82l-9-4.5v9z"/><path d="M462 110l-9-4.5v9z"/><path d="M462 140l-9-4.5v9z"/></g></svg></div><figcaption><b>Hình 3.</b> Request được trả lời ở đâu</figcaption></figure>
+
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Kiểu</th>
+<th>Khi nào</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tĩnh</td>
+<td>Trang giới thiệu, blog, SPA</td>
+</tr>
+<tr>
+<td>ISR / cache có hạn</td>
+<td>Danh mục sản phẩm, đổi vài phút một lần</td>
+</tr>
+<tr>
+<td>SSR / function</td>
+<td>Trang theo người dùng, API, webhook</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s4"><span class="n">4</span> Function</h2>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// Vercel: api/hello.ts          Netlify: netlify/functions/hello.ts (export default)</span>
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">async</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span><span class="nx">request</span><span class="o">:</span><span class="w"> </span><span class="kt">Request</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="nx">Response</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">ten</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">URL</span><span class="p">(</span><span class="nx">request</span><span class="p">.</span><span class="nx">url</span><span class="p">).</span><span class="nx">searchParams</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s1">'ten'</span><span class="p">)</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s1">'bạn'</span><span class="p">;</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">Response</span><span class="p">.</span><span class="nx">json</span><span class="p">({</span><span class="w"> </span><span class="nx">loiChao</span><span class="o">:</span><span class="w"> </span><span class="sb">`Chào </span><span class="si">${</span><span class="nx">ten</span><span class="si">}</span><span class="sb">`</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">headers</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s1">'cache-control'</span><span class="o">:</span><span class="w"> </span><span class="s1">'public, s-maxage=60, stale-while-revalidate=300'</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">});</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">};</span>
+</pre></div>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// netlify/functions/hello.ts</span>
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">request</span><span class="o">:</span><span class="w"> </span><span class="kt">Request</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">ten</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">URL</span><span class="p">(</span><span class="nx">request</span><span class="p">.</span><span class="nx">url</span><span class="p">).</span><span class="nx">searchParams</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s1">'ten'</span><span class="p">)</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s1">'bạn'</span><span class="p">;</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">Response</span><span class="p">.</span><span class="nx">json</span><span class="p">({</span><span class="w"> </span><span class="nx">loiChao</span><span class="o">:</span><span class="w"> </span><span class="sb">`Chào </span><span class="si">${</span><span class="nx">ten</span><span class="si">}</span><span class="sb">`</span><span class="w"> </span><span class="p">});</span>
+<span class="p">};</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">path</span><span class="o">:</span><span class="w"> </span><span class="s1">'/api/hello'</span><span class="w"> </span><span class="p">};</span>
+</pre></div>
+<p>Cả hai dùng chuẩn web <code>Request</code> và <code>Response</code>, nên logic bên trong dễ mang sang nơi khác. <code>s-maxage</code> cho phép CDN giữ kết quả 60 giây.</p>
+<h2 id="s5"><span class="n">5</span> Cấu hình</h2>
+<div class="code"><div class="cb"><span>json</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">{</span>
+<span class="w">  </span><span class="nt">"$schema"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://openapi.vercel.sh/vercel.json"</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">"regions"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"sin1"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"rewrites"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nt">"source"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/((?!api/).*)"</span><span class="p">,</span><span class="w"> </span><span class="nt">"destination"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/index.html"</span><span class="w"> </span><span class="p">}],</span>
+<span class="w">  </span><span class="nt">"headers"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span>
+<span class="w">    </span><span class="nt">"source"</span><span class="p">:</span><span class="w"> </span><span class="s2">"/assets/(.*)"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"headers"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nt">"key"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Cache-Control"</span><span class="p">,</span><span class="w"> </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="s2">"public, max-age=31536000, immutable"</span><span class="w"> </span><span class="p">}]</span>
+<span class="w">  </span><span class="p">}]</span>
+<span class="p">}</span>
+</pre></div>
+<div class="code"><div class="cb"><span>toml</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1"># netlify.toml</span>
+<span class="k">[build]</span>
+<span class="w">  </span><span class="n">command</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"npm run build"</span>
+<span class="w">  </span><span class="n">publish</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"dist"</span>
+
+<span class="k">[[redirects]]</span><span class="w">          </span><span class="c1"># SPA: mọi đường dẫn về index.html</span>
+<span class="w">  </span><span class="n">from</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"/*"</span>
+<span class="w">  </span><span class="n">to</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"/index.html"</span>
+<span class="w">  </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">200</span>
+</pre></div>
+<p>Phần rewrite về <code>index.html</code> chỉ cần cho SPA thuần. Next.js tự lo định tuyến.</p>
+<h2 id="s6"><span class="n">6</span> Biến môi trường</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Biến</th>
+<th>Ai đọc được</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DATABASE_URL</code></td>
+<td>Chỉ function phía server</td>
+</tr>
+<tr>
+<td><code>NEXT_PUBLIC_API_URL</code>, <code>VITE_API_URL</code></td>
+<td><strong>Mọi người</strong>, vì được nhúng vào JS lúc build</td>
+</tr>
+</tbody>
+</table></div>
+<p>Tách giá trị cho Production và Preview: bản xem thử nên dùng database riêng. Đổi biến xong phải triển khai lại mới có hiệu lực.</p>
+<h2 id="s7"><span class="n">7</span> Làm việc với database</h2>
+<p>Mỗi bản function có thể mở kết nối riêng; lưu lượng tăng đột biến sẽ làm cạn kết nối của PostgreSQL. Dùng <strong>connection pooler</strong> (PgBouncer, Neon, Supabase pooler) và đặt region của function trùng với region của database.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;f1&quot;, &quot;b&quot;: &quot;p&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;f2&quot;, &quot;b&quot;: &quot;p&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;f3&quot;, &quot;b&quot;: &quot;p&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;p&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="f1" data-r="0"><b>Function</b></div></div><div class="cl"><div class="nd k-blue" data-id="f2" data-r="0"><b>Function</b></div></div><div class="cl"><div class="nd k-blue" data-id="f3" data-r="0"><b>Function</b></div></div></div><div class="rw"><div class="cl"></div><div class="cl"><div class="nd k-violet" data-id="p" data-r="1"><b>Pooler</b><span>300 kết nối vào, 20 ra</span></div></div><div class="cl"></div></div><div class="rw"><div class="cl"></div><div class="cl"><div class="nd k-green" data-id="d" data-r="2"><b>PostgreSQL</b></div></div><div class="cl"></div></div></div></div><figcaption><b>Hình 4.</b> Pooler gom hàng trăm kết nối thành vài chục</figcaption></figure>
+
+<h2 id="s8"><span class="n">8</span> Khi nào không hợp</h2>
+<ul>
+<li>Kết nối lâu dài như WebSocket, xử lý video, việc nền hàng giờ: dùng container hoặc hàng đợi riêng.</li>
+<li>Lưu lượng rất lớn: tính kỹ chi phí băng thông và lượt gọi. Cloudflare hoặc tự host có thể rẻ hơn.</li>
+<li>Quy định bắt buộc dữ liệu nằm trong hạ tầng của mình.</li>
+</ul>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Đặt khoá bí mật vào biến có tiền tố <code>NEXT_PUBLIC_</code> hoặc <code>VITE_</code>.</li>
+<li>Ghi file vào đĩa trong function: chỉ <code>/tmp</code> ghi được và không giữ lại. Dùng object storage.</li>
+<li>Không đặt giới hạn chi tiêu: một đợt bot có thể tạo hoá đơn lớn.</li>
+<li>Bản xem thử công khai để lộ tính năng chưa ra mắt. Bật bảo vệ bằng mật khẩu hoặc đăng nhập.</li>
+</ul>
+</div>
+<h2 id="s9"><span class="n">9</span> Mô phỏng: từ push đến khi khách thấy bản mới</h2>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Tên miền chỉ chuyển khi bản mới đã sẵn sàng hoàn toàn" viewBox="0 0 672 358"><defs><marker id="g5" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b5" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v5" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="67.2" y1="36" x2="67.2" y2="358" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="5.0" y="8" width="124.4" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="67.2" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Lập trình viên</text><line x1="201.60000000000002" y1="36" x2="201.60000000000002" y2="358" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="139.40000000000003" y="8" width="124.4" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="201.60000000000002" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">GitHub</text><line x1="336.0" y1="36" x2="336.0" y2="358" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="273.8" y="8" width="124.4" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="336.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">Nền tảng</text><line x1="470.40000000000003" y1="36" x2="470.40000000000003" y2="358" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="408.20000000000005" y="8" width="124.4" height="28" rx="6" fill="var(--amber-b)" stroke="var(--amber)" stroke-width="1.4"/><text x="470.40000000000003" y="26.5" font-size="12.0" font-weight="700" fill="var(--amber)" text-anchor="middle">CDN</text><line x1="604.8000000000001" y1="36" x2="604.8000000000001" y2="358" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="542.6" y="8" width="124.4" height="28" rx="6" fill="var(--rose-b)" stroke="var(--rose)" stroke-width="1.4"/><text x="604.8000000000001" y="26.5" font-size="12.0" font-weight="700" fill="var(--rose)" text-anchor="middle">Khách</text><g class="st"><text x="134.4" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">push nhánh, mở PR</text><line x1="68.2" y1="70" x2="199.60000000000002" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b5)"/></g><g class="st"><text x="268.8" y="90" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">webhook</text><line x1="202.60000000000002" y1="95" x2="334.0" y2="95" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b5)"/></g><g class="st"><path d="M336.0 108h18v14h-13" fill="none" stroke="var(--violet)" stroke-width="1.4" marker-end="url(#v5)"/><text x="361.0" y="119" font-size="10.8" fill="var(--violet)" text-anchor="start" class="h">cài, build, chạy kiểm tra</text></g><g class="st"><text x="268.8" y="141" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">địa chỉ xem thử</text><text x="268.8" y="153" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">abc123.example.app</text><line x1="335.0" y1="158" x2="203.60000000000002" y2="158" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g5)"/></g><g class="st"><text x="134.4" y="178" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">gộp vào main</text><line x1="68.2" y1="183" x2="199.60000000000002" y2="183" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b5)"/></g><g class="st"><text x="268.8" y="203" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">webhook</text><line x1="202.60000000000002" y1="208" x2="334.0" y2="208" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b5)"/></g><g class="st"><text x="403.20000000000005" y="228" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">phát bản mới, địa chỉ</text><text x="403.20000000000005" y="240" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">riêng</text><line x1="337.0" y1="245" x2="468.40000000000003" y2="245" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b5)"/></g><g class="st"><text x="403.20000000000005" y="265" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">trỏ shop.example.com</text><text x="403.20000000000005" y="277" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">sang bản mới</text><line x1="337.0" y1="282" x2="468.40000000000003" y2="282" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b5)"/></g><g class="st"><text x="537.6" y="302" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">GET / và nhận bản mới</text><line x1="603.8000000000001" y1="307" x2="472.40000000000003" y2="307" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b5)"/></g><g class="st"><rect x="14" y="320" width="644" height="22" rx="5" fill="var(--amber-b)" stroke="var(--amber)" stroke-opacity=".5"/><text x="336.0" y="335" font-size="10.8" fill="var(--amber)" text-anchor="middle">Quay lui là trỏ tên miền về bản trước, không cần build lại</text></g></svg></div><figcaption><b>Hình 5.</b> Tên miền chỉ chuyển khi bản mới đã sẵn sàng hoàn toàn</figcaption></figure>
+
+<h2 id="s10"><span class="n">10</span> Làm từng bước: triển khai một app Vite có API</h2>
+<h3 id="s10.1"><span class="n">10.1</span> Chuẩn bị dự án</h3>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl">du-an/
+├── src/                 giao diện Vite
+├── api/lien-he.ts       function nhận form (Vercel)
+├── vercel.json
+└── package.json         "build": "tsc --noEmit &amp;&amp; vite build"
+</pre></div>
+<p>Thêm <code>tsc --noEmit</code> vào lệnh build để bản lỗi kiểu không bao giờ lên được.</p>
+<h3 id="s10.2"><span class="n">10.2</span> Viết function kiểm tra dữ liệu</h3>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// api/lien-he.ts</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">z</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'zod'</span><span class="p">;</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">Form</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">z</span><span class="p">.</span><span class="nx">object</span><span class="p">({</span><span class="w"> </span><span class="nx">email</span><span class="o">:</span><span class="w"> </span><span class="kt">z.email</span><span class="p">(),</span><span class="w"> </span><span class="nx">noiDung</span><span class="o">:</span><span class="w"> </span><span class="kt">z.string</span><span class="p">().</span><span class="nx">min</span><span class="p">(</span><span class="mf">5</span><span class="p">).</span><span class="nx">max</span><span class="p">(</span><span class="mf">2000</span><span class="p">),</span><span class="w"> </span><span class="nx">web</span><span class="o">:</span><span class="w"> </span><span class="kt">z.string</span><span class="p">().</span><span class="nx">max</span><span class="p">(</span><span class="mf">0</span><span class="p">).</span><span class="nx">optional</span><span class="p">()</span><span class="w"> </span><span class="p">});</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">async</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span><span class="nx">req</span><span class="o">:</span><span class="w"> </span><span class="kt">Request</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="nx">Response</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">req</span><span class="p">.</span><span class="nx">method</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="s1">'POST'</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">Response</span><span class="p">(</span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">status</span><span class="o">:</span><span class="w"> </span><span class="kt">405</span><span class="p">,</span><span class="w"> </span><span class="nx">headers</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">allow</span><span class="o">:</span><span class="w"> </span><span class="s1">'POST'</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">kq</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Form</span><span class="p">.</span><span class="nx">safeParse</span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="nx">req</span><span class="p">.</span><span class="nx">json</span><span class="p">().</span><span class="k">catch</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="kc">null</span><span class="p">));</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">kq</span><span class="p">.</span><span class="nx">success</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">Response</span><span class="p">.</span><span class="nx">json</span><span class="p">({</span><span class="w"> </span><span class="nx">error</span><span class="o">:</span><span class="w"> </span><span class="s1">'Dữ liệu chưa đúng'</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">status</span><span class="o">:</span><span class="w"> </span><span class="kt">422</span><span class="w"> </span><span class="p">});</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nx">guiEmail</span><span class="p">(</span><span class="nx">kq</span><span class="p">.</span><span class="nx">data</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nx">Response</span><span class="p">.</span><span class="nx">json</span><span class="p">({</span><span class="w"> </span><span class="nx">ok</span><span class="o">:</span><span class="w"> </span><span class="kt">true</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">status</span><span class="o">:</span><span class="w"> </span><span class="kt">201</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">};</span>
+</pre></div>
+<p>Trường <code>web</code> là ô ẩn: người thật để trống, robot thường điền vào nên bị từ chối.</p>
+<h3 id="s10.3"><span class="n">10.3</span> Nối repository và đặt biến</h3>
+<p>Chọn repo trên trang quản trị, thêm <code>EMAIL_API_KEY</code> cho hai môi trường Production và Preview với <strong>hai khoá khác nhau</strong>.</p>
+<h3 id="s10.4"><span class="n">10.4</span> Gắn tên miền</h3>
+<p>Thêm tên miền, tạo bản ghi DNS theo hướng dẫn. HTTPS được cấp tự động sau khi DNS có hiệu lực.</p>
+<h3 id="s10.5"><span class="n">10.5</span> Tập quay lui</h3>
+<p>Vào danh sách bản triển khai, chọn bản trước, đưa lên production. Nhớ rằng thao tác này không quay lui database, xem lại phần migration ở bài <a href="42-ci-cd.html">CI/CD</a>.</p>
+<h2 id="s11"><span class="n">11</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Triển khai một app Vite, gắn tên miền riêng.</li>
+<li>Mở một PR đổi màu nút, gửi địa chỉ xem thử cho bạn bè.</li>
+<li>Triển khai một bản cố tình lỗi rồi quay lui. Mất bao lâu?</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>Vercel hay Netlify?</strong> Dùng Next.js thì Vercel khớp nhất vì cùng một đội phát triển. Trang tĩnh, Astro, Vite thì cả hai đều tốt.</p>
+<p><strong>Có bị khoá vào nền tảng?</strong> Phần nào. Dùng API chuẩn web và giữ logic trong module riêng sẽ dễ chuyển đi.</p>
+</div>
+<h2 id="s12"><span class="n">12</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Biến <code>VITE_STRIPE_SECRET_KEY</code> có vấn đề gì?</legend><button type="button" data-ok="0">Tên quá dài</button><button type="button" data-ok="1">Nằm trong JavaScript gửi cho trình duyệt, ai cũng đọc được</button><button type="button" data-ok="0">Không có vấn đề</button><p class="why" hidden>Tiền tố <code>VITE_</code> nghĩa là nhúng vào mã phía client.</p></fieldset><fieldset><legend>Function báo &quot;too many connections&quot; khi lượng khách tăng. Cách sửa?</legend><button type="button" data-ok="1">Dùng connection pooler</button><button type="button" data-ok="0">Tăng thời gian chờ</button><button type="button" data-ok="0">Thêm <code>await</code></button><p class="why" hidden>Mỗi bản function mở kết nối riêng. Pooler gom chúng lại.</p></fieldset><fieldset><legend>Trò chơi nhiều người cần kết nối WebSocket liên tục. Nên?</legend><button type="button" data-ok="0">Dùng function thông thường</button><button type="button" data-ok="1">Dùng máy chủ hoặc dịch vụ chuyên cho kết nối lâu dài</button><button type="button" data-ok="0">Dùng trang tĩnh</button><p class="why" hidden>Function sinh ra để trả lời rồi kết thúc, không giữ kết nối hàng giờ.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://vercel.com/docs">vercel.com/docs</a>, <a target="_blank" rel="noopener" href="https://docs.netlify.com">docs.netlify.com</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="45-aws.html"><span>Bài trước</span><b>AWS</b></a><a class="nx" href="47-unit-testing.html"><span>Bài tiếp theo</span><b>Unit Testing</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

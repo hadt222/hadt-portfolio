@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GraphQL | Full-stack tutorial</title>
+<meta name="description" content="Ngôn ngữ truy vấn cho API: client tự chọn trường, một endpoint, schema có kiểu">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s3" data-n="20">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">3.8 GraphQL</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">3. Backend Development, phát triển máy chủ</p><h1>GraphQL</h1><p class="vi">Ngôn ngữ truy vấn cho API: client tự chọn trường, một endpoint, schema có kiểu</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="13-nodejs.html" data-n="13">Node.js</a></li><li><a href="14-expressjs.html" data-n="14">Express</a></li><li><a href="15-nestjs.html" data-n="15">NestJS</a></li><li><a href="16-flask.html" data-n="16">Flask</a></li><li><a href="17-django.html" data-n="17">Django</a></li><li><a href="18-fastapi.html" data-n="18">FastAPI</a></li><li><a href="19-restful-api.html" data-n="19">REST</a></li><li><a href="20-graphql.html" aria-current=page data-n="20">GraphQL</a></li><li><a href="21-websocket.html" data-n="21">WebSocket</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">GraphQL giải quyết việc gì</a></li><li><a href="#s2">Schema: hợp đồng có kiểu</a></li><li><a href="#s3">Server với Apollo</a></li><li><a href="#s4">Resolver và lỗi N+1</a></li><li><a href="#s5">Gọi từ trình duyệt</a></li><li><a href="#s6">Mô phỏng: server chạy một truy vấn</a></li><li><a href="#s7">Làm từng bước: mutation đăng bài</a></li><li><a href="#s8">Thực hành và ôn tập</a></li><li><a href="#s9">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Client</div><div class="lf"><span>Biến, fragment</span><span>Apollo, urql, Relay</span><span>Sinh kiểu tự động</span></div></div><div class="br k-rose"><div class="bl">An toàn</div><div class="lf"><span>Giới hạn độ sâu</span><span>Persisted query</span><span>Phân quyền theo trường</span></div></div></div><div class="ct">GraphQL</div><div class="sd r"><div class="br k-blue"><div class="bl">Schema</div><div class="lf"><span>type, input, enum</span><span><code>!</code> là bắt buộc</span><span><code>[Post!]!</code></span></div></div><div class="br k-green"><div class="bl">Thao tác</div><div class="lf"><span>query: đọc</span><span>mutation: ghi</span><span>subscription: theo dõi</span></div></div><div class="br k-violet"><div class="bl">Server</div><div class="lf"><span>Resolver</span><span>Context</span><span>DataLoader chống N+1</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: GraphQL</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> GraphQL giải quyết việc gì</h2>
+<p>Với REST, một màn hình có thể phải gọi ba endpoint và nhận thừa nhiều trường. GraphQL cho client <strong>viết đúng những trường cần</strong>, server trả về đúng hình dạng đó trong một lần gọi.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;f&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>Màn hình (REST)</b></div></div><div class="cl"><div class="nd k-gray" data-id="b" data-r="0"><b>/users/7</b></div></div><div class="cl"><div class="nd k-gray" data-id="c" data-r="0"><b>/users/7/posts</b></div></div><div class="cl"><div class="nd k-gray" data-id="d" data-r="0"><b>/posts/1/comments</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="e" data-r="1"><b>Màn hình (GraphQL)</b></div></div><div class="cl"><div class="nd k-green" data-id="f" data-r="1"><b>POST /graphql</b><span>user, posts, comments</span></div></div><div class="cl"></div><div class="cl"></div></div></div></div><figcaption><b>Hình 2.</b> Một màn hình hồ sơ: REST gọi nhiều lần, GraphQL gọi một lần</figcaption></figure>
+
+<div class="tw"><table>
+<thead>
+<tr>
+<th></th>
+<th>REST</th>
+<th>GraphQL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Endpoint</td>
+<td>Nhiều</td>
+<td>Một</td>
+</tr>
+<tr>
+<td>Hình dạng dữ liệu</td>
+<td>Server quyết</td>
+<td>Client quyết</td>
+</tr>
+<tr>
+<td>Cache HTTP</td>
+<td>Tự nhiên</td>
+<td>Cần thư viện client</td>
+</tr>
+<tr>
+<td>Tải file, API công khai đơn giản</td>
+<td>Hợp</td>
+<td>Ít hợp</td>
+</tr>
+<tr>
+<td>Nhiều loại client, dữ liệu liên kết</td>
+<td>Dễ thừa, thiếu</td>
+<td>Hợp</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s2"><span class="n">2</span> Schema: hợp đồng có kiểu</h2>
+<div class="code"><div class="cb"><span>graphql</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">type</span><span class="w"> </span><span class="err">User</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nl">id</span><span class="p">:</span><span class="w"> </span><span class="n">ID</span><span class="err">!</span>
+<span class="w">  </span><span class="nl">name</span><span class="p">:</span><span class="w"> </span><span class="n">String</span><span class="err">!</span>
+<span class="w">  </span><span class="n">posts</span><span class="p">(</span><span class="n">first</span><span class="p">:</span><span class="w"> </span><span class="no">Int</span><span class="w"> </span><span class="err">=</span><span class="w"> </span><span class="err">10</span><span class="p">)</span><span class="err">:</span><span class="w"> </span><span class="err">[</span><span class="n">Post</span><span class="err">!]!</span>
+<span class="p">}</span>
+
+<span class="k">type</span><span class="w"> </span><span class="err">Post</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nl">id</span><span class="p">:</span><span class="w"> </span><span class="n">ID</span><span class="err">!</span>
+<span class="w">  </span><span class="nl">title</span><span class="p">:</span><span class="w"> </span><span class="n">String</span><span class="err">!</span>
+<span class="w">  </span><span class="nl">body</span><span class="p">:</span><span class="w"> </span><span class="n">String</span><span class="err">!</span>
+<span class="w">  </span><span class="nl">author</span><span class="p">:</span><span class="w"> </span><span class="n">User</span><span class="err">!</span>
+<span class="p">}</span>
+
+<span class="k">input</span><span class="w"> </span><span class="err">CreatePostInput</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nl">title</span><span class="p">:</span><span class="w"> </span><span class="n">String</span><span class="err">!</span>
+<span class="w">  </span><span class="nl">body</span><span class="p">:</span><span class="w"> </span><span class="n">String</span><span class="err">!</span>
+<span class="p">}</span>
+
+<span class="k">type</span><span class="w"> </span><span class="err">Query</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nl">me</span><span class="p">:</span><span class="w"> </span><span class="n">User</span>
+<span class="w">  </span><span class="n">post</span><span class="p">(</span><span class="n">id</span><span class="p">:</span><span class="w"> </span><span class="no">ID</span><span class="err">!</span><span class="p">)</span><span class="err">:</span><span class="w"> </span><span class="n">Post</span>
+<span class="w">  </span><span class="n">posts</span><span class="p">(</span><span class="n">first</span><span class="p">:</span><span class="w"> </span><span class="no">Int</span><span class="w"> </span><span class="err">=</span><span class="w"> </span><span class="err">20</span><span class="p">,</span><span class="w"> </span><span class="n">after</span><span class="p">:</span><span class="w"> </span><span class="no">String</span><span class="p">)</span><span class="err">:</span><span class="w"> </span><span class="err">[</span><span class="n">Post</span><span class="err">!]!</span>
+<span class="p">}</span>
+
+<span class="k">type</span><span class="w"> </span><span class="err">Mutation</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">createPost</span><span class="p">(</span><span class="n">input</span><span class="p">:</span><span class="w"> </span><span class="no">CreatePostInput</span><span class="err">!</span><span class="p">)</span><span class="err">:</span><span class="w"> </span><span class="n">Post</span><span class="err">!</span>
+<span class="p">}</span>
+</pre></div>
+<div class="code"><div class="cb"><span>graphql</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">query</span><span class="w"> </span><span class="nf">HoSo</span><span class="p">(</span><span class="nv">$n</span><span class="p">:</span><span class="w"> </span><span class="nb">Int</span><span class="p">!)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="n">me</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">name</span>
+<span class="w">    </span><span class="n">posts</span><span class="p">(</span><span class="n">first</span><span class="p">:</span><span class="w"> </span><span class="nv">$n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="n">title</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+<p>Dấu <code>!</code> là "không bao giờ null". Nếu một trường <code>!</code> bị lỗi, null lan lên cha gần nhất cho phép null, nên đừng đánh <code>!</code> cho dữ liệu lấy từ hệ thống khác hay hỏng.</p>
+<h2 id="s3"><span class="n">3</span> Server với Apollo</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npm<span class="w"> </span>install<span class="w"> </span>@apollo/server<span class="w"> </span>graphql<span class="w"> </span>dataloader
+</pre></div>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ApolloServer</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@apollo/server'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">startStandaloneServer</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@apollo/server/standalone'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">GraphQLError</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'graphql'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">DataLoader</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'dataloader'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">readFileSync</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'node:fs'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">db</span><span class="p">,</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="nx">Post</span><span class="p">,</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="nx">User</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./db.js'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">xacMinhToken</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'./auth.js'</span><span class="p">;</span>
+
+<span class="kr">type</span><span class="w"> </span><span class="nx">Context</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">userId</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span><span class="w"> </span><span class="nx">users</span><span class="o">:</span><span class="w"> </span><span class="kt">DataLoader</span><span class="o">&lt;</span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">User</span><span class="o">&gt;</span><span class="w"> </span><span class="p">};</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">resolvers</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">Query</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">me</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">_</span><span class="o">:</span><span class="w"> </span><span class="kt">unknown</span><span class="p">,</span><span class="w"> </span><span class="nx">__</span><span class="o">:</span><span class="w"> </span><span class="kt">unknown</span><span class="p">,</span><span class="w"> </span><span class="nx">c</span><span class="o">:</span><span class="w"> </span><span class="kt">Context</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="nx">c</span><span class="p">.</span><span class="nx">userId</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">c</span><span class="p">.</span><span class="nx">users</span><span class="p">.</span><span class="nx">load</span><span class="p">(</span><span class="nx">c</span><span class="p">.</span><span class="nx">userId</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kc">null</span><span class="p">),</span>
+<span class="w">    </span><span class="nx">posts</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">_</span><span class="o">:</span><span class="w"> </span><span class="kt">unknown</span><span class="p">,</span><span class="w"> </span><span class="nx">a</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">first</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span><span class="w"> </span><span class="nx">after?</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">      </span><span class="nx">db</span><span class="p">.</span><span class="nx">posts</span><span class="p">.</span><span class="nx">list</span><span class="p">({</span><span class="w"> </span><span class="nx">limit</span><span class="o">:</span><span class="w"> </span><span class="kt">Math.min</span><span class="p">(</span><span class="nx">a</span><span class="p">.</span><span class="nx">first</span><span class="p">,</span><span class="w"> </span><span class="mf">100</span><span class="p">),</span><span class="w"> </span><span class="nx">after</span><span class="o">:</span><span class="w"> </span><span class="kt">a.after</span><span class="w"> </span><span class="p">}),</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">Mutation</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">createPost</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">_</span><span class="o">:</span><span class="w"> </span><span class="kt">unknown</span><span class="p">,</span><span class="w"> </span><span class="nx">a</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">input</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">title</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">body</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">c</span><span class="o">:</span><span class="w"> </span><span class="kt">Context</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">c</span><span class="p">.</span><span class="nx">userId</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">GraphQLError</span><span class="p">(</span><span class="s1">'Cần đăng nhập'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">extensions</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">code</span><span class="o">:</span><span class="w"> </span><span class="s1">'UNAUTHENTICATED'</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">      </span><span class="k">return</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">posts</span><span class="p">.</span><span class="nx">create</span><span class="p">({</span><span class="w"> </span><span class="p">...</span><span class="nx">a</span><span class="p">.</span><span class="nx">input</span><span class="p">,</span><span class="w"> </span><span class="nx">authorId</span><span class="o">:</span><span class="w"> </span><span class="kt">c.userId</span><span class="w"> </span><span class="p">});</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">Post</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">author</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">p</span><span class="o">:</span><span class="w"> </span><span class="kt">Post</span><span class="p">,</span><span class="w"> </span><span class="nx">_</span><span class="o">:</span><span class="w"> </span><span class="kt">unknown</span><span class="p">,</span><span class="w"> </span><span class="nx">c</span><span class="o">:</span><span class="w"> </span><span class="kt">Context</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">c</span><span class="p">.</span><span class="nx">users</span><span class="p">.</span><span class="nx">load</span><span class="p">(</span><span class="nx">p</span><span class="p">.</span><span class="nx">authorId</span><span class="p">),</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nx">User</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">posts</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">u</span><span class="o">:</span><span class="w"> </span><span class="kt">User</span><span class="p">,</span><span class="w"> </span><span class="nx">a</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">first</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">posts</span><span class="p">.</span><span class="nx">byAuthor</span><span class="p">(</span><span class="nx">u</span><span class="p">.</span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="nb">Math</span><span class="p">.</span><span class="nx">min</span><span class="p">(</span><span class="nx">a</span><span class="p">.</span><span class="nx">first</span><span class="p">,</span><span class="w"> </span><span class="mf">100</span><span class="p">)),</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">};</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">server</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">ApolloServer</span><span class="o">&lt;</span><span class="nx">Context</span><span class="o">&gt;</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">typeDefs</span><span class="o">:</span><span class="w"> </span><span class="kt">readFileSync</span><span class="p">(</span><span class="s1">'schema.graphql'</span><span class="p">,</span><span class="w"> </span><span class="s1">'utf8'</span><span class="p">),</span>
+<span class="w">  </span><span class="nx">resolvers</span><span class="p">,</span>
+<span class="p">});</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">url</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">startStandaloneServer</span><span class="p">(</span><span class="nx">server</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">context</span><span class="o">:</span><span class="w"> </span><span class="kt">async</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">req</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">({</span>
+<span class="w">    </span><span class="nx">userId</span><span class="o">:</span><span class="w"> </span><span class="kt">await</span><span class="w"> </span><span class="nx">xacMinhToken</span><span class="p">(</span><span class="nx">req</span><span class="p">.</span><span class="nx">headers</span><span class="p">.</span><span class="nx">authorization</span><span class="p">),</span>
+<span class="w">    </span><span class="nx">users</span><span class="o">:</span><span class="w"> </span><span class="kt">new</span><span class="w"> </span><span class="nx">DataLoader</span><span class="o">&lt;</span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">User</span><span class="o">&gt;</span><span class="p">(</span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">ids</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w">     </span><span class="c1">// tạo mới cho mỗi request</span>
+<span class="w">      </span><span class="kd">const</span><span class="w"> </span><span class="nx">ds</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">db</span><span class="p">.</span><span class="nx">users</span><span class="p">.</span><span class="nx">byIds</span><span class="p">([...</span><span class="nx">ids</span><span class="p">]);</span>
+<span class="w">      </span><span class="kd">const</span><span class="w"> </span><span class="nx">theoId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Map</span><span class="p">(</span><span class="nx">ds</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">u</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">[</span><span class="nx">u</span><span class="p">.</span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="nx">u</span><span class="p">]));</span>
+<span class="w">      </span><span class="k">return</span><span class="w"> </span><span class="nx">ids</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">id</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">theoId</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="nx">id</span><span class="p">)</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="sb">`Không có user </span><span class="si">${</span><span class="nx">id</span><span class="si">}</span><span class="sb">`</span><span class="p">));</span>
+<span class="w">    </span><span class="p">}),</span>
+<span class="w">  </span><span class="p">}),</span>
+<span class="p">});</span>
+<span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="sb">`Sẵn sàng tại </span><span class="si">${</span><span class="nx">url</span><span class="si">}</span><span class="sb">`</span><span class="p">);</span>
+</pre></div>
+<h2 id="s4"><span class="n">4</span> Resolver và lỗi N+1</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;q&quot;, &quot;b&quot;: &quot;x&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;q&quot;, &quot;b&quot;: &quot;y&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;y&quot;, &quot;b&quot;: &quot;z&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="q" data-r="0"><b>posts(first: 20) { title author { name } }</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-red" data-id="x" data-r="1"><b>Không DataLoader</b><span>1 + 20 câu SQL</span></div></div><div class="cl"><div class="nd k-green" data-id="y" data-r="1"><b>Có DataLoader</b><span>1 + 1 câu SQL</span></div></div></div><div class="rw"><div class="cl"></div><div class="cl"><div class="nd k-violet" data-id="z" data-r="2"><b>SELECT ... WHERE id IN (7, 8, 9)</b><span>gom các id trong cùng một lượt</span></div></div></div></div></div><figcaption><b>Hình 3.</b> Hỏi tác giả của 20 bài viết</figcaption></figure>
+
+<p>Mỗi trường có một resolver chạy riêng, nên <code>author</code> được gọi 20 lần. <strong>DataLoader</strong> gom các lần gọi trong cùng một lượt event loop thành một truy vấn và loại id trùng. Kết quả phải trả <strong>đúng thứ tự</strong> của <code>ids</code>.</p>
+
+<section class="play pc" data-k="js"><div class="ph"><b>DataLoader thu nhỏ: gom mọi load() trong cùng một lượt thành một truy vấn</b><span>Sửa rồi bấm Chạy</span></div><div class="pb"><textarea id="play15" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="26">let soTruyVan = 0;
+const layTacGia = async (ids) =&gt; {          // giả lập SELECT ... WHERE id = ANY(ids)
+  soTruyVan++;
+  console.log(`  truy vấn ${soTruyVan}: id =`, ids);
+  return ids.map(id =&gt; ({ id, ten: &#x27;Tác giả &#x27; + id }));
+};
+
+function taoLoader(batch) {
+  const nho = new Map(); let hang = null;
+  return (id) =&gt; {
+    if (!nho.has(id)) nho.set(id, new Promise((ok, loi) =&gt; {
+      if (!hang) {
+        hang = [];
+        queueMicrotask(async () =&gt; {
+          const lo = hang; hang = null;
+          try { const kq = await batch(lo.map(x =&gt; x.id)); lo.forEach((x, i) =&gt; x.ok(kq[i])); }
+          catch (e) { lo.forEach(x =&gt; x.loi(e)); }
+        });
+      }
+      hang.push({ id, ok, loi });
+    }));
+    return nho.get(id);
+  };
+}
+
+const bai = [1, 2, 1, 3, 2].map((tacGia, i) =&gt; ({ id: i, tacGia }));
+
+console.log(&#x27;Không có loader:&#x27;);
+await Promise.all(bai.map(b =&gt; layTacGia([b.tacGia])));
+soTruyVan = 0;
+console.log(&#x27;Có loader:&#x27;);
+const load = taoLoader(layTacGia);
+console.log((await Promise.all(bai.map(b =&gt; load(b.tacGia)))).map(t =&gt; t.ten));</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<h2 id="s5"><span class="n">5</span> Gọi từ trình duyệt</h2>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kr">type</span><span class="w"> </span><span class="nx">KetQua</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">data?</span><span class="o">:</span><span class="w"> </span><span class="kt">T</span><span class="p">;</span><span class="w"> </span><span class="nx">errors</span><span class="o">?:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">message</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">}[]</span><span class="w"> </span><span class="p">};</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">gql</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">(</span><span class="nx">query</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">variables</span><span class="o">:</span><span class="w"> </span><span class="kt">Record</span><span class="o">&lt;</span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">unknown</span><span class="o">&gt;</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{})</span><span class="o">:</span><span class="w"> </span><span class="nb">Promise</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">res</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span><span class="s1">'/graphql'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">method</span><span class="o">:</span><span class="w"> </span><span class="s1">'POST'</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">headers</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s1">'content-type'</span><span class="o">:</span><span class="w"> </span><span class="s1">'application/json'</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">body</span><span class="o">:</span><span class="w"> </span><span class="kt">JSON.stringify</span><span class="p">({</span><span class="w"> </span><span class="nx">query</span><span class="p">,</span><span class="w"> </span><span class="nx">variables</span><span class="w"> </span><span class="p">}),</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">kq</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="nx">res</span><span class="p">.</span><span class="nx">json</span><span class="p">())</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">KetQua</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">;</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">kq</span><span class="p">.</span><span class="nx">errors</span><span class="o">?</span><span class="p">.</span><span class="nx">length</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="ne">Error</span><span class="p">(</span><span class="nx">kq</span><span class="p">.</span><span class="nx">errors</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">e</span><span class="p">.</span><span class="nx">message</span><span class="p">).</span><span class="nx">join</span><span class="p">(</span><span class="s1">'; '</span><span class="p">));</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">kq</span><span class="p">.</span><span class="nx">data</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">T</span><span class="p">;</span>
+<span class="p">}</span>
+</pre></div>
+<p>Dự án lớn nên dùng Apollo Client, urql hoặc Relay để có cache, và GraphQL Code Generator để sinh kiểu TypeScript từ schema.</p>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Truy vấn lồng vô tận <code>user { posts { author { posts ... } } }</code>: giới hạn độ sâu và độ phức tạp, hoặc chỉ chấp nhận persisted query.</li>
+<li>Kiểm tra quyền ở màn hình thay vì ở resolver hay tầng nghiệp vụ: client viết truy vấn khác là vượt qua.</li>
+<li>Ghép chuỗi vào truy vấn. Luôn dùng <code>variables</code>.</li>
+<li>Mong mã HTTP báo lỗi: lỗi của resolver thường nằm trong mảng <code>errors</code> với HTTP 200.</li>
+</ul>
+</div>
+<h2 id="s6"><span class="n">6</span> Mô phỏng: server chạy một truy vấn</h2>
+
+<figure class="trf"><div class="fs"><div class="trace" data-s="[{&quot;l&quot;: [2], &quot;v&quot;: [[&quot;Query.me&quot;], [&quot;SELECT user 7&quot;], [&quot;me: ...&quot;]], &quot;t&quot;: &quot;Server kiểm tra cú pháp và kiểu với schema xong mới bắt đầu.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;User.name&quot;], [], [&quot;me.name: &amp;quot;Lan&amp;quot;&quot;]], &quot;t&quot;: &quot;Trường đơn giản dùng resolver mặc định, chỉ đọc thuộc tính.&quot;}, {&quot;l&quot;: [4], &quot;v&quot;: [[&quot;User.posts&quot;], [&quot;SELECT 2 bài của user 7&quot;], [&quot;me.posts: 2 bài&quot;]], &quot;t&quot;: &quot;Resolver con nhận kết quả của cha qua tham số đầu tiên.&quot;}, {&quot;l&quot;: [5], &quot;v&quot;: [[&quot;Post.title × 2&quot;], [], [&quot;title: 2 giá trị&quot;]], &quot;t&quot;: &quot;Chạy một lần cho mỗi bài.&quot;}, {&quot;l&quot;: [6], &quot;v&quot;: [[&quot;Post.author × 2&quot;], [&quot;SELECT user IN (7)&quot;], [&quot;author: 2 lần&quot;]], &quot;t&quot;: &quot;Hai lần gọi được DataLoader gom thành một truy vấn.&quot;}]"><pre class="tc hl"><span class="ln" data-n="1"><i>1</i><span class="k">query</span><span class="w"> </span><span class="p">{</span></span><span class="ln" data-n="2"><i>2</i><span class="w">  </span><span class="n">me</span><span class="w"> </span><span class="p">{</span></span><span class="ln" data-n="3"><i>3</i><span class="w">    </span><span class="n">name</span></span><span class="ln" data-n="4"><i>4</i><span class="w">    </span><span class="n">posts</span><span class="p">(</span><span class="n">first</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="p">{</span></span><span class="ln" data-n="5"><i>5</i><span class="w">      </span><span class="n">title</span></span><span class="ln" data-n="6"><i>6</i><span class="w">      </span><span class="n">author</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="p">}</span></span><span class="ln" data-n="7"><i>7</i><span class="w">    </span><span class="p">}</span></span><span class="ln" data-n="8"><i>8</i><span class="w">  </span><span class="p">}</span></span><span class="ln" data-n="9"><i>9</i><span class="p">}</span></span></pre><div class="tg" style="--n:3"><div class="tcl k-blue"><h4>Resolver đang chạy</h4><div class="tv"></div></div><div class="tcl k-green"><h4>Truy vấn SQL</h4><div class="tv"></div></div><div class="tcl k-violet"><h4>Kết quả đang dựng</h4><div class="tv"></div></div></div><p class="tn" aria-live="polite"></p><div class="ctl"><button type="button" data-a="p">Bước trước</button><button type="button" data-a="n" class="pri">Bước tiếp</button><span class="tk"></span></div></div></div><figcaption><b>Hình 4.</b> Resolver chạy theo từng tầng của truy vấn</figcaption></figure>
+
+<h2 id="s7"><span class="n">7</span> Làm từng bước: mutation đăng bài</h2>
+<h3 id="s7.1"><span class="n">7.1</span> Khai báo trong schema</h3>
+<div class="code"><div class="cb"><span>graphql</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">type</span><span class="w"> </span><span class="err">CreatePostPayload</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nl">post</span><span class="p">:</span><span class="w"> </span><span class="n">Post</span><span class="p">,</span><span class="w"> </span><span class="nl">userErrors</span><span class="p">:</span><span class="w"> </span><span class="err">[</span><span class="n">UserError</span><span class="err">!]!</span><span class="w"> </span><span class="p">}</span>
+<span class="k">type</span><span class="w"> </span><span class="err">UserError</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nl">field</span><span class="p">:</span><span class="w"> </span><span class="n">String</span><span class="err">!</span><span class="p">,</span><span class="w"> </span><span class="nl">message</span><span class="p">:</span><span class="w"> </span><span class="n">String</span><span class="err">!</span><span class="w"> </span><span class="p">}</span>
+<span class="k">type</span><span class="w"> </span><span class="err">Mutation</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">createPost</span><span class="p">(</span><span class="n">input</span><span class="p">:</span><span class="w"> </span><span class="no">CreatePostInput</span><span class="err">!</span><span class="p">)</span><span class="err">:</span><span class="w"> </span><span class="n">CreatePostPayload</span><span class="err">!</span><span class="w"> </span><span class="p">}</span>
+</pre></div>
+<p>Lỗi mà người dùng sửa được (thiếu tiêu đề) để trong <code>userErrors</code>. Lỗi hệ thống và lỗi quyền để trong <code>errors</code> của GraphQL. Nhờ vậy form biết chính xác ô nào sai.</p>
+<h3 id="s7.2"><span class="n">7.2</span> Viết resolver mỏng</h3>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nx">createPost</span><span class="o">:</span><span class="w"> </span><span class="kt">async</span><span class="w"> </span><span class="p">(</span><span class="nx">_</span><span class="o">:</span><span class="w"> </span><span class="kt">unknown</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">input</span><span class="w"> </span><span class="p">}</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">input</span><span class="o">:</span><span class="w"> </span><span class="kt">CreatePostInput</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="nx">c</span><span class="o">:</span><span class="w"> </span><span class="kt">Context</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">c</span><span class="p">.</span><span class="nx">userId</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">GraphQLError</span><span class="p">(</span><span class="s1">'Hãy đăng nhập'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">extensions</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">code</span><span class="o">:</span><span class="w"> </span><span class="s1">'UNAUTHENTICATED'</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">loi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">kiemTraBai</span><span class="p">(</span><span class="nx">input</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">loi</span><span class="p">.</span><span class="nx">length</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">post</span><span class="o">:</span><span class="w"> </span><span class="kt">null</span><span class="p">,</span><span class="w"> </span><span class="nx">userErrors</span><span class="o">:</span><span class="w"> </span><span class="kt">loi</span><span class="w"> </span><span class="p">};</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">post</span><span class="o">:</span><span class="w"> </span><span class="kt">await</span><span class="w"> </span><span class="nx">dichVuBai</span><span class="p">.</span><span class="nx">tao</span><span class="p">(</span><span class="nx">c</span><span class="p">.</span><span class="nx">userId</span><span class="p">,</span><span class="w"> </span><span class="nx">input</span><span class="p">),</span><span class="w"> </span><span class="nx">userErrors</span><span class="o">:</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="p">};</span>
+<span class="p">},</span>
+</pre></div>
+<h3 id="s7.3"><span class="n">7.3</span> Chặn truy vấn quá nặng</h3>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="nx">depthLimit</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'graphql-depth-limit'</span><span class="p">;</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">server</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">ApolloServer</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">typeDefs</span><span class="p">,</span><span class="w"> </span><span class="nx">resolvers</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">validationRules</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="nx">depthLimit</span><span class="p">(</span><span class="mf">6</span><span class="p">)],</span>
+<span class="w">  </span><span class="nx">introspection</span><span class="o">:</span><span class="w"> </span><span class="kt">process.env.NODE_ENV</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="s1">'production'</span><span class="p">,</span>
+<span class="p">});</span>
+</pre></div>
+<h3 id="s7.4"><span class="n">7.4</span> Thử từ dòng lệnh</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">curl<span class="w"> </span>-s<span class="w"> </span>localhost:4000<span class="w"> </span>-H<span class="w"> </span><span class="s1">'content-type: application/json'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-d<span class="w"> </span><span class="s1">'{"query":"mutation($i: CreatePostInput!){ createPost(input:$i){ post{ id } userErrors{ field message } } }","variables":{"i":{"title":"","body":"x"}}}'</span>
+</pre></div>
+<h2 id="s8"><span class="n">8</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Thêm <code>comments</code> vào <code>Post</code> kèm DataLoader.</li>
+<li>Đổi <code>posts</code> sang phân trang kiểu Connection (<code>edges</code>, <code>node</code>, <code>pageInfo</code>).</li>
+<li>Viết cùng một màn hình bằng REST và GraphQL, so số request và dung lượng.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>GraphQL có thay REST không?</strong> Không hẳn. Nhiều hệ thống dùng REST giữa các dịch vụ và GraphQL làm lớp gom cho frontend.</p>
+<p><strong>Quản lý phiên bản thế nào?</strong> Thường không đánh số. Thêm trường mới, đánh dấu trường cũ <code>@deprecated(reason: "...")</code>, theo dõi mức dùng rồi mới gỡ.</p>
+</div>
+<h2 id="s9"><span class="n">9</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Resolver <code>author</code> ném lỗi, trường khai báo <code>author: User!</code>. Kết quả?</legend><button type="button" data-ok="0">Chỉ <code>author</code> là null</button><button type="button" data-ok="1">Null lan lên đối tượng cha gần nhất cho phép null</button><button type="button" data-ok="0">HTTP 500</button><p class="why" hidden><code>!</code> hứa không bao giờ null. Lời hứa hỏng thì cả object cha phải bị bỏ.</p></fieldset><fieldset><legend>Vì sao cache HTTP kém hiệu quả với GraphQL?</legend><button type="button" data-ok="1">Hầu hết truy vấn là POST tới cùng một URL</button><button type="button" data-ok="0">GraphQL cấm cache</button><button type="button" data-ok="0">Dữ liệu được mã hoá</button><p class="why" hidden>CDN dựa vào URL để làm khoá. Có thể khắc phục bằng persisted query gửi qua GET.</p></fieldset><fieldset><legend>Hàm batch của DataLoader nhận <code>[3, 1, 2]</code> phải trả về?</legend><button type="button" data-ok="0">Thứ tự bất kỳ</button><button type="button" data-ok="1">Kết quả theo đúng thứ tự <code>[3, 1, 2]</code></button><button type="button" data-ok="0">Chỉ những id tìm thấy</button><p class="why" hidden>Loader ghép kết quả theo vị trí. Id không tìm thấy phải trả <code>null</code> ở đúng chỗ.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://graphql.org/learn/">graphql.org/learn</a>, <a target="_blank" rel="noopener" href="https://www.apollographql.com/docs/apollo-server">Apollo Server</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="19-restful-api.html"><span>Bài trước</span><b>RESTful API</b></a><a class="nx" href="21-websocket.html"><span>Bài tiếp theo</span><b>WebSocket</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

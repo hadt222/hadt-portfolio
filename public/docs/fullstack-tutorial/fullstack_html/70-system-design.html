@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>System Design | Full-stack tutorial</title>
+<meta name="description" content="Thiết kế hệ thống lớn: làm rõ yêu cầu, ước lượng, vẽ kiến trúc và chọn đánh đổi">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s10" data-n="70">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">10.9 System Design</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">10. Software Architecture &amp; Engineering, kiến trúc và kỹ thuật phần mềm</p><h1>System Design</h1><p class="vi">Thiết kế hệ thống lớn: làm rõ yêu cầu, ước lượng, vẽ kiến trúc và chọn đánh đổi</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="62-oop.html" data-n="62">OOP</a></li><li><a href="63-functional-programming.html" data-n="63">FP</a></li><li><a href="64-dsa.html" data-n="64">DSA</a></li><li><a href="65-solid.html" data-n="65">SOLID</a></li><li><a href="66-design-patterns.html" data-n="66">Patterns</a></li><li><a href="67-mvc.html" data-n="67">MVC</a></li><li><a href="68-clean-architecture.html" data-n="68">Clean</a></li><li><a href="69-microservices.html" data-n="69">Microservices</a></li><li><a href="70-system-design.html" aria-current=page data-n="70">System Design</a></li><li><a href="71-message-queues.html" data-n="71">Queues</a></li><li><a href="72-caching.html" data-n="72">Caching</a></li><li><a href="73-load-balancing.html" data-n="73">Load Balancing</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Không có đáp án duy nhất</a></li><li><a href="#s2">Bài mẫu: rút gọn link</a></li><li><a href="#s3">Bộ công cụ mở rộng</a></li><li><a href="#s4">CAP và nhất quán</a></li><li><a href="#s5">Con số nên nhớ</a></li><li><a href="#s6">Thử ngay: ước lượng nhanh</a></li><li><a href="#s7">Bài mẫu thứ hai: hệ thống thông báo</a></li><li><a href="#s8">Làm từng bước: trình bày trong 45 phút</a></li><li><a href="#s9">Thực hành và ôn tập</a></li><li><a href="#s10">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-violet"><div class="bl">Dữ liệu</div><div class="lf"><span>Replica, sharding</span><span>Cache, CDN</span><span>SQL hay NoSQL</span></div></div><div class="br k-amber"><div class="bl">Bất đồng bộ</div><div class="lf"><span>Queue, worker</span></div></div><div class="br k-rose"><div class="bl">Đánh đổi</div><div class="lf"><span>CAP</span><span>Nhất quán, độ trễ</span></div></div><div class="br k-teal"><div class="bl">Tin cậy</div><div class="lf"><span>SLO, dự phòng</span><span>Giám sát</span></div></div></div><div class="ct">System Design</div><div class="sd r"><div class="br k-blue"><div class="bl">Quy trình</div><div class="lf"><span>Làm rõ yêu cầu</span><span>Ước lượng tải</span><span>API, dữ liệu</span><span>Vẽ, đào sâu</span></div></div><div class="br k-green"><div class="bl">Mở rộng</div><div class="lf"><span>Dọc và ngang</span><span>Stateless</span><span>Load balancer</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: System Design</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Không có đáp án duy nhất</h2>
+<p>Thiết kế hệ thống là chọn <strong>đánh đổi</strong> phù hợp với yêu cầu. Câu hỏi quan trọng không phải "dùng Kafka không?" mà là "vấn đề là gì, cần chịu tải bao nhiêu, sai số nào chấp nhận được?".</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>1. Yêu cầu</b><span>chức năng, phi chức năng</span></div></div><div class="cl"><div class="nd k-violet" data-id="b" data-r="0"><b>2. Ước lượng</b><span>QPS, dung lượng</span></div></div><div class="cl"><div class="nd k-green" data-id="c" data-r="0"><b>3. API, dữ liệu</b></div></div><div class="cl"><div class="nd k-amber" data-id="d" data-r="0"><b>4. Sơ đồ chung</b></div></div><div class="cl"><div class="nd k-rose" data-id="e" data-r="0"><b>5. Đào sâu</b><span>nghẽn, hỏng hóc</span></div></div></div></div></div><figcaption><b>Hình 2.</b> Quy trình dùng được cho cả phỏng vấn lẫn công việc</figcaption></figure>
+
+<h2 id="s2"><span class="n">2</span> Bài mẫu: rút gọn link</h2>
+<h3 id="s2.1"><span class="n">2.1</span> Yêu cầu</h3>
+<ul>
+<li>Chức năng: tạo link ngắn, mở link thì chuyển hướng, đếm lượt bấm, đặt ngày hết hạn.</li>
+<li>Phi chức năng: chuyển hướng dưới 50 ms, sẵn sàng 99,95%, link không đoán được dễ dàng.</li>
+<li>Ngoài phạm vi: trang quảng cáo, tài khoản doanh nghiệp.</li>
+</ul>
+<h3 id="s2.2"><span class="n">2.2</span> Ước lượng</h3>
+<div class="code"><div class="cb"><span>js</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kd">const</span><span class="w"> </span><span class="nx">GIAY_MOT_NGAY</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">86</span><span class="nx">_400</span><span class="p">;</span><span class="w">                        </span><span class="c1">// làm tròn 100.000 khi tính nhẩm</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">taoMoiNgay</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1</span><span class="nx">_000_000</span><span class="p">,</span><span class="w"> </span><span class="nx">doc_tren_ghi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">100</span><span class="p">;</span>
+<span class="nb">Math</span><span class="p">.</span><span class="nx">round</span><span class="p">(</span><span class="nx">taoMoiNgay</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nx">GIAY_MOT_NGAY</span><span class="p">)</span><span class="w">               </span><span class="c1">// -&gt; 12</span>
+<span class="nb">Math</span><span class="p">.</span><span class="nx">round</span><span class="p">(</span><span class="nx">taoMoiNgay</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="nx">doc_tren_ghi</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="nx">GIAY_MOT_NGAY</span><span class="p">)</span><span class="w"> </span><span class="c1">// -&gt; 1157</span>
+<span class="nx">taoMoiNgay</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">365</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">5</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">500</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">1e12</span><span class="w">                    </span><span class="c1">// -&gt; 0.9125</span>
+<span class="mf">62</span><span class="w"> </span><span class="o">**</span><span class="w"> </span><span class="mf">7</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">3e12</span><span class="w">                                       </span><span class="c1">// -&gt; true</span>
+</pre></div>
+<p>Tức là khoảng 12 lượt ghi mỗi giây, 1.200 lượt đọc mỗi giây (cao điểm gấp vài lần), và gần 1 TB sau 5 năm. Mã 7 ký tự cho 3.500 tỉ khả năng, dư dùng. Kết luận: <strong>đọc nhiều hơn ghi rất nhiều</strong>, nên cache là then chốt; một PostgreSQL có replica vẫn đủ.</p>
+<h3 id="s2.3"><span class="n">2.3</span> API và dữ liệu</h3>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl">POST /links      { "url": "https://...", "hetHan": "2027-01-01" }   201 { "ma": "aZ3kP9x" }
+GET  /{ma}       302 Location: https://...        404 không có, 410 đã hết hạn
+</pre></div>
+<div class="code"><div class="cb"><span>sql</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">links</span><span class="w"> </span><span class="p">(</span>
+<span class="w">  </span><span class="n">ma</span><span class="w"> </span><span class="nb">text</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span>
+<span class="w">  </span><span class="n">url</span><span class="w"> </span><span class="nb">text</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">  </span><span class="n">chu_id</span><span class="w"> </span><span class="nb">bigint</span><span class="p">,</span>
+<span class="w">  </span><span class="n">het_han</span><span class="w"> </span><span class="n">timestamptz</span><span class="p">,</span>
+<span class="w">  </span><span class="n">tao_luc</span><span class="w"> </span><span class="n">timestamptz</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="n">now</span><span class="p">()</span>
+<span class="p">);</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">luot_bam</span><span class="w"> </span><span class="p">(</span><span class="n">ma</span><span class="w"> </span><span class="nb">text</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w"> </span><span class="n">ngay</span><span class="w"> </span><span class="nb">date</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w"> </span><span class="n">so</span><span class="w"> </span><span class="nb">bigint</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="w"> </span><span class="p">(</span><span class="n">ma</span><span class="p">,</span><span class="w"> </span><span class="n">ngay</span><span class="p">));</span>
+</pre></div>
+<p>Dùng 302 chứ không phải 301: trình duyệt nhớ 301 mãi nên không đếm được lượt bấm và không đổi đích được.</p>
+<h3 id="s2.4"><span class="n">2.4</span> Sơ đồ</h3>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:52px;--g:20px" data-e="[{&quot;a&quot;: &quot;u&quot;, &quot;b&quot;: &quot;lb&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;lb&quot;, &quot;b&quot;: &quot;a&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;r&quot;, &quot;t&quot;: &quot;1. tra&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;p&quot;, &quot;t&quot;: &quot;ghi&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;q&quot;, &quot;t&quot;: &quot;\u0111\u1ebfm&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;q&quot;, &quot;b&quot;: &quot;w&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;p&quot;, &quot;b&quot;: &quot;s&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: true, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="u" data-r="0"><b>Người dùng</b></div></div><div class="cl"><div class="nd k-gray" data-id="lb" data-r="0"><b>Load balancer</b></div></div><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>API × 3</b><span>không giữ trạng thái</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-amber" data-id="q" data-r="1"><b>Queue</b><span>sự kiện bấm</span></div></div><div class="cl"><div class="nd k-rose" data-id="r" data-r="1"><b>Redis</b><span>ma thành url</span></div></div><div class="cl"><div class="nd k-green" data-id="p" data-r="1"><b>PostgreSQL primary</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-amber" data-id="w" data-r="2"><b>Worker</b><span>gộp theo phút</span></div></div><div class="cl"></div><div class="cl"><div class="nd k-green" data-id="s" data-r="2"><b>Replica</b><span>đọc khi trượt cache</span></div></div></div></div></div><figcaption><b>Hình 3.</b> Đường đọc nhanh, đếm lượt bấm đi đường riêng</figcaption></figure>
+
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">randomInt</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'node:crypto'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">BANG</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'</span><span class="p">;</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">taoMa</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">dai</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">7</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nb">Array</span><span class="p">.</span><span class="kr">from</span><span class="p">({</span><span class="w"> </span><span class="nx">length</span><span class="o">:</span><span class="w"> </span><span class="kt">dai</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">BANG</span><span class="p">[</span><span class="nx">randomInt</span><span class="p">(</span><span class="nx">BANG</span><span class="p">.</span><span class="nx">length</span><span class="p">)]).</span><span class="nx">join</span><span class="p">(</span><span class="s1">''</span><span class="p">);</span>
+<span class="c1">// Trùng mã thì khoá chính báo lỗi 23505: sinh mã khác và thử lại</span>
+</pre></div>
+<h3 id="s2.5"><span class="n">2.5</span> Đào sâu</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Câu hỏi</th>
+<th>Trả lời</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Redis chết?</td>
+<td>Đọc từ replica, chậm hơn nhưng vẫn chạy; giới hạn tải vào DB</td>
+</tr>
+<tr>
+<td>Một link lan truyền, 50.000 lượt/giây?</td>
+<td>Cache thêm trong bộ nhớ API vài giây, hoặc đẩy ra CDN</td>
+</tr>
+<tr>
+<td>Đếm có chính xác tuyệt đối?</td>
+<td>Không cần. Chấp nhận trễ một phút, mất rất ít khi sự cố</td>
+</tr>
+<tr>
+<td>Lạm dụng?</td>
+<td>Rate limit, kiểm tra URL độc hại</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s3"><span class="n">3</span> Bộ công cụ mở rộng</h2>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Mở rộng dọc có trần, mở rộng ngang thì thêm máy" viewBox="0 0 672 150"><g font-size="12" font-weight="700" text-anchor="middle"><text x="150" y="18">Dọc: máy lớn hơn</text><text x="490" y="18">Ngang: nhiều máy hơn</text></g><g fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.5"><rect x="50" y="86" width="40" height="34" rx="4"/><rect x="118" y="62" width="60" height="58" rx="4"/><rect x="206" y="32" width="82" height="88" rx="4"/></g><g fill="var(--green-b)" stroke="var(--green)" stroke-width="1.5"><rect x="380" y="86" width="40" height="34" rx="4"/><rect x="432" y="86" width="40" height="34" rx="4"/><rect x="484" y="86" width="40" height="34" rx="4"/><rect x="536" y="86" width="40" height="34" rx="4"/><rect x="588" y="86" width="40" height="34" rx="4" stroke-dasharray="4 3"/></g><rect x="444" y="36" width="108" height="26" rx="5" fill="var(--violet-s)"/><text x="498" y="53" fill="#fff" font-size="11" text-anchor="middle" font-weight="700">Load balancer</text><g stroke="var(--gray)" fill="none"><path d="M470 62L402 84M486 62L454 84M500 62V84M516 62L554 84M530 62L606 84"/></g><g font-size="11" fill="var(--gray)" text-anchor="middle"><text x="168" y="142">đơn giản, có giới hạn, một điểm hỏng</text><text x="500" y="142">cần API không giữ trạng thái</text></g></svg></div><figcaption><b>Hình 4.</b> Mở rộng dọc có trần, mở rộng ngang thì thêm máy</figcaption></figure>
+
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Nút thắt</th>
+<th>Hướng xử lý, theo thứ tự nên thử</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Truy vấn chậm</td>
+<td>Index, sửa truy vấn, rồi cache</td>
+</tr>
+<tr>
+<td>DB đọc quá nhiều</td>
+<td>Cache, read replica</td>
+</tr>
+<tr>
+<td>DB ghi quá nhiều</td>
+<td>Gộp ghi, queue, partition, cuối cùng mới sharding</td>
+</tr>
+<tr>
+<td>Việc nặng làm chậm API</td>
+<td>Đẩy sang worker</td>
+</tr>
+<tr>
+<td>Người dùng ở xa</td>
+<td>CDN, nhiều region</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s4"><span class="n">4</span> CAP và nhất quán</h2>
+<p>Khi mạng giữa các máy bị đứt, hệ phân tán phải chọn: <strong>từ chối phục vụ</strong> để dữ liệu không sai (CP), hoặc <strong>vẫn phục vụ</strong> và chấp nhận dữ liệu tạm lệch (AP). Số dư tài khoản chọn CP; số lượt thích chọn AP.</p>
+<h2 id="s5"><span class="n">5</span> Con số nên nhớ</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Thao tác</th>
+<th>Cỡ độ lớn</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Đọc RAM</td>
+<td>100 ns</td>
+</tr>
+<tr>
+<td>Đọc ngẫu nhiên SSD</td>
+<td>100 µs</td>
+</tr>
+<tr>
+<td>Đi về trong cùng trung tâm dữ liệu</td>
+<td>0,5 ms</td>
+</tr>
+<tr>
+<td>Truy vấn DB có index</td>
+<td>1 đến 5 ms</td>
+</tr>
+<tr>
+<td>Việt Nam tới Singapore, một vòng</td>
+<td>30 đến 50 ms</td>
+</tr>
+<tr>
+<td>Việt Nam tới Mỹ, một vòng</td>
+<td>200 đến 250 ms</td>
+</tr>
+</tbody>
+</table></div>
+<p>Sẵn sàng 99,9% là được phép hỏng khoảng 43 phút mỗi tháng; 99,99% là khoảng 4 phút.</p>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Vẽ Kafka, Kubernetes, sharding ngay từ phút đầu khi chỉ có 12 lượt ghi mỗi giây.</li>
+<li>Quên hỏi yêu cầu, tự giả định rồi thiết kế sai bài.</li>
+<li>Chỉ vẽ đường đẹp, không nói điều gì xảy ra khi từng khối hỏng.</li>
+<li>Cho rằng cache giải quyết mọi thứ mà không nghĩ tới việc làm mới.</li>
+</ul>
+</div>
+<h2 id="s6"><span class="n">6</span> Thử ngay: ước lượng nhanh</h2>
+
+<section class="play pc" data-k="js"><div class="ph"><b>Đổi các con số đầu vào cho bài toán của bạn</b><span>Sửa rồi bấm Chạy</span></div><div class="pb"><textarea id="play40" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="17">const nguoiDung = 2_000_000;      // người dùng mỗi ngày
+const docMoiNguoi = 30;           // lượt đọc mỗi người
+const ghiMoiNguoi = 2;
+const kbMoiBanGhi = 1;
+const heSoCaoDiem = 5;
+
+const giay = 86_400;
+const docTB = nguoiDung * docMoiNguoi / giay, ghiTB = nguoiDung * ghiMoiNguoi / giay;
+const f = (x) =&gt; Math.round(x).toLocaleString(&#x27;vi-VN&#x27;);
+
+console.log(`Đọc:  ${f(docTB)}/giây, cao điểm ${f(docTB * heSoCaoDiem)}/giây`);
+console.log(`Ghi:  ${f(ghiTB)}/giây, cao điểm ${f(ghiTB * heSoCaoDiem)}/giây`);
+console.log(`Lưu trữ 5 năm: ${(nguoiDung * ghiMoiNguoi * kbMoiBanGhi * 365 * 5 / 1e9).toFixed(1)} TB`);
+
+for (const trung of [0, 0.9, 0.99])
+  console.log(`Cache trúng ${trung * 100}%: database nhận ${f(docTB * heSoCaoDiem * (1 - trung))} lượt đọc/giây`);</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<p>Bấy nhiêu phép tính đủ để trả lời: có cần cache không, một database có chịu nổi không, có phải nghĩ tới sharding chưa.</p>
+<h2 id="s7"><span class="n">7</span> Bài mẫu thứ hai: hệ thống thông báo</h2>
+<h3 id="s7.1"><span class="n">7.1</span> Yêu cầu</h3>
+<p>Gửi qua email, push, SMS. Người dùng chọn kênh muốn nhận. Không gửi trùng. Chiến dịch marketing 5 triệu người không được làm chậm mã xác thực OTP.</p>
+<h3 id="s7.2"><span class="n">7.2</span> Sơ đồ</h3>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;q1&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;q2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;q1&quot;, &quot;b&quot;: &quot;w1&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;q2&quot;, &quot;b&quot;: &quot;w2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;w1&quot;, &quot;b&quot;: &quot;p1&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;w1&quot;, &quot;b&quot;: &quot;p2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: true, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;w2&quot;, &quot;b&quot;: &quot;p1&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-gray" data-id="a" data-r="0"><b>Dịch vụ khác</b><span>đơn hàng, đăng nhập</span></div></div><div class="cl"><div class="nd k-blue" data-id="b" data-r="0"><b>API thông báo</b><span>kiểm tra, khử trùng</span></div></div><div class="cl"><div class="nd k-amber" data-id="c" data-r="0"><b>PostgreSQL</b><span>sở thích, lịch sử</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-red" data-id="q1" data-r="1"><b>Hàng đợi gấp</b><span>OTP, đơn hàng</span></div></div><div class="cl"><div class="nd k-gray" data-id="q2" data-r="1"><b>Hàng đợi thường</b><span>marketing</span></div></div><div class="cl"></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="w1" data-r="2"><b>Worker gấp</b><span>luôn dư máy</span></div></div><div class="cl"><div class="nd k-green" data-id="w2" data-r="2"><b>Worker thường</b><span>giới hạn tốc độ</span></div></div><div class="cl"></div></div><div class="rw"><div class="cl"><div class="nd k-violet" data-id="p1" data-r="3"><b>Nhà cung cấp A</b></div></div><div class="cl"><div class="nd k-violet" data-id="p2" data-r="3"><b>Nhà cung cấp B</b><span>dự phòng</span></div></div><div class="cl"></div></div></div></div><figcaption><b>Hình 5.</b> Hai hàng đợi tách riêng để việc gấp không phải chờ việc nhiều</figcaption></figure>
+
+<h3 id="s7.3"><span class="n">7.3</span> Điểm khó và cách giải</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Vấn đề</th>
+<th>Cách giải</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gửi trùng</td>
+<td>Khoá <code>(sự kiện, người nhận, kênh)</code> là duy nhất trong bảng lịch sử</td>
+</tr>
+<tr>
+<td>Nhà cung cấp sập</td>
+<td>Circuit breaker, chuyển sang nhà cung cấp dự phòng</td>
+</tr>
+<tr>
+<td>5 triệu thư một lúc</td>
+<td>Chia lô 1.000, giới hạn tốc độ theo từng nhà cung cấp</td>
+</tr>
+<tr>
+<td>Người dùng phiền</td>
+<td>Giới hạn số tin mỗi ngày, gộp nhiều tin thành một</td>
+</tr>
+<tr>
+<td>Biết có tới tay không</td>
+<td>Webhook từ nhà cung cấp cập nhật trạng thái</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="s7.4"><span class="n">7.4</span> Khi từng khối hỏng</h3>
+<p>Hàng đợi chết: API ghi sự kiện vào bảng <code>outbox</code>, gửi bù khi hồi phục. Database chậm: OTP vẫn đi được vì không cần đọc sở thích. Worker marketing kẹt: không ảnh hưởng hàng đợi gấp.</p>
+<h2 id="s8"><span class="n">8</span> Làm từng bước: trình bày trong 45 phút</h2>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Phân bổ thời gian: đừng vẽ gì trong 5 phút đầu" viewBox="0 0 672 92"><g font-size="12" font-weight="700" text-anchor="middle" ><rect x="10" y="16" width="72" height="38" fill="var(--gray-s)"/><rect x="82" y="16" width="72" height="38" fill="var(--teal-s)"/><rect x="154" y="16" width="102" height="38" fill="var(--violet-s)"/><rect x="256" y="16" width="145" height="38" fill="var(--blue-s)"/><rect x="401" y="16" width="188" height="38" fill="var(--green-s)"/><rect x="589" y="16" width="73" height="38" fill="var(--amber-s)"/><g fill="#fff"><text x="46" y="40">5</text><text x="118" y="40">5</text><text x="205" y="40">7</text><text x="328" y="40">10</text><text x="495" y="40">13</text><text x="625" y="40">5 phút</text></g><g font-weight="400"><text x="46" y="74">yêu cầu</text><text x="118" y="74">ước lượng</text><text x="205" y="74">API, dữ liệu</text><text x="328" y="74">sơ đồ tổng</text><text x="495" y="74">đào sâu hai điểm khó</text><text x="625" y="74">sự cố</text></g></g></svg></div><figcaption><b>Hình 6.</b> Phân bổ thời gian: đừng vẽ gì trong 5 phút đầu</figcaption></figure>
+
+<p>Nói ra <strong>đánh đổi</strong> ở mỗi lựa chọn: "Mình chọn A vì đọc nhiều hơn ghi, đổi lại dữ liệu có thể trễ vài giây". Câu đó cho thấy năng lực rõ hơn tên của bất kỳ công nghệ nào.</p>
+<h2 id="s9"><span class="n">9</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Thiết kế hệ thống thông báo: email, push, chống gửi trùng.</li>
+<li>Ước lượng dung lượng ảnh cho ứng dụng có 1 triệu người dùng, mỗi người 5 ảnh mỗi tháng.</li>
+<li>Vẽ kiến trúc hệ thống bạn đang làm, đánh dấu mọi điểm hỏng đơn lẻ.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Gợi ý bài 2</div>
+<p>5 triệu ảnh × 2 MB = 10 TB mỗi tháng, thêm các bản thu nhỏ khoảng 20%. Dùng object storage và CDN, chỉ lưu đường dẫn trong DB.</p>
+</div>
+<h2 id="s10"><span class="n">10</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>1 triệu lượt ghi mỗi ngày tương đương khoảng bao nhiêu mỗi giây?</legend><button type="button" data-ok="0">1.000</button><button type="button" data-ok="1">12</button><button type="button" data-ok="0">100</button><p class="why" hidden>Một ngày có 86.400 giây. Con số này nhỏ hơn cảm giác của nhiều người.</p></fieldset><fieldset><legend>Số lượt thích của bài viết lệch vài đơn vị trong vài giây. Chấp nhận được không?</legend><button type="button" data-ok="1">Được, ưu tiên luôn phục vụ</button><button type="button" data-ok="0">Không, phải khoá toàn hệ thống</button><button type="button" data-ok="0">Chỉ khi dùng NoSQL</button><p class="why" hidden>Mỗi loại dữ liệu có mức chính xác cần thiết riêng. Số dư tài khoản thì khác.</p></fieldset><fieldset><legend>Việc đầu tiên khi được yêu cầu &quot;thiết kế một mạng xã hội&quot;?</legend><button type="button" data-ok="0">Vẽ load balancer</button><button type="button" data-ok="1">Hỏi để thu hẹp phạm vi và quy mô</button><button type="button" data-ok="0">Chọn ngôn ngữ</button><p class="why" hidden>Chưa rõ yêu cầu thì không thể nói lựa chọn nào tốt hơn.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://github.com/donnemartin/system-design-primer">System Design Primer</a>, <a target="_blank" rel="noopener" href="https://dataintensive.net">Designing Data-Intensive Applications</a>, <a target="_blank" rel="noopener" href="https://aws.amazon.com/builders-library/">AWS Builders' Library</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="69-microservices.html"><span>Bài trước</span><b>Microservices</b></a><a class="nx" href="71-message-queues.html"><span>Bài tiếp theo</span><b>Message Queues (RabbitMQ / Kafka)</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

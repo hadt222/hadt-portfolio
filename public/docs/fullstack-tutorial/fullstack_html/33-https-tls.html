@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HTTPS / SSL / TLS | Full-stack tutorial</title>
+<meta name="description" content="Mã hoá đường truyền: bắt tay TLS 1.3, chứng chỉ, Let&#x27;s Encrypt và HSTS">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s5" data-n="33">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">5.6 HTTPS / SSL / TLS</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">5. Authentication &amp; Security, xác thực và bảo mật</p><h1>HTTPS / SSL / TLS</h1><p class="vi">Mã hoá đường truyền: bắt tay TLS 1.3, chứng chỉ, Let&#x27;s Encrypt và HSTS</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="28-jwt.html" data-n="28">JWT</a></li><li><a href="29-oauth2.html" data-n="29">OAuth 2.0</a></li><li><a href="30-openid-connect.html" data-n="30">OpenID Connect</a></li><li><a href="31-session-cookie.html" data-n="31">Session, Cookie</a></li><li><a href="32-rbac.html" data-n="32">RBAC</a></li><li><a href="33-https-tls.html" aria-current=page data-n="33">HTTPS, TLS</a></li><li><a href="34-cors.html" data-n="34">CORS</a></li><li><a href="35-owasp-top-10.html" data-n="35">OWASP</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">HTTPS là HTTP chạy trong đường ống mã hoá</a></li><li><a href="#s2">Hai loại mật mã phối hợp</a></li><li><a href="#s3">Bắt tay TLS 1.3</a></li><li><a href="#s4">Chứng chỉ và chuỗi tin cậy</a></li><li><a href="#s5">Bật HTTPS miễn phí với Let's Encrypt</a></li><li><a href="#s6">HSTS</a></li><li><a href="#s7">HTTPS khi phát triển</a></li><li><a href="#s8">Kiểm tra</a></li><li><a href="#s9">Mô phỏng: hai bên có chung khoá dù bị nghe lén</a></li><li><a href="#s10">Trình duyệt kiểm tra chứng chỉ thế nào</a></li><li><a href="#s11">Làm từng bước: đưa một trang lên HTTPS hoàn chỉnh</a></li><li><a href="#s12">Thực hành và ôn tập</a></li><li><a href="#s13">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Phiên bản</div><div class="lf"><span>SSL: đã bỏ</span><span>TLS 1.2, 1.3</span></div></div><div class="br k-rose"><div class="bl">Cấu hình</div><div class="lf"><span>Chuyển HTTP sang HTTPS</span><span>HSTS</span><span>Tự gia hạn</span></div></div><div class="br k-teal"><div class="bl">Kiểm tra</div><div class="lf"><span>SSL Labs, openssl</span></div></div></div><div class="ct">HTTPS và TLS</div><div class="sd r"><div class="br k-blue"><div class="bl">Bảo vệ gì</div><div class="lf"><span>Bí mật</span><span>Toàn vẹn</span><span>Đúng máy chủ</span></div></div><div class="br k-green"><div class="bl">Mật mã</div><div class="lf"><span>Bất đối xứng: trao khoá</span><span>Đối xứng: mã hoá dữ liệu</span><span>Chữ ký số</span></div></div><div class="br k-violet"><div class="bl">Chứng chỉ</div><div class="lf"><span>Tên miền, khoá công khai</span><span>CA, chuỗi tin cậy</span><span>Let&#x27;s Encrypt, ACME</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: HTTPS và TLS</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> HTTPS là HTTP chạy trong đường ống mã hoá</h2>
+<p>Với HTTP thường, bất kỳ ai trên đường truyền (Wi-Fi quán cà phê, nhà mạng) đều đọc và sửa được nội dung. <strong>TLS</strong> bọc bên ngoài để có ba thứ: không ai đọc được, không ai sửa mà không bị phát hiện, và bạn đang nói chuyện với đúng máy chủ.</p>
+<p>"SSL" là tên cũ. SSL 2.0, 3.0 và TLS 1.0, 1.1 đều đã bị loại bỏ vì có lỗ hổng. Hiện dùng <strong>TLS 1.2 và 1.3</strong>, nhưng nhiều người vẫn quen gọi "chứng chỉ SSL".</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;h&quot;, &quot;b&quot;: &quot;t&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;t&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;i&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="h" data-r="0"><b>HTTP</b><span>GET /orders</span></div></div><div class="cl"><div class="nd k-green" data-id="t" data-r="0"><b>TLS</b><span>mã hoá, xác thực</span></div></div><div class="cl"><div class="nd k-violet" data-id="c" data-r="0"><b>TCP</b><span>truyền gói tin</span></div></div><div class="cl"><div class="nd k-gray" data-id="i" data-r="0"><b>IP</b></div></div></div></div></div><figcaption><b>Hình 2.</b> TLS nằm giữa HTTP và TCP</figcaption></figure>
+
+<h2 id="s2"><span class="n">2</span> Hai loại mật mã phối hợp</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th></th>
+<th>Đối xứng (AES, ChaCha20)</th>
+<th>Bất đối xứng (ECDHE, RSA, ECDSA)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Khoá</td>
+<td>Một khoá chung</td>
+<td>Cặp khoá công khai và riêng</td>
+</tr>
+<tr>
+<td>Tốc độ</td>
+<td>Rất nhanh</td>
+<td>Chậm hơn nhiều</td>
+</tr>
+<tr>
+<td>Vai trò trong TLS</td>
+<td>Mã hoá dữ liệu</td>
+<td>Thoả thuận khoá chung và ký xác nhận</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s3"><span class="n">3</span> Bắt tay TLS 1.3</h2>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Chỉ một lượt đi về trước khi gửi dữ liệu" viewBox="0 0 672 251"><defs><marker id="g3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="168.0" y1="36" x2="168.0" y2="251" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="93.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="168.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Trình duyệt</text><line x1="504.0" y1="36" x2="504.0" y2="251" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="429.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="504.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">Máy chủ</text><g class="st"><text x="336.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">ClientHello: thuật toán hỗ trợ, khoá công khai tạm thời,</text><text x="336.0" y="77" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">tên miền (SNI)</text><line x1="169.0" y1="82" x2="502.0" y2="82" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><path d="M504.0 95h-18v14h13" fill="none" stroke="var(--violet)" stroke-width="1.4" marker-end="url(#v3)"/><text x="479.0" y="106" font-size="10.8" fill="var(--violet)" text-anchor="end" class="h">tính khoá chung</text></g><g class="st"><text x="336.0" y="128" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">ServerHello: khoá công khai tạm thời</text><line x1="503.0" y1="133" x2="170.0" y2="133" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g3)"/></g><g class="st"><text x="336.0" y="153" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">(đã mã hoá) chứng chỉ, chữ ký, Finished</text><line x1="503.0" y1="158" x2="170.0" y2="158" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g3)"/></g><g class="st"><path d="M168.0 171h18v14h-13" fill="none" stroke="var(--violet)" stroke-width="1.4" marker-end="url(#v3)"/><text x="193.0" y="182" font-size="10.8" fill="var(--violet)" text-anchor="start" class="h">kiểm tra chứng chỉ, tính cùng khoá chung</text></g><g class="st"><text x="336.0" y="204" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">Finished + GET /orders (đã mã hoá)</text><line x1="169.0" y1="209" x2="502.0" y2="209" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><text x="336.0" y="229" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">200 OK (đã mã hoá)</text><line x1="503.0" y1="234" x2="170.0" y2="234" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g3)"/></g></svg></div><figcaption><b>Hình 3.</b> Chỉ một lượt đi về trước khi gửi dữ liệu</figcaption></figure>
+
+<p>Khoá tạm thời được tạo mới cho mỗi kết nối, nhờ đó có <strong>forward secrecy</strong>: sau này lộ khoá riêng của máy chủ cũng không giải mã được lưu lượng đã ghi lại trước đó.</p>
+<h2 id="s4"><span class="n">4</span> Chứng chỉ và chuỗi tin cậy</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:52px;--g:20px" data-e="[{&quot;a&quot;: &quot;r&quot;, &quot;b&quot;: &quot;i&quot;, &quot;t&quot;: &quot;k\u00fd&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;i&quot;, &quot;b&quot;: &quot;s&quot;, &quot;t&quot;: &quot;k\u00fd&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-violet" data-id="r" data-r="0"><b>Root CA</b><span>có sẵn trong hệ điều hành</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-blue" data-id="i" data-r="1"><b>Intermediate CA</b><span>máy chủ phải gửi kèm</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="s" data-r="2"><b>shop.example.com</b><span>chứng chỉ của bạn</span></div></div></div></div></div><figcaption><b>Hình 4.</b> Trình duyệt tin Root CA, Root bảo chứng Intermediate, Intermediate ký cho tên miền</figcaption></figure>
+
+<p>Trình duyệt kiểm tra: tên miền khớp, còn hạn, chuỗi ký dẫn tới một Root đáng tin, chưa bị thu hồi. Chứng chỉ chứng minh bạn <strong>kiểm soát tên miền</strong>, không chứng minh trang đó trung thực: trang lừa đảo cũng có ổ khoá.</p>
+<h2 id="s5"><span class="n">5</span> Bật HTTPS miễn phí với Let's Encrypt</h2>
+<p>Cách ít việc nhất là dùng nền tảng tự lo chứng chỉ (Vercel, Netlify, Cloudflare) hoặc web server Caddy:</p>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl"># Caddyfile: tự xin và gia hạn chứng chỉ
+shop.example.com {
+    reverse_proxy localhost:3000
+}
+</pre></div>
+<p>Với Nginx dùng certbot:</p>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>certbot<span class="w"> </span>python3-certbot-nginx
+sudo<span class="w"> </span>certbot<span class="w"> </span>--nginx<span class="w"> </span>-d<span class="w"> </span>shop.example.com
+sudo<span class="w"> </span>certbot<span class="w"> </span>renew<span class="w"> </span>--dry-run<span class="w">        </span><span class="c1"># thử quy trình gia hạn tự động</span>
+</pre></div>
+<div class="code"><div class="cb"><span>nginx</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">server</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kn">listen</span><span class="w"> </span><span class="mi">80</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">server_name</span><span class="w"> </span><span class="s">shop.example.com</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">return</span><span class="w"> </span><span class="mi">301</span><span class="w"> </span><span class="s">https://</span><span class="nv">$host$request_uri</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="k">server</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kn">listen</span><span class="w"> </span><span class="mi">443</span><span class="w"> </span><span class="s">ssl</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">http2</span><span class="w"> </span><span class="no">on</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">server_name</span><span class="w"> </span><span class="s">shop.example.com</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">ssl_certificate</span><span class="w">     </span><span class="s">/etc/letsencrypt/live/shop.example.com/fullchain.pem</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">ssl_certificate_key</span><span class="w"> </span><span class="s">/etc/letsencrypt/live/shop.example.com/privkey.pem</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">ssl_protocols</span><span class="w"> </span><span class="s">TLSv1.2</span><span class="w"> </span><span class="s">TLSv1.3</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">add_header</span><span class="w"> </span><span class="s">Strict-Transport-Security</span><span class="w"> </span><span class="s">"max-age=31536000</span><span class="p">;</span><span class="w"> </span><span class="kn">includeSubDomains"</span><span class="w"> </span><span class="s">always</span><span class="p">;</span>
+<span class="w">    </span><span class="kn">location</span><span class="w"> </span><span class="s">/</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kn">proxy_pass</span><span class="w"> </span><span class="s">http://127.0.0.1:3000</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+<p>Thời hạn chứng chỉ công khai đang được rút ngắn dần theo lộ trình của CA/Browser Forum (tối đa 200 ngày từ tháng 3/2026, 100 ngày từ 2027, 47 ngày từ 2029), nên gia hạn <strong>tự động</strong> là bắt buộc.</p>
+<h2 id="s6"><span class="n">6</span> HSTS</h2>
+<p>Header <code>Strict-Transport-Security</code> bảo trình duyệt: trong một năm tới, luôn dùng HTTPS với tên miền này, kể cả khi người dùng gõ <code>http://</code>. Bắt đầu với <code>max-age</code> nhỏ rồi tăng dần, vì đặt sai thì không quay lại được cho tới khi hết hạn.</p>
+<h2 id="s7"><span class="n">7</span> HTTPS khi phát triển</h2>
+<p><code>localhost</code> được trình duyệt coi là an toàn nên thường không cần HTTPS. Khi cần (cookie <code>Secure</code> với tên miền giả, thử HTTP/2), dùng <code>mkcert</code>:</p>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">brew<span class="w"> </span>install<span class="w"> </span>mkcert<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>mkcert<span class="w"> </span>-install
+mkcert<span class="w"> </span>app.test<span class="w"> </span>localhost<span class="w"> </span><span class="m">127</span>.0.0.1
+</pre></div>
+<h2 id="s8"><span class="n">8</span> Kiểm tra</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">openssl<span class="w"> </span>s_client<span class="w"> </span>-connect<span class="w"> </span>example.com:443<span class="w"> </span>-servername<span class="w"> </span>example.com<span class="w"> </span>&lt;/dev/null<span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="p">|</span><span class="w"> </span>openssl<span class="w"> </span>x509<span class="w"> </span>-noout<span class="w"> </span>-subject<span class="w"> </span>-issuer<span class="w"> </span>-dates
+curl<span class="w"> </span>-sI<span class="w"> </span>https://example.com<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-i<span class="w"> </span>strict-transport
+</pre></div>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Cài <code>cert.pem</code> thay vì <code>fullchain.pem</code>: máy tính mở được nhưng điện thoại hoặc curl báo lỗi vì thiếu intermediate.</li>
+<li>Mixed content: trang HTTPS nạp script bằng <code>http://</code>, trình duyệt chặn.</li>
+<li>Tắt kiểm tra chứng chỉ (<code>rejectUnauthorized: false</code>, <code>curl -k</code>) rồi để nguyên lên production.</li>
+<li>Quên theo dõi ngày hết hạn. Đặt cảnh báo trước 14 ngày.</li>
+</ul>
+</div>
+<h2 id="s9"><span class="n">9</span> Mô phỏng: hai bên có chung khoá dù bị nghe lén</h2>
+
+<section class="play pc" data-k="js"><div class="ph"><b>Diffie-Hellman với số nhỏ. Thực tế dùng đường cong elliptic với số rất lớn</b><span>Sửa rồi bấm Chạy</span></div><div class="pb"><textarea id="play22" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="11">const p = 23n, g = 5n;                       // công khai, ai cũng biết
+const mu = (co, so, mod) =&gt; { let k = 1n; for (let i = 0n; i &lt; so; i++) k = k * co % mod; return k; };
+
+const a = 6n, b = 15n;                       // bí mật riêng, không bao giờ gửi đi
+const A = mu(g, a, p), B = mu(g, b, p);      // gửi công khai trên mạng
+
+console.log(&#x27;Trên đường truyền thấy: p=23, g=5, A =&#x27;, A, &#x27;, B =&#x27;, B);
+console.log(&#x27;Trình duyệt tính B^a mod p =&#x27;, mu(B, a, p));
+console.log(&#x27;Máy chủ tính    A^b mod p =&#x27;, mu(A, b, p));
+console.log(&#x27;Hai bên ra cùng một số, người nghe lén không có a hoặc b nên không tính được.&#x27;);</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<p>Với số thật dài 256 bit, thử hết mọi khả năng là bất khả thi. Chứng chỉ giải quyết phần còn lại: bảo đảm <code>B</code> đúng là do máy chủ thật gửi chứ không phải kẻ đứng giữa.</p>
+<h2 id="s10"><span class="n">10</span> Trình duyệt kiểm tra chứng chỉ thế nào</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;x&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: true, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;y&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: true, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;z&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: true, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;w&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: true, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>Tên miền khớp?</b><span>so với SAN</span></div></div><div class="cl"><div class="nd k-blue" data-id="b" data-r="0"><b>Còn hạn?</b><span>giữa hai mốc</span></div></div><div class="cl"><div class="nd k-blue" data-id="c" data-r="0"><b>Chuỗi ký đúng?</b><span>lá, trung gian, gốc</span></div></div><div class="cl"><div class="nd k-blue" data-id="d" data-r="0"><b>Bị thu hồi?</b><span>CRL</span></div></div><div class="cl"><div class="nd k-green" data-id="e" data-r="0"><b>Mã hoá</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-red" data-id="x" data-r="1"><b>Sai tên miền</b></div></div><div class="cl"><div class="nd k-red" data-id="y" data-r="1"><b>Hết hạn</b></div></div><div class="cl"><div class="nd k-red" data-id="z" data-r="1"><b>Không tin CA</b></div></div><div class="cl"><div class="nd k-red" data-id="w" data-r="1"><b>Đã thu hồi</b></div></div><div class="cl"></div></div></div></div><figcaption><b>Hình 5.</b> Trượt một bước là hiện trang cảnh báo</figcaption></figure>
+
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Mã lỗi trong Chrome</th>
+<th>Thường do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ERR_CERT_COMMON_NAME_INVALID</code></td>
+<td>Chứng chỉ cấp cho <code>example.com</code> nhưng mở <code>www.example.com</code></td>
+</tr>
+<tr>
+<td><code>ERR_CERT_DATE_INVALID</code></td>
+<td>Quên gia hạn, hoặc đồng hồ máy tính sai</td>
+</tr>
+<tr>
+<td><code>ERR_CERT_AUTHORITY_INVALID</code></td>
+<td>Chứng chỉ tự ký, hoặc thiếu chứng chỉ trung gian</td>
+</tr>
+<tr>
+<td><code>ERR_CERT_REVOKED</code></td>
+<td>CA đã thu hồi, thường vì lộ khoá riêng</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s11"><span class="n">11</span> Làm từng bước: đưa một trang lên HTTPS hoàn chỉnh</h2>
+<h3 id="s11.1"><span class="n">11.1</span> Trỏ tên miền và mở cổng</h3>
+<p>Tạo bản ghi A của <code>shop.example.com</code> tới IP máy chủ. Mở cổng 80 (để xác minh và chuyển hướng) và 443.</p>
+<h3 id="s11.2"><span class="n">11.2</span> Xin chứng chỉ</h3>
+<p>Dùng certbot như mục 5. Nó đặt một file tạm trên cổng 80, Let's Encrypt đọc được file đó thì biết bạn kiểm soát tên miền.</p>
+<h3 id="s11.3"><span class="n">11.3</span> Chuyển hướng và sửa mixed content</h3>
+<p>Thêm khối <code>return 301</code> cho cổng 80. Mở trang, tab Console, lọc chữ "Mixed Content". Đổi mọi địa chỉ <code>http://</code> trong template và trong database thành <code>https://</code> hoặc đường dẫn tương đối.</p>
+<h3 id="s11.4"><span class="n">11.4</span> Đánh dấu cookie và bật HSTS từ từ</h3>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl">Tuần 1:   Strict-Transport-Security: max-age=300
+Tuần 2:   Strict-Transport-Security: max-age=86400
+Tháng 2:  Strict-Transport-Security: max-age=31536000; includeSubDomains
+</pre></div>
+<p>Trước khi thêm <code>includeSubDomains</code>, chắc chắn mọi tên miền con đều có HTTPS.</p>
+<h3 id="s11.5"><span class="n">11.5</span> Theo dõi hạn chứng chỉ</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nb">echo</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>openssl<span class="w"> </span>s_client<span class="w"> </span>-connect<span class="w"> </span>shop.example.com:443<span class="w"> </span>-servername<span class="w"> </span>shop.example.com<span class="w"> </span><span class="m">2</span>&gt;/dev/null<span class="w"> </span><span class="p">|</span><span class="w"> </span>openssl<span class="w"> </span>x509<span class="w"> </span>-noout<span class="w"> </span>-checkend<span class="w"> </span><span class="m">1209600</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"còn hơn 14 ngày"</span>
+</pre></div>
+<p>Cho lệnh này chạy mỗi ngày trong <a href="43-github-actions.html">GitHub Actions</a> hoặc cron, báo khi thất bại. Cấu hình web server đầy đủ ở bài <a href="44-nginx.html">Nginx</a>.</p>
+<h2 id="s12"><span class="n">12</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Kiểm tra tên miền của bạn tại <a target="_blank" rel="noopener" href="https://www.ssllabs.com/ssltest/">ssllabs.com/ssltest</a>, nhắm mức A.</li>
+<li>Dùng lệnh <code>openssl</code> ở trên xem chứng chỉ của ba trang lớn: ai ký, hạn bao lâu?</li>
+<li>Tìm mixed content trên một trang cũ bằng DevTools.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>Người ngoài còn thấy gì khi tôi dùng HTTPS?</strong> Địa chỉ IP, lượng dữ liệu, và thường là tên miền (qua SNI, DNS). Không thấy đường dẫn, nội dung hay cookie.</p>
+<p><strong>HTTPS có làm chậm trang?</strong> Gần như không. Hơn nữa trình duyệt chỉ dùng HTTP/2 và HTTP/3 qua TLS, nên thường còn nhanh hơn.</p>
+</div>
+<h2 id="s13"><span class="n">13</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Trang có ổ khoá HTTPS nghĩa là gì?</legend><button type="button" data-ok="0">Trang đáng tin và trung thực</button><button type="button" data-ok="1">Đường truyền được mã hoá tới đúng tên miền đó</button><button type="button" data-ok="0">Trang không có virus</button><p class="why" hidden>Trang lừa đảo cũng xin được chứng chỉ cho tên miền của nó.</p></fieldset><fieldset><legend>Forward secrecy có lợi gì?</legend><button type="button" data-ok="1">Lộ khoá riêng sau này cũng không giải mã được lưu lượng cũ</button><button type="button" data-ok="0">Kết nối nhanh hơn</button><button type="button" data-ok="0">Không cần chứng chỉ</button><p class="why" hidden>Mỗi kết nối dùng một cặp khoá tạm thời rồi bỏ đi.</p></fieldset><fieldset><legend>Trình duyệt mở được nhưng <code>curl</code> báo lỗi chứng chỉ. Nghi ngờ gì trước?</legend><button type="button" data-ok="0">Hết băng thông</button><button type="button" data-ok="1">Server không gửi chứng chỉ trung gian (thiếu fullchain)</button><button type="button" data-ok="0">Sai cổng</button><p class="why" hidden>Trình duyệt có thể tự bù chứng chỉ trung gian, curl thì không.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://letsencrypt.org/how-it-works/">Let's Encrypt</a>, <a target="_blank" rel="noopener" href="https://ssl-config.mozilla.org">Mozilla SSL Config Generator</a>, <a target="_blank" rel="noopener" href="https://tls13.xargs.org">The Illustrated TLS 1.3</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="32-rbac.html"><span>Bài trước</span><b>Role-Based Access Control (RBAC)</b></a><a class="nx" href="34-cors.html"><span>Bài tiếp theo</span><b>CORS</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

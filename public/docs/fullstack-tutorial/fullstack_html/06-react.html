@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>React.js | Full-stack tutorial</title>
+<meta name="description" content="Thư viện xây giao diện bằng component: props, state, hook và luồng dữ liệu một chiều">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s2" data-n="6">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">2.1 React.js</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">2. Frontend Development, phát triển giao diện</p><h1>React.js</h1><p class="vi">Thư viện xây giao diện bằng component: props, state, hook và luồng dữ liệu một chiều</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="06-react.html" aria-current=page data-n="6">React</a></li><li><a href="07-nextjs.html" data-n="7">Next.js</a></li><li><a href="08-tailwind-css.html" data-n="8">Tailwind</a></li><li><a href="09-bootstrap.html" data-n="9">Bootstrap</a></li><li><a href="10-redux-zustand.html" data-n="10">Redux, Zustand</a></li><li><a href="11-responsive-web-design.html" data-n="11">Responsive</a></li><li><a href="12-web-accessibility.html" data-n="12">a11y</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Tư duy cốt lõi</a></li><li><a href="#s2">Component, props và state</a></li><li><a href="#s3">Danh sách và biểu mẫu</a></li><li><a href="#s4">Effect: đồng bộ với thế giới bên ngoài</a></li><li><a href="#s5">Quy tắc của hook và hiệu năng</a></li><li><a href="#s6">Thử ngay: danh sách việc</a></li><li><a href="#s7">Làm từng bước: từ bản thiết kế đến component</a></li><li><a href="#s8">Thực hành và ôn tập</a></li><li><a href="#s9">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Danh sách và form</div><div class="lf"><span><code>key</code> ổn định</span><span>Controlled input</span><span>Action, <code>useActionState</code></span></div></div><div class="br k-rose"><div class="bl">Chia sẻ dữ liệu</div><div class="lf"><span>Context</span><span>Custom hook</span></div></div><div class="br k-teal"><div class="bl">Hiệu năng</div><div class="lf"><span>React Compiler</span><span><code>memo</code>, <code>useMemo</code></span><span><code>lazy</code>, Suspense</span></div></div></div><div class="ct">React</div><div class="sd r"><div class="br k-blue"><div class="bl">Component</div><div class="lf"><span>Hàm trả về JSX</span><span>Props: dữ liệu vào</span><span>Composition, children</span></div></div><div class="br k-green"><div class="bl">State</div><div class="lf"><span><code>useState</code></span><span><code>useReducer</code></span><span>Nâng state lên cha</span></div></div><div class="br k-violet"><div class="bl">Side effect</div><div class="lf"><span><code>useEffect</code></span><span>Hàm dọn dẹp</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: React</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Tư duy cốt lõi</h2>
+<p>Trong React, giao diện là <strong>hàm của state</strong>: <code>UI = f(state)</code>. Bạn mô tả màn hình trông như thế nào ứng với mỗi trạng thái; khi state đổi, React gọi lại component, so sánh kết quả mới với cũ rồi chỉ sửa phần DOM khác biệt.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;s&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;s&quot;, &quot;b&quot;: &quot;r&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;r&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="e" data-r="0"><b>Sự kiện</b><span>click, gõ phím</span></div></div><div class="cl"><div class="nd k-violet" data-id="s" data-r="0"><b>setState</b><span>yêu cầu render lại</span></div></div><div class="cl"><div class="nd k-green" data-id="r" data-r="0"><b>Render</b><span>gọi lại component</span></div></div><div class="cl"><div class="nd k-amber" data-id="d" data-r="0"><b>So sánh</b><span>cây mới và cũ</span></div></div><div class="cl"><div class="nd k-rose" data-id="c" data-r="0"><b>Commit</b><span>sửa DOM thật</span></div></div></div></div></div><figcaption><b>Hình 2.</b> Vòng lặp cập nhật của React</figcaption></figure>
+
+<p>Tạo dự án nhanh bằng Vite:</p>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npm<span class="w"> </span>create<span class="w"> </span>vite@latest<span class="w"> </span>my-app<span class="w"> </span>--<span class="w"> </span>--template<span class="w"> </span>react-ts
+<span class="nb">cd</span><span class="w"> </span>my-app<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>install<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>dev
+</pre></div>
+
+<figure class="trf"><div class="fs"><div class="trace" data-s="[{&quot;l&quot;: [2, 3, 5], &quot;v&quot;: [[&quot;n = 0&quot;], [&quot;&amp;lt;button&amp;gt; 0 là số chẵn&quot;], [&quot;&amp;lt;button&amp;gt; 0 là số chẵn&quot;]], &quot;t&quot;: &quot;Lần render đầu: chưa có gì để so sánh, React tạo toàn bộ DOM.&quot;}, {&quot;l&quot;: [4], &quot;v&quot;: [[&quot;n = 0&quot;, &quot;đang chờ: 1&quot;], [&quot;&amp;lt;button&amp;gt; 0 là số chẵn&quot;], [&quot;&amp;lt;button&amp;gt; 0 là số chẵn&quot;]], &quot;t&quot;: &quot;Người dùng bấm. &lt;code&gt;setN&lt;/code&gt; &lt;b&gt;không đổi&lt;/b&gt; biến &lt;code&gt;n&lt;/code&gt; ngay, nó xếp một yêu cầu render mới.&quot;}, {&quot;l&quot;: [2, 3], &quot;v&quot;: [[&quot;n = 1&quot;], [&quot;đang tính&quot;], [&quot;&amp;lt;button&amp;gt; 0 là số chẵn&quot;]], &quot;t&quot;: &quot;React gọi lại hàm &lt;code&gt;Dem&lt;/code&gt;. Lần này &lt;code&gt;useState&lt;/code&gt; trả về 1, &lt;code&gt;chan&lt;/code&gt; là &lt;code&gt;false&lt;/code&gt;.&quot;}, {&quot;l&quot;: [5], &quot;v&quot;: [[&quot;n = 1&quot;], [&quot;&amp;lt;button&amp;gt; 1 là số lẻ&quot;], [&quot;&amp;lt;button&amp;gt; 0 là số chẵn&quot;]], &quot;t&quot;: &quot;So kết quả mới với cũ: cùng thẻ &lt;code&gt;button&lt;/code&gt;, chỉ phần chữ khác.&quot;}, {&quot;l&quot;: [5], &quot;v&quot;: [[&quot;n = 1&quot;], [&quot;&amp;lt;button&amp;gt; 1 là số lẻ&quot;], [&quot;&amp;lt;button&amp;gt; 1 là số lẻ&quot;]], &quot;t&quot;: &quot;Bước commit: React chỉ sửa đúng đoạn chữ. Nút vẫn là nút cũ nên focus không mất.&quot;}]"><pre class="tc hl"><span class="ln" data-n="1"><i>1</i><span class="kd">function</span><span class="w"> </span><span class="nx">Dem</span><span class="p">()</span><span class="w"> </span><span class="p">{</span></span><span class="ln" data-n="2"><i>2</i><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">n</span><span class="p">,</span><span class="w"> </span><span class="nx">setN</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="mf">0</span><span class="p">);</span></span><span class="ln" data-n="3"><i>3</i><span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">chan</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">n</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mf">2</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="mf">0</span><span class="p">;</span></span><span class="ln" data-n="4"><i>4</i><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setN</span><span class="p">(</span><span class="nx">n</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">)}&gt;</span></span><span class="ln" data-n="5"><i>5</i><span class="w">    </span><span class="p">{</span><span class="nx">n</span><span class="p">}</span><span class="w"> </span><span class="nx">là</span><span class="w"> </span><span class="nx">số</span><span class="w"> </span><span class="p">{</span><span class="nx">chan</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s1">'chẵn'</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s1">'lẻ'</span><span class="p">}</span></span><span class="ln" data-n="6"><i>6</i><span class="w">  </span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;;</span></span><span class="ln" data-n="7"><i>7</i><span class="p">}</span></span></pre><div class="tg" style="--n:3"><div class="tcl k-blue"><h4>State React giữ</h4><div class="tv"></div></div><div class="tcl k-green"><h4>Kết quả render</h4><div class="tv"></div></div><div class="tcl k-violet"><h4>DOM thật</h4><div class="tv"></div></div></div><p class="tn" aria-live="polite"></p><div class="ctl"><button type="button" data-a="p">Bước trước</button><button type="button" data-a="n" class="pri">Bước tiếp</button><span class="tk"></span></div></div></div><figcaption><b>Hình 3.</b> Bấm nút một lần: từ sự kiện đến điểm ảnh</figcaption></figure>
+
+<h2 id="s2"><span class="n">2</span> Component, props và state</h2>
+<div class="code"><div class="cb"><span>tsx</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useState</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'react'</span><span class="p">;</span>
+
+<span class="kr">type</span><span class="w"> </span><span class="nx">Props</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">ten</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">gia</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">;</span><span class="w"> </span><span class="nx">onThem</span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="nx">soLuong</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ow">void</span><span class="w"> </span><span class="p">};</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">MonAn</span><span class="p">({</span><span class="w"> </span><span class="nx">ten</span><span class="p">,</span><span class="w"> </span><span class="nx">gia</span><span class="p">,</span><span class="w"> </span><span class="nx">onThem</span><span class="w"> </span><span class="p">}</span><span class="o">:</span><span class="w"> </span><span class="nx">Props</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">soLuong</span><span class="p">,</span><span class="w"> </span><span class="nx">setSoLuong</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="mf">1</span><span class="p">);</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">article</span><span class="w"> </span><span class="na">className</span><span class="o">=</span><span class="s">"mon"</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">h3</span><span class="p">&gt;{</span><span class="nx">ten</span><span class="p">}&lt;/</span><span class="nt">h3</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;{</span><span class="nx">gia</span><span class="p">.</span><span class="nx">toLocaleString</span><span class="p">(</span><span class="s1">'vi-VN'</span><span class="p">)}</span><span class="w"> </span><span class="nx">đ</span><span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setSoLuong</span><span class="p">((</span><span class="nx">n</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nb">Math</span><span class="p">.</span><span class="nx">max</span><span class="p">(</span><span class="mf">1</span><span class="p">,</span><span class="w"> </span><span class="nx">n</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">1</span><span class="p">))}</span><span class="w"> </span><span class="na">aria-label</span><span class="o">=</span><span class="s">"Bớt"</span><span class="p">&gt;</span><span class="o">-</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">output</span><span class="p">&gt;{</span><span class="nx">soLuong</span><span class="p">}&lt;/</span><span class="nt">output</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setSoLuong</span><span class="p">((</span><span class="nx">n</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">n</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1</span><span class="p">)}</span><span class="w"> </span><span class="na">aria-label</span><span class="o">=</span><span class="s">"Thêm"</span><span class="p">&gt;</span><span class="o">+</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">onThem</span><span class="p">(</span><span class="nx">soLuong</span><span class="p">)}&gt;</span><span class="nx">Thêm</span><span class="w"> </span><span class="nx">vào</span><span class="w"> </span><span class="nx">giỏ</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">article</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</pre></div>
+<ul>
+<li><strong>Props</strong> đi từ cha xuống con và chỉ đọc. Con muốn báo lên cha thì gọi hàm được truyền qua props (<code>onThem</code>).</li>
+<li><strong>State</strong> là bộ nhớ riêng của component. Dùng dạng hàm <code>setSoLuong(n =&gt; n + 1)</code> khi giá trị mới phụ thuộc giá trị cũ.</li>
+<li>Không sửa trực tiếp state: tạo object hoặc mảng mới để React nhận ra thay đổi.</li>
+</ul>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:52px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;m&quot;, &quot;t&quot;: &quot;props&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;g&quot;, &quot;t&quot;: &quot;props&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;m&quot;, &quot;b&quot;: &quot;x&quot;, &quot;t&quot;: &quot;props&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;g&quot;, &quot;b&quot;: &quot;y&quot;, &quot;t&quot;: &quot;props&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;x&quot;, &quot;b&quot;: &quot;m&quot;, &quot;t&quot;: &quot;onThem&quot;, &quot;d&quot;: true, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>App</b><span>state: gioHang</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="m" data-r="1"><b>ThucDon</b><span>nhận danh sách món</span></div></div><div class="cl"><div class="nd k-green" data-id="g" data-r="1"><b>GioHang</b><span>nhận gioHang</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-violet" data-id="x" data-r="2"><b>MonAn</b><span>gọi onThem(2)</span></div></div><div class="cl"><div class="nd k-violet" data-id="y" data-r="2"><b>TongTien</b><span>tính từ props</span></div></div></div></div></div><figcaption><b>Hình 4.</b> Dữ liệu đi xuống qua props, sự kiện đi lên qua callback</figcaption></figure>
+
+<h2 id="s3"><span class="n">3</span> Danh sách và biểu mẫu</h2>
+<div class="code"><div class="cb"><span>tsx</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useState</span><span class="p">,</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="nx">FormEvent</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'react'</span><span class="p">;</span>
+
+<span class="kr">type</span><span class="w"> </span><span class="nx">Viec</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">ten</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">xong</span><span class="o">:</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="p">};</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">DanhSachViec</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">viec</span><span class="p">,</span><span class="w"> </span><span class="nx">setViec</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">&lt;</span><span class="nt">Viec</span><span class="err">[]</span><span class="p">&gt;([]);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">ten</span><span class="p">,</span><span class="w"> </span><span class="nx">setTen</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="s1">''</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">conLai</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">viec</span><span class="p">.</span><span class="nx">filter</span><span class="p">((</span><span class="nx">v</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="o">!</span><span class="nx">v</span><span class="p">.</span><span class="nx">xong</span><span class="p">).</span><span class="nx">length</span><span class="p">;</span><span class="w">   </span><span class="c1">// tính ra được thì đừng lưu state</span>
+
+<span class="w">  </span><span class="kd">function</span><span class="w"> </span><span class="nx">them</span><span class="p">(</span><span class="nx">e</span><span class="o">:</span><span class="w"> </span><span class="kt">FormEvent</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">e</span><span class="p">.</span><span class="nx">preventDefault</span><span class="p">();</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">ten</span><span class="p">.</span><span class="nx">trim</span><span class="p">())</span><span class="w"> </span><span class="k">return</span><span class="p">;</span>
+<span class="w">    </span><span class="nx">setViec</span><span class="p">((</span><span class="nx">ds</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">[...</span><span class="nx">ds</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">crypto.randomUUID</span><span class="p">(),</span><span class="w"> </span><span class="nx">ten</span><span class="o">:</span><span class="w"> </span><span class="kt">ten.trim</span><span class="p">(),</span><span class="w"> </span><span class="nx">xong</span><span class="o">:</span><span class="w"> </span><span class="kt">false</span><span class="w"> </span><span class="p">}]);</span>
+<span class="w">    </span><span class="nx">setTen</span><span class="p">(</span><span class="s1">''</span><span class="p">);</span>
+<span class="w">  </span><span class="p">}</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">section</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">h2</span><span class="p">&gt;</span><span class="nx">Còn</span><span class="w"> </span><span class="p">{</span><span class="nx">conLai</span><span class="p">}</span><span class="w"> </span><span class="nx">việc</span><span class="p">&lt;/</span><span class="nt">h2</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">form</span><span class="w"> </span><span class="na">onSubmit</span><span class="o">=</span><span class="p">{</span><span class="nx">them</span><span class="p">}&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">label</span><span class="p">&gt;</span><span class="nx">Việc</span><span class="w"> </span><span class="nx">mới</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">input</span><span class="w"> </span><span class="na">value</span><span class="o">=</span><span class="p">{</span><span class="nx">ten</span><span class="p">}</span><span class="w"> </span><span class="na">onChange</span><span class="o">=</span><span class="p">{(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setTen</span><span class="p">(</span><span class="nx">e</span><span class="p">.</span><span class="nx">target</span><span class="p">.</span><span class="nx">value</span><span class="p">)}</span><span class="w"> </span><span class="p">/&gt;&lt;/</span><span class="nt">label</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">button</span><span class="p">&gt;</span><span class="nx">Thêm</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">form</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">ul</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">{</span><span class="nx">viec</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">v</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span>
+<span class="w">          </span><span class="p">&lt;</span><span class="nt">li</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">v</span><span class="p">.</span><span class="nx">id</span><span class="p">}&gt;</span>
+<span class="w">            </span><span class="p">&lt;</span><span class="nt">label</span><span class="p">&gt;</span>
+<span class="w">              </span><span class="p">&lt;</span><span class="nt">input</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"checkbox"</span><span class="w"> </span><span class="na">checked</span><span class="o">=</span><span class="p">{</span><span class="nx">v</span><span class="p">.</span><span class="nx">xong</span><span class="p">}</span><span class="w"> </span><span class="na">onChange</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span>
+<span class="w">                </span><span class="nx">setViec</span><span class="p">((</span><span class="nx">ds</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">ds</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">x</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span><span class="nx">x</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">v</span><span class="p">.</span><span class="nx">id</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="nx">x</span><span class="p">,</span><span class="w"> </span><span class="nx">xong</span><span class="o">:</span><span class="w"> </span><span class="o">!</span><span class="nx">x</span><span class="p">.</span><span class="nx">xong</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="nx">x</span><span class="p">)))}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">              </span><span class="p">{</span><span class="nx">v</span><span class="p">.</span><span class="nx">ten</span><span class="p">}</span>
+<span class="w">            </span><span class="p">&lt;/</span><span class="nt">label</span><span class="p">&gt;</span>
+<span class="w">          </span><span class="p">&lt;/</span><span class="nt">li</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">))}</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">ul</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">section</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</pre></div>
+<p><code>key</code> giúp React biết phần tử nào là phần tử nào khi danh sách thay đổi. Dùng id ổn định; dùng chỉ số mảng sẽ làm lẫn state khi chèn hoặc xoá ở giữa.</p>
+<h2 id="s4"><span class="n">4</span> Effect: đồng bộ với thế giới bên ngoài</h2>
+<p><code>useEffect</code> dành cho việc nối component với thứ nằm ngoài React: kết nối WebSocket, đăng ký sự kiện <code>window</code>, điều khiển thư viện bản đồ.</p>
+<div class="code"><div class="cb"><span>tsx</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useEffect</span><span class="p">,</span><span class="w"> </span><span class="nx">useState</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'react'</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">useOnline</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w">                       </span><span class="c1">// custom hook: gói logic để dùng lại</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">online</span><span class="p">,</span><span class="w"> </span><span class="nx">setOnline</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="nx">navigator</span><span class="p">.</span><span class="nx">onLine</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">useEffect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">capNhat</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setOnline</span><span class="p">(</span><span class="nx">navigator</span><span class="p">.</span><span class="nx">onLine</span><span class="p">);</span>
+<span class="w">    </span><span class="nb">window</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s1">'online'</span><span class="p">,</span><span class="w"> </span><span class="nx">capNhat</span><span class="p">);</span>
+<span class="w">    </span><span class="nb">window</span><span class="p">.</span><span class="nx">addEventListener</span><span class="p">(</span><span class="s1">'offline'</span><span class="p">,</span><span class="w"> </span><span class="nx">capNhat</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w">                                  </span><span class="c1">// dọn dẹp khi component rời màn hình</span>
+<span class="w">      </span><span class="nb">window</span><span class="p">.</span><span class="nx">removeEventListener</span><span class="p">(</span><span class="s1">'online'</span><span class="p">,</span><span class="w"> </span><span class="nx">capNhat</span><span class="p">);</span>
+<span class="w">      </span><span class="nb">window</span><span class="p">.</span><span class="nx">removeEventListener</span><span class="p">(</span><span class="s1">'offline'</span><span class="p">,</span><span class="w"> </span><span class="nx">capNhat</span><span class="p">);</span>
+<span class="w">    </span><span class="p">};</span>
+<span class="w">  </span><span class="p">},</span><span class="w"> </span><span class="p">[]);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">online</span><span class="p">;</span>
+<span class="p">}</span>
+</pre></div>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Mảng phụ thuộc</th>
+<th>Effect chạy khi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Không truyền</td>
+<td>Sau mọi lần render</td>
+</tr>
+<tr>
+<td><code>[]</code></td>
+<td>Sau lần gắn đầu tiên</td>
+</tr>
+<tr>
+<td><code>[a, b]</code></td>
+<td>Lần đầu và mỗi khi <code>a</code> hoặc <code>b</code> đổi</td>
+</tr>
+</tbody>
+</table></div>
+<div class="box bay">
+<div class="bt">Những chỗ không cần effect</div>
+<ul>
+<li>Tính giá trị từ props/state: tính thẳng trong lúc render.</li>
+<li>Xử lý khi người dùng bấm nút: viết trong hàm sự kiện.</li>
+<li>Gọi API: nên dùng TanStack Query hoặc framework (Next.js, React Router). Tự viết bằng effect phải tự lo loading, lỗi, cache và kết quả về sai thứ tự.</li>
+</ul>
+<p>Trong chế độ phát triển, <code>StrictMode</code> chạy effect hai lần để lộ ra lỗi quên dọn dẹp. Đó là chủ ý.</p>
+</div>
+<h2 id="s5"><span class="n">5</span> Quy tắc của hook và hiệu năng</h2>
+<ol>
+<li>Chỉ gọi hook ở cấp cao nhất của component hoặc custom hook, không gọi trong <code>if</code> hay vòng lặp. React nhận diện hook theo thứ tự gọi.</li>
+<li>Component phải thuần: cùng props và state thì cho cùng kết quả, không gây tác dụng phụ khi render.</li>
+</ol>
+<p>React Compiler tự động ghi nhớ kết quả render, nên ở dự án đã bật compiler bạn hiếm khi phải viết <code>useMemo</code>, <code>useCallback</code>, <code>memo</code> bằng tay. Trước khi tối ưu, đo bằng tab Profiler của React DevTools. Hai cách luôn hiệu quả: đưa state xuống gần nơi dùng nhất, và tách trang nặng bằng <code>lazy(() =&gt; import('./Trang'))</code> kết hợp <code>&lt;Suspense&gt;</code>.</p>
+<h2 id="s6"><span class="n">6</span> Thử ngay: danh sách việc</h2>
+
+<section class="play pv" data-k="react"><div class="ph"><b>Thêm, đánh dấu, lọc. Hãy thử thêm nút Xoá</b><span>React chạy trong trình duyệt, cần có mạng</span></div><div class="pb"><textarea id="play5" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="26">function App() {
+  const [viec, setViec] = useState([
+    { id: 1, ten: &#x27;Đọc bài React&#x27;, xong: true },
+    { id: 2, ten: &#x27;Viết component đầu tiên&#x27;, xong: false },
+  ]);
+  const [chiChuaXong, setLoc] = useState(false);
+  const [ten, setTen] = useState(&#x27;&#x27;);
+
+  // Tính ra được từ state thì không lưu thành state
+  const hien = chiChuaXong ? viec.filter(v =&gt; !v.xong) : viec;
+
+  function them(e) {
+    e.preventDefault();
+    if (!ten.trim()) return;
+    setViec(ds =&gt; [...ds, { id: Date.now(), ten, xong: false }]);
+    setTen(&#x27;&#x27;);
+  }
+
+  return (
+    &lt;&gt;
+      &lt;form onSubmit={them}&gt;
+        &lt;input value={ten} onChange={e =&gt; setTen(e.target.value)} aria-label=&quot;Việc mới&quot; /&gt;
+        &lt;button&gt;Thêm&lt;/button&gt;
+      &lt;/form&gt;
+      &lt;label&gt;
+        &lt;input type=&quot;checkbox&quot; checked={chiChuaXong} onChange={e =&gt; setLoc(e.target.checked)} /&gt;
+        Chỉ hiện việc chưa xong
+      &lt;/label&gt;
+      &lt;ul&gt;
+        {hien.map(v =&gt; (
+          &lt;li key={v.id}&gt;
+            &lt;label&gt;
+              &lt;input type=&quot;checkbox&quot; checked={v.xong}
+                onChange={() =&gt; setViec(ds =&gt; ds.map(x =&gt; x.id === v.id ? { ...x, xong: !x.xong } : x))} /&gt;
+              {v.ten}
+            &lt;/label&gt;
+          &lt;/li&gt;
+        ))}
+      &lt;/ul&gt;
+    &lt;/&gt;
+  );
+}</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<h2 id="s7"><span class="n">7</span> Làm từng bước: từ bản thiết kế đến component</h2>
+<h3 id="s7.1"><span class="n">7.1</span> Cắt giao diện thành cây component</h3>
+<p>Khoanh từng vùng có một nhiệm vụ. Vùng nào lặp lại thì chắc chắn là một component.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;t&quot;, &quot;b&quot;: &quot;a&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;t&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;t&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"></div><div class="cl"><div class="nd k-violet" data-id="t" data-r="0"><b>TrangBanHang</b><span>state: gio, tuKhoa</span></div></div><div class="cl"></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="a" data-r="1"><b>OTimKiem</b><span>props: tuKhoa, onDoi</span></div></div><div class="cl"><div class="nd k-green" data-id="b" data-r="1"><b>DanhSachMon</b><span>props: mon, onThem</span></div></div><div class="cl"><div class="nd k-green" data-id="c" data-r="1"><b>GioHang</b><span>props: gio, onXoa</span></div></div></div><div class="rw"><div class="cl"></div><div class="cl"><div class="nd k-green" data-id="d" data-r="2"><b>MonAn</b><span>state riêng: soLuong</span></div></div><div class="cl"></div></div></div></div><figcaption><b>Hình 5.</b> Trang bán hàng: state nằm ở cha chung gần nhất của những nơi cần nó</figcaption></figure>
+
+<h3 id="s7.2"><span class="n">7.2</span> Dựng bản tĩnh trước</h3>
+<p>Viết toàn bộ component chỉ với props, dữ liệu ghi cứng. Chưa có <code>useState</code> nào. Bước này lộ ra ngay những props bị thiếu.</p>
+<h3 id="s7.3"><span class="n">7.3</span> Tìm bộ state nhỏ nhất</h3>
+<p>Với mỗi dữ liệu, hỏi ba câu: nó có đổi theo thời gian không, có được cha truyền xuống không, có tính ra được từ cái khác không? Chỉ dữ liệu trả lời "có, không, không" mới là state.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Dữ liệu</th>
+<th>Là state?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Danh sách món trong giỏ</td>
+<td>Có</td>
+</tr>
+<tr>
+<td>Chữ trong ô tìm kiếm</td>
+<td>Có</td>
+</tr>
+<tr>
+<td>Danh sách món sau khi lọc</td>
+<td>Không, tính từ hai cái trên</td>
+</tr>
+<tr>
+<td>Tổng tiền</td>
+<td>Không, tính từ giỏ</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="s7.4"><span class="n">7.4</span> Đặt state và nối sự kiện</h3>
+<p>Đặt state ở cha chung gần nhất rồi truyền hàm xuống. Nếu phải truyền qua nhiều tầng, thử dùng <code>children</code> để ghép component trước khi nghĩ tới Context hay store. Bài <a href="10-redux-zustand.html">Redux Toolkit / Zustand</a> bàn kỹ về lựa chọn này.</p>
+<h2 id="s8"><span class="n">8</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Thêm bộ lọc "tất cả / chưa xong / đã xong" vào danh sách việc. Bộ lọc là state, danh sách đã lọc thì không.</li>
+<li>Viết custom hook <code>useLocalStorage(key, giaTriDau)</code>.</li>
+<li>Tách giỏ hàng thành ba component và quyết định state nên nằm ở đâu.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>Vì sao <code>console.log(state)</code> ngay sau <code>setState</code> ra giá trị cũ?</strong> State là ảnh chụp của lần render hiện tại. Giá trị mới chỉ có ở lần render kế tiếp.</p>
+<p><strong>Khi nào dùng Context?</strong> Khi nhiều component ở xa nhau cần cùng dữ liệu ít thay đổi, ví dụ theme hay người dùng đăng nhập.</p>
+</div>
+<h2 id="s9"><span class="n">9</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Trong một hàm xử lý, gọi <code>setN(n + 1)</code> ba lần liên tiếp khi <code>n</code> là 0. Kết quả sau render?</legend><button type="button" data-ok="1">1</button><button type="button" data-ok="0">3</button><button type="button" data-ok="0">0</button><p class="why" hidden>Cả ba lần đều đọc cùng <code>n = 0</code> của lần render hiện tại. Muốn ra 3, viết <code>setN(x =&gt; x + 1)</code>.</p></fieldset><fieldset><legend>Nên dùng gì làm <code>key</code> khi danh sách có thể chèn vào giữa?</legend><button type="button" data-ok="0">Chỉ số mảng</button><button type="button" data-ok="0"><code>Math.random()</code></button><button type="button" data-ok="1">id ổn định của dữ liệu</button><p class="why" hidden>Chỉ số bị lệch khi chèn. Số ngẫu nhiên đổi mỗi lần render khiến React xoá rồi tạo lại toàn bộ.</p></fieldset><fieldset><legend>Tính tổng tiền từ giỏ hàng nên viết ở đâu?</legend><button type="button" data-ok="0">Trong <code>useEffect</code> rồi <code>setTong</code></button><button type="button" data-ok="1">Tính thẳng khi render</button><button type="button" data-ok="0">Trong một state riêng cập nhật bằng tay</button><p class="why" hidden>Giá trị dẫn xuất tính ngay lúc render luôn đúng. Dùng effect gây thêm một lần render thừa và có lúc lệch.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://react.dev/learn">react.dev</a>, <a target="_blank" rel="noopener" href="https://react.dev/learn/you-might-not-need-an-effect">You Might Not Need an Effect</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="05-python.html"><span>Bài trước</span><b>Python</b></a><a class="nx" href="07-nextjs.html"><span>Bài tiếp theo</span><b>Next.js</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

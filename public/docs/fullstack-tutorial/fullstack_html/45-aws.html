@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AWS | Full-stack tutorial</title>
+<meta name="description" content="Amazon Web Services cho lập trình viên web: chọn dịch vụ, mạng, quyền IAM, triển khai và kiểm soát chi phí">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s7" data-n="45">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">7.9 AWS</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">7. DevOps &amp; Cloud Computing, DevOps và điện toán đám mây</p><h1>AWS</h1><p class="vi">Amazon Web Services cho lập trình viên web: chọn dịch vụ, mạng, quyền IAM, triển khai và kiểm soát chi phí</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="37-linux.html" data-n="37">Linux</a></li><li><a href="38-bash.html" data-n="38">Bash</a></li><li><a href="39-docker.html" data-n="39">Docker</a></li><li><a href="40-docker-compose.html" data-n="40">Compose</a></li><li><a href="41-kubernetes.html" data-n="41">Kubernetes</a></li><li><a href="42-ci-cd.html" data-n="42">CI/CD</a></li><li><a href="43-github-actions.html" data-n="43">GitHub Actions</a></li><li><a href="44-nginx.html" data-n="44">Nginx</a></li><li><a href="45-aws.html" aria-current=page data-n="45">AWS</a></li><li><a href="46-vercel-netlify.html" data-n="46">Vercel, Netlify</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">AWS cho bạn cái gì</a></li><li><a href="#s2">Region và Availability Zone</a></li><li><a href="#s3">Chạy code ở đâu</a></li><li><a href="#s4">Kiến trúc web tiêu biểu</a></li><li><a href="#s5">IAM: ai được làm gì</a></li><li><a href="#s6">S3: kho file</a></li><li><a href="#s7">Database và hàng đợi</a></li><li><a href="#s8">Hạ tầng bằng code với CDK</a></li><li><a href="#s9">Làm từng bước: tài khoản mới tới trang đầu tiên</a></li><li><a href="#s10">Những khoản tiền hay bị quên</a></li><li><a href="#s11">Thực hành và ôn tập</a></li><li><a href="#s12">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Mạng</div><div class="lf"><span>VPC, subnet</span><span>Security group</span><span>ALB, CloudFront, Route 53</span></div></div><div class="br k-rose"><div class="bl">Quyền</div><div class="lf"><span>IAM role, policy</span><span>Identity Center, MFA</span></div></div><div class="br k-teal"><div class="bl">Kết nối</div><div class="lf"><span>SQS, SNS, EventBridge</span></div></div><div class="br k-gray"><div class="bl">Vận hành</div><div class="lf"><span>CloudWatch</span><span>CDK, Terraform</span><span>Budgets</span></div></div></div><div class="ct">AWS</div><div class="sd r"><div class="br k-blue"><div class="bl">Nền tảng</div><div class="lf"><span>Region, Availability Zone</span><span>Trách nhiệm chung</span><span>Console, CLI, SDK</span></div></div><div class="br k-green"><div class="bl">Chạy code</div><div class="lf"><span>EC2: máy ảo</span><span>ECS Fargate: container</span><span>Lambda: function</span></div></div><div class="br k-violet"><div class="bl">Dữ liệu</div><div class="lf"><span>S3: file</span><span>RDS, Aurora: SQL</span><span>DynamoDB: NoSQL</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: AWS</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> AWS cho bạn cái gì</h2>
+<p>Thay vì mua máy chủ, bạn thuê theo giờ, theo dung lượng hoặc theo lượt dùng. Điều đáng giá nhất không phải máy ảo mà là các <strong>dịch vụ quản lý sẵn</strong>: database tự sao lưu, kho file gần như không giới hạn, function tự co giãn.</p>
+<p>AWS có hàng trăm dịch vụ. Một ứng dụng web điển hình chỉ cần khoảng mười. Bài này đi qua đúng mười thứ đó.</p>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Bạn lo phần nào? Càng sang phải càng ít việc vận hành" viewBox="0 0 672 196"><g font-size="11.5" font-weight="700" text-anchor="middle"><text x="180" y="16">Tự dựng</text><text x="310" y="16">EC2</text><text x="440" y="16">ECS Fargate</text><text x="576" y="16">Lambda</text></g><g font-size="11" fill="var(--ink)"><text x="8" y="44">Code, dữ liệu</text><text x="8" y="76">Runtime</text><text x="8" y="108">Hệ điều hành</text><text x="8" y="140">Phần cứng, điện</text></g>
+<rect x="124" y="28" width="112" height="24" rx="3" fill="var(--blue-s)"/><rect x="124" y="60" width="112" height="24" rx="3" fill="var(--blue-s)"/><rect x="124" y="92" width="112" height="24" rx="3" fill="var(--blue-s)"/><rect x="124" y="124" width="112" height="24" rx="3" fill="var(--blue-s)"/><rect x="254" y="28" width="112" height="24" rx="3" fill="var(--blue-s)"/><rect x="254" y="60" width="112" height="24" rx="3" fill="var(--blue-s)"/><rect x="254" y="92" width="112" height="24" rx="3" fill="var(--blue-s)"/><rect x="384" y="28" width="112" height="24" rx="3" fill="var(--blue-s)"/><rect x="384" y="60" width="112" height="24" rx="3" fill="var(--blue-s)"/><rect x="520" y="28" width="112" height="24" rx="3" fill="var(--blue-s)"/><rect x="254" y="124" width="112" height="24" rx="3" fill="var(--green-b)" stroke="var(--green)"/><rect x="384" y="92" width="112" height="24" rx="3" fill="var(--green-b)" stroke="var(--green)"/><rect x="384" y="124" width="112" height="24" rx="3" fill="var(--green-b)" stroke="var(--green)"/><rect x="520" y="60" width="112" height="24" rx="3" fill="var(--green-b)" stroke="var(--green)"/><rect x="520" y="92" width="112" height="24" rx="3" fill="var(--green-b)" stroke="var(--green)"/><rect x="520" y="124" width="112" height="24" rx="3" fill="var(--green-b)" stroke="var(--green)"/><rect x="200" y="168" width="14" height="14" fill="var(--blue-s)"/><text x="220" y="180" font-size="11">bạn lo</text><rect x="320" y="168" width="14" height="14" fill="var(--green-b)" stroke="var(--green)"/><text x="340" y="180" font-size="11">AWS lo</text></svg></div><figcaption><b>Hình 2.</b> Bạn lo phần nào? Càng sang phải càng ít việc vận hành</figcaption></figure>
+
+<p>Theo <strong>mô hình trách nhiệm chung</strong>, AWS lo an toàn <em>của</em> đám mây (phần cứng, trung tâm dữ liệu), bạn lo an toàn <em>trong</em> đám mây (quyền, cấu hình, dữ liệu, bản vá hệ điều hành trên EC2).</p>
+<h2 id="s2"><span class="n">2</span> Region và Availability Zone</h2>
+<p><strong>Region</strong> là một khu vực địa lý, ví dụ Singapore là <code>ap-southeast-1</code>. Mỗi region có nhiều <strong>Availability Zone</strong> (AZ), là các cụm trung tâm dữ liệu tách biệt về điện và mạng nhưng nối nhau rất nhanh.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:68px" data-e="[{&quot;a&quot;: &quot;r&quot;, &quot;b&quot;: &quot;a&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: true}, {&quot;a&quot;: &quot;r&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: true}, {&quot;a&quot;: &quot;r&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: true}, {&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;sao ch\u00e9p&quot;, &quot;d&quot;: true, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-violet" data-id="r" data-r="0"><b>Region ap-southeast-1</b><span>Singapore</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="1"><b>AZ a</b><span>app + DB chính</span></div></div><div class="cl"><div class="nd k-blue" data-id="b" data-r="1"><b>AZ b</b><span>app + DB dự phòng</span></div></div><div class="cl"><div class="nd k-gray" data-id="c" data-r="1"><b>AZ c</b><span>app</span></div></div></div></div></div><figcaption><b>Hình 3.</b> Đặt ứng dụng ở ít nhất hai AZ để một AZ hỏng vẫn chạy</figcaption></figure>
+
+<p>Chọn region theo ba tiêu chí: gần người dùng, có đủ dịch vụ bạn cần, đáp ứng quy định về nơi lưu dữ liệu. Với người dùng Việt Nam, Singapore thường là lựa chọn đầu tiên, nhưng hãy đo thử độ trễ thật.</p>
+<h2 id="s3"><span class="n">3</span> Chạy code ở đâu</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th></th>
+<th>EC2</th>
+<th>ECS Fargate</th>
+<th>Lambda</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bạn đưa lên</td>
+<td>Máy ảo tự cài</td>
+<td>Image container</td>
+<td>Một hàm hoặc image</td>
+</tr>
+<tr>
+<td>Vá hệ điều hành</td>
+<td>Bạn</td>
+<td>AWS</td>
+<td>AWS</td>
+</tr>
+<tr>
+<td>Tính tiền</td>
+<td>Theo thời gian máy bật</td>
+<td>Theo CPU, RAM của task đang chạy</td>
+<td>Theo lượt gọi và thời gian chạy</td>
+</tr>
+<tr>
+<td>Không có khách</td>
+<td>Vẫn trả tiền</td>
+<td>Vẫn trả cho số task tối thiểu</td>
+<td>Gần như bằng không</td>
+</tr>
+<tr>
+<td>Giới hạn</td>
+<td>Không</td>
+<td>Không</td>
+<td>Tối đa 15 phút mỗi lần chạy</td>
+</tr>
+<tr>
+<td>Hợp với</td>
+<td>Phần mềm đặc biệt, cần toàn quyền</td>
+<td>API, web chạy đều</td>
+<td>Webhook, xử lý file, việc theo sự kiện</td>
+</tr>
+</tbody>
+</table></div>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:52px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;c\u00f3&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;ch\u01b0a&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;\u0111\u1ec1u&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;th\u1ea5t th\u01b0\u1eddng&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;\u0111\u00fang&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;f&quot;, &quot;t&quot;: &quot;kh\u00f4ng&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-gray" data-id="a" data-r="0"><b>Đã có image container?</b></div></div><div class="cl"></div></div><div class="rw"><div class="cl"><div class="nd k-gray" data-id="b" data-r="1"><b>Tải đều cả ngày?</b></div></div><div class="cl"><div class="nd k-gray" data-id="c" data-r="1"><b>Việc ngắn, theo sự kiện?</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="d" data-r="2"><b>ECS Fargate</b></div></div><div class="cl"><div class="nd k-green" data-id="e" data-r="2"><b>Lambda</b></div></div><div class="cl"><div class="nd k-amber" data-id="f" data-r="2"><b>EC2</b><span>cần toàn quyền máy</span></div></div></div></div></div><figcaption><b>Hình 4.</b> Chọn nhanh cho một ứng dụng web</figcaption></figure>
+
+<h2 id="s4"><span class="n">4</span> Kiến trúc web tiêu biểu</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;u&quot;, &quot;b&quot;: &quot;dns&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;dns&quot;, &quot;b&quot;: &quot;cf&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;cf&quot;, &quot;b&quot;: &quot;s3&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;cf&quot;, &quot;b&quot;: &quot;alb&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;alb&quot;, &quot;b&quot;: &quot;f1&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;alb&quot;, &quot;b&quot;: &quot;f2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;f1&quot;, &quot;b&quot;: &quot;rds&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;f2&quot;, &quot;b&quot;: &quot;el&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;f2&quot;, &quot;b&quot;: &quot;sec&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="u" data-r="0"><b>Người dùng</b></div></div><div class="cl"><div class="nd k-gray" data-id="dns" data-r="0"><b>Route 53</b><span>DNS</span></div></div><div class="cl"><div class="nd k-violet" data-id="cf" data-r="0"><b>CloudFront</b><span>CDN, TLS</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="s3" data-r="1"><b>S3</b><span>file tĩnh, ảnh</span></div></div><div class="cl"><div class="nd k-blue" data-id="alb" data-r="1"><b>Load balancer</b><span>subnet public</span></div></div><div class="cl"></div></div><div class="rw"><div class="cl"><div class="nd k-blue" data-id="f1" data-r="2"><b>Fargate, AZ a</b><span>subnet private</span></div></div><div class="cl"><div class="nd k-blue" data-id="f2" data-r="2"><b>Fargate, AZ b</b><span>subnet private</span></div></div><div class="cl"><div class="nd k-gray" data-id="sec" data-r="2"><b>Secrets Manager</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-amber" data-id="rds" data-r="3"><b>RDS PostgreSQL</b><span>multi-AZ, private</span></div></div><div class="cl"><div class="nd k-rose" data-id="el" data-r="3"><b>ElastiCache</b><span>private</span></div></div><div class="cl"></div></div></div></div><figcaption><b>Hình 5.</b> Ứng dụng web ba lớp trên AWS</figcaption></figure>
+
+<ul>
+<li><strong>VPC</strong> là mạng riêng của bạn. <strong>Subnet public</strong> có đường ra Internet Gateway, <strong>subnet private</strong> thì không.</li>
+<li>Chỉ load balancer nằm ở public. Ứng dụng và database nằm ở private.</li>
+<li><strong>Security group</strong> là tường lửa gắn vào từng tài nguyên. Nên cho phép theo <em>security group nguồn</em> thay vì theo dải IP: "RDS chỉ nhận cổng 5432 từ nhóm <code>app</code>".</li>
+</ul>
+<h2 id="s5"><span class="n">5</span> IAM: ai được làm gì</h2>
+<p>Mọi lời gọi tới AWS đều qua IAM. Mặc định là <strong>từ chối</strong>, và một câu <code>Deny</code> luôn thắng mọi <code>Allow</code>.</p>
+
+<figure class="trf"><div class="fs"><div class="trace" data-s="[{&quot;l&quot;: [1], &quot;v&quot;: [[&quot;Ai gọi?&quot;], [&quot;Role shop-task, quyền tạm thời&quot;]], &quot;t&quot;: &quot;Ứng dụng nhận khoá tạm từ role gắn vào task, tự đổi sau vài giờ. Không có access key nào trong code.&quot;}, {&quot;l&quot;: [2], &quot;v&quot;: [[&quot;Có câu Deny nào khớp?&quot;], [&quot;Không&quot;]], &quot;t&quot;: &quot;&lt;code&gt;Deny&lt;/code&gt; được xét trước và thắng tất cả.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;Có Allow cho hành động này?&quot;], [&quot;s3:GetObject có trong danh sách&quot;]], &quot;t&quot;: &quot;Danh sách chỉ có hai hành động, không dùng &lt;code&gt;s3:*&lt;/code&gt;.&quot;}, {&quot;l&quot;: [4], &quot;v&quot;: [[&quot;Đúng tài nguyên?&quot;], [&quot;anh/7.png nằm trong shop-uploads/*&quot;]], &quot;t&quot;: &quot;Bucket khác sẽ bị từ chối.&quot;}, {&quot;l&quot;: [2], &quot;v&quot;: [[&quot;Kết luận&quot;], [&quot;Cho phép&quot;]], &quot;t&quot;: &quot;Thiếu bất kỳ điều kiện nào thì kết quả là &lt;code&gt;AccessDenied&lt;/code&gt;.&quot;}]"><pre class="tc hl"><span class="ln" data-n="1"><i>1</i><span class="p">{</span></span><span class="ln" data-n="2"><i>2</i><span class="w">  </span><span class="nt">"Effect"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Allow"</span><span class="p">,</span></span><span class="ln" data-n="3"><i>3</i><span class="w">  </span><span class="nt">"Action"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"s3:GetObject"</span><span class="p">,</span><span class="w"> </span><span class="s2">"s3:PutObject"</span><span class="p">],</span></span><span class="ln" data-n="4"><i>4</i><span class="w">  </span><span class="nt">"Resource"</span><span class="p">:</span><span class="w"> </span><span class="s2">"arn:aws:s3:::shop-uploads/*"</span></span><span class="ln" data-n="5"><i>5</i><span class="p">}</span></span></pre><div class="tg" style="--n:2"><div class="tcl k-blue"><h4>IAM hỏi</h4><div class="tv"></div></div><div class="tcl k-green"><h4>Trả lời</h4><div class="tv"></div></div></div><p class="tn" aria-live="polite"></p><div class="ctl"><button type="button" data-a="p">Bước trước</button><button type="button" data-a="n" class="pri">Bước tiếp</button><span class="tk"></span></div></div></div><figcaption><b>Hình 6.</b> Fargate gọi s3:GetObject trên shop-uploads/anh/7.png</figcaption></figure>
+
+<p>Ba quy tắc cho ngày đầu tiên:</p>
+<ol>
+<li>Bật MFA cho tài khoản <strong>root</strong> rồi cất đi, không dùng hằng ngày, không tạo access key cho nó.</li>
+<li>Con người đăng nhập qua <strong>IAM Identity Center</strong>, nhận quyền tạm thời.</li>
+<li>Ứng dụng và CI dùng <strong>role</strong>. GitHub Actions lấy role qua OIDC như ở bài <a href="43-github-actions.html">GitHub Actions</a>.</li>
+</ol>
+<h2 id="s6"><span class="n">6</span> S3: kho file</h2>
+<p>S3 lưu object theo khoá, không phải ổ đĩa có thư mục. Bucket mới mặc định <strong>chặn truy cập công khai</strong>, hãy giữ nguyên và phát file qua CloudFront hoặc link có chữ ký.</p>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">PutObjectCommand</span><span class="p">,</span><span class="w"> </span><span class="nx">S3Client</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@aws-sdk/client-s3'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">getSignedUrl</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@aws-sdk/s3-request-presigner'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">randomUUID</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'node:crypto'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">s3</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">S3Client</span><span class="p">({</span><span class="w"> </span><span class="nx">region</span><span class="o">:</span><span class="w"> </span><span class="s1">'ap-southeast-1'</span><span class="w"> </span><span class="p">});</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">taoLinkUpload</span><span class="p">(</span><span class="nx">userId</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="nx">contentType</span><span class="o">:</span><span class="w"> </span><span class="s1">'image/png'</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="s1">'image/jpeg'</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">key</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`anh/</span><span class="si">${</span><span class="nx">userId</span><span class="si">}</span><span class="sb">/</span><span class="si">${</span><span class="nx">randomUUID</span><span class="p">()</span><span class="si">}</span><span class="sb">`</span><span class="p">;</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">url</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">getSignedUrl</span><span class="p">(</span>
+<span class="w">    </span><span class="nx">s3</span><span class="p">,</span>
+<span class="w">    </span><span class="ow">new</span><span class="w"> </span><span class="nx">PutObjectCommand</span><span class="p">({</span><span class="w"> </span><span class="nx">Bucket</span><span class="o">:</span><span class="w"> </span><span class="s1">'shop-uploads'</span><span class="p">,</span><span class="w"> </span><span class="nx">Key</span><span class="o">:</span><span class="w"> </span><span class="kt">key</span><span class="p">,</span><span class="w"> </span><span class="nx">ContentType</span><span class="o">:</span><span class="w"> </span><span class="kt">contentType</span><span class="w"> </span><span class="p">}),</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nx">expiresIn</span><span class="o">:</span><span class="w"> </span><span class="kt">300</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">key</span><span class="p">,</span><span class="w"> </span><span class="nx">url</span><span class="w"> </span><span class="p">};</span><span class="w">            </span><span class="c1">// trình duyệt PUT file thẳng lên url này</span>
+<span class="p">}</span>
+</pre></div>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="File lớn không đi qua máy chủ của bạn" viewBox="0 0 672 212"><defs><marker id="g7" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b7" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v7" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="84.0" y1="36" x2="84.0" y2="212" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="9.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="84.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Trình duyệt</text><line x1="252.0" y1="36" x2="252.0" y2="212" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="177.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="252.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">API</text><line x1="420.0" y1="36" x2="420.0" y2="212" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="345.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="420.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">S3</text><line x1="588.0" y1="36" x2="588.0" y2="212" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="513.0" y="8" width="150" height="28" rx="6" fill="var(--amber-b)" stroke="var(--amber)" stroke-width="1.4"/><text x="588.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--amber)" text-anchor="middle">Lambda</text><g class="st"><text x="168.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">xin link upload</text><line x1="85.0" y1="70" x2="250.0" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b7)"/></g><g class="st"><text x="168.0" y="90" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">presigned URL, sống 5 phút</text><line x1="251.0" y1="95" x2="86.0" y2="95" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g7)"/></g><g class="st"><text x="252.0" y="115" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">PUT file 50 MB</text><line x1="85.0" y1="120" x2="418.0" y2="120" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b7)"/></g><g class="st"><text x="252.0" y="140" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">200</text><line x1="419.0" y1="145" x2="86.0" y2="145" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g7)"/></g><g class="st"><text x="504.0" y="165" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">sự kiện ObjectCreated</text><line x1="421.0" y1="170" x2="586.0" y2="170" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b7)"/></g><g class="st"><text x="504.0" y="190" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">ghi ảnh thu nhỏ</text><line x1="587.0" y1="195" x2="422.0" y2="195" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b7)"/></g></svg></div><figcaption><b>Hình 7.</b> File lớn không đi qua máy chủ của bạn</figcaption></figure>
+
+<h2 id="s7"><span class="n">7</span> Database và hàng đợi</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Cần</th>
+<th>Dịch vụ</th>
+<th>Ghi chú</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PostgreSQL, MySQL</td>
+<td>RDS hoặc Aurora</td>
+<td>Bật Multi-AZ cho production, đặt ở subnet private</td>
+</tr>
+<tr>
+<td>Tra theo khoá, tải rất lớn</td>
+<td>DynamoDB</td>
+<td>Phải thiết kế theo truy vấn từ đầu</td>
+</tr>
+<tr>
+<td>Cache</td>
+<td>ElastiCache</td>
+<td>Tương thích Redis hoặc Valkey</td>
+</tr>
+<tr>
+<td>Hàng đợi</td>
+<td>SQS</td>
+<td>Một tin cho một người xử lý, có dead-letter queue</td>
+</tr>
+<tr>
+<td>Phát cho nhiều nơi</td>
+<td>SNS, EventBridge</td>
+<td>Một sự kiện, nhiều người nhận</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s8"><span class="n">8</span> Hạ tầng bằng code với CDK</h2>
+<p>Bấm tay trên giao diện thì không ai dựng lại được y hệt. CDK cho phép mô tả hạ tầng bằng TypeScript.</p>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">cdk</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'aws-cdk-lib'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">Bucket</span><span class="p">,</span><span class="w"> </span><span class="nx">BlockPublicAccess</span><span class="p">,</span><span class="w"> </span><span class="nx">HttpMethods</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'aws-cdk-lib/aws-s3'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">NodejsFunction</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'aws-cdk-lib/aws-lambda-nodejs'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">S3EventSource</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'aws-cdk-lib/aws-lambda-event-sources'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">EventType</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'aws-cdk-lib/aws-s3'</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">class</span><span class="w"> </span><span class="nx">AnhStack</span><span class="w"> </span><span class="k">extends</span><span class="w"> </span><span class="nx">cdk</span><span class="p">.</span><span class="nx">Stack</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kr">constructor</span><span class="p">(</span><span class="nx">scope</span><span class="o">:</span><span class="w"> </span><span class="kt">cdk.App</span><span class="p">,</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">super</span><span class="p">(</span><span class="nx">scope</span><span class="p">,</span><span class="w"> </span><span class="nx">id</span><span class="p">);</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">kho</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">Bucket</span><span class="p">(</span><span class="k">this</span><span class="p">,</span><span class="w"> </span><span class="s1">'Uploads'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">blockPublicAccess</span><span class="o">:</span><span class="w"> </span><span class="kt">BlockPublicAccess.BLOCK_ALL</span><span class="p">,</span>
+<span class="w">      </span><span class="nx">cors</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">allowedMethods</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="nx">HttpMethods</span><span class="p">.</span><span class="nx">PUT</span><span class="p">],</span><span class="w"> </span><span class="nx">allowedOrigins</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'https://shop.example.com'</span><span class="p">],</span><span class="w"> </span><span class="nx">allowedHeaders</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'*'</span><span class="p">]</span><span class="w"> </span><span class="p">}],</span>
+<span class="w">    </span><span class="p">});</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">thuNho</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">NodejsFunction</span><span class="p">(</span><span class="k">this</span><span class="p">,</span><span class="w"> </span><span class="s1">'ThuNho'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">entry</span><span class="o">:</span><span class="w"> </span><span class="s1">'src/thu-nho.ts'</span><span class="p">,</span><span class="w"> </span><span class="nx">memorySize</span><span class="o">:</span><span class="w"> </span><span class="kt">1024</span><span class="w"> </span><span class="p">});</span>
+<span class="w">    </span><span class="nx">thuNho</span><span class="p">.</span><span class="nx">addEventSource</span><span class="p">(</span><span class="ow">new</span><span class="w"> </span><span class="nx">S3EventSource</span><span class="p">(</span><span class="nx">kho</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">events</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="nx">EventType</span><span class="p">.</span><span class="nx">OBJECT_CREATED</span><span class="p">],</span><span class="w"> </span><span class="nx">filters</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="nx">prefix</span><span class="o">:</span><span class="w"> </span><span class="s1">'anh/'</span><span class="w"> </span><span class="p">}]</span><span class="w"> </span><span class="p">}));</span>
+<span class="w">    </span><span class="nx">kho</span><span class="p">.</span><span class="nx">grantReadWrite</span><span class="p">(</span><span class="nx">thuNho</span><span class="p">);</span><span class="w">          </span><span class="c1">// sinh policy đúng quyền tối thiểu</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+<p>Hàm này ghi ảnh thu nhỏ vào tiền tố khác như <code>thumb/</code>. Ghi lại vào <code>anh/</code> sẽ tự kích hoạt chính nó thành vòng lặp vô tận. <code>cdk diff</code> cho xem trước thay đổi, <code>cdk deploy</code> thực hiện. Terraform là lựa chọn phổ biến khác, dùng được cho nhiều nhà cung cấp.</p>
+<h2 id="s9"><span class="n">9</span> Làm từng bước: tài khoản mới tới trang đầu tiên</h2>
+<h3 id="s9.1"><span class="n">9.1</span> Khoá an toàn tài khoản</h3>
+<p>Bật MFA cho root, tạo người dùng trong IAM Identity Center, đăng nhập bằng người dùng đó từ nay về sau.</p>
+<h3 id="s9.2"><span class="n">9.2</span> Đặt cảnh báo chi phí trước khi tạo bất cứ thứ gì</h3>
+<p>Vào Billing, Budgets, tạo ngân sách nhỏ (ví dụ 5 USD) và email cảnh báo ở mức 50%, 80%, 100%. Budgets chỉ <strong>cảnh báo</strong>, không tự tắt dịch vụ.</p>
+<h3 id="s9.3"><span class="n">9.3</span> Cài CLI và đăng nhập</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">aws<span class="w"> </span>configure<span class="w"> </span>sso
+</pre></div>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">aws<span class="w"> </span>sts<span class="w"> </span>get-caller-identity
+</pre></div>
+<p>Lệnh thứ hai cho biết bạn đang là ai, ở tài khoản nào. Hãy chạy nó trước mọi thao tác quan trọng.</p>
+<h3 id="s9.4"><span class="n">9.4</span> Đưa một trang tĩnh lên</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">aws<span class="w"> </span>s3<span class="w"> </span>mb<span class="w"> </span>s3://ten-duy-nhat-cua-ban<span class="w"> </span>--region<span class="w"> </span>ap-southeast-1
+</pre></div>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">aws<span class="w"> </span>s3<span class="w"> </span>sync<span class="w"> </span>dist/<span class="w"> </span>s3://ten-duy-nhat-cua-ban<span class="w"> </span>--delete
+</pre></div>
+<p>Tạo CloudFront distribution trỏ tới bucket bằng Origin Access Control, bucket vẫn giữ riêng tư.</p>
+<h3 id="s9.5"><span class="n">9.5</span> Dọn khi học xong</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">aws<span class="w"> </span>s3<span class="w"> </span>rb<span class="w"> </span>s3://ten-duy-nhat-cua-ban<span class="w"> </span>--force
+</pre></div>
+<p>Lệnh này xoá vĩnh viễn bucket và mọi file trong đó. Kiểm tra lại tên trước khi chạy.</p>
+<h2 id="s10"><span class="n">10</span> Những khoản tiền hay bị quên</h2>
+<ol>
+<li><strong>NAT Gateway</strong> tính tiền theo giờ kể cả khi không dùng, cộng thêm theo dung lượng.</li>
+<li><strong>Địa chỉ IPv4 công khai</strong>, tính theo giờ cho mỗi địa chỉ.</li>
+<li><strong>Dữ liệu đi ra Internet</strong> và đi giữa các AZ.</li>
+<li><strong>CloudWatch Logs</strong> không đặt thời hạn lưu sẽ giữ mãi mãi.</li>
+<li>Ổ đĩa và bản chụp của máy đã xoá.</li>
+</ol>
+<p>Bảng giá đổi theo thời gian và region, nên tính bằng <a target="_blank" rel="noopener" href="https://calculator.aws">AWS Pricing Calculator</a> trước khi dựng. Tài khoản mới có ưu đãi dùng thử, xem điều kiện hiện hành ở trang <a target="_blank" rel="noopener" href="https://aws.amazon.com/free/">AWS Free Tier</a>.</p>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Commit access key lên GitHub: robot tìm thấy trong vài phút và bật máy đào tiền ảo.</li>
+<li>Đặt RDS ở subnet public với cổng 5432 mở cho <code>0.0.0.0/0</code>.</li>
+<li>Policy <code>"Action": "*", "Resource": "*"</code> cho nhanh rồi quên.</li>
+<li>Lambda mở một kết nối PostgreSQL mỗi lần chạy: cạn kết nối khi tải tăng. Dùng RDS Proxy.</li>
+<li>Tắt chặn truy cập công khai của S3 chỉ để hiện được một tấm ảnh.</li>
+</ul>
+</div>
+<h2 id="s11"><span class="n">11</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Bật MFA, tạo ngân sách 5 USD và cảnh báo.</li>
+<li>Viết Lambda nhận sự kiện S3 và in tên file vào log. Xem log bằng <code>aws logs tail --follow</code>.</li>
+<li>Triển khai một container bằng Fargate sau load balancer, sau đó xoá toàn bộ và kiểm tra hoá đơn ngày hôm sau.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>Lambda hay Fargate cho API?</strong> Lambda khi lượng gọi thấp hoặc thất thường. Fargate khi tải đều, cần kết nối lâu hoặc thời gian chạy dài.</p>
+<p><strong>Có cần Kubernetes (EKS) không?</strong> Chỉ khi nhóm đã quen và thật sự cần. ECS đơn giản hơn nhiều cho vài dịch vụ.</p>
+</div>
+<h2 id="s12"><span class="n">12</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Ứng dụng trên Fargate cần đọc S3. Cấp quyền bằng cách nào?</legend><button type="button" data-ok="0">Đặt access key vào biến môi trường</button><button type="button" data-ok="1">Gắn IAM role cho task</button><button type="button" data-ok="0">Mở công khai bucket</button><p class="why" hidden>Role cho khoá tạm thời, tự xoay vòng và không nằm trong code.</p></fieldset><fieldset><legend>Database RDS nên đặt ở đâu?</legend><button type="button" data-ok="0">Subnet public để dễ kết nối</button><button type="button" data-ok="1">Subnet private, chỉ nhận từ security group của ứng dụng</button><button type="button" data-ok="0">Cùng máy với ứng dụng</button><p class="why" hidden>Không có đường từ Internet thì không ai dò mật khẩu được từ bên ngoài.</p></fieldset><fieldset><legend>Policy có một câu <code>Allow</code> và một câu <code>Deny</code> cùng khớp. Kết quả?</legend><button type="button" data-ok="1">Từ chối</button><button type="button" data-ok="0">Cho phép</button><button type="button" data-ok="0">Tuỳ câu nào viết trước</button><p class="why" hidden><code>Deny</code> tường minh luôn thắng, bất kể thứ tự.</p></fieldset><fieldset><legend>Ngân sách trong AWS Budgets bị vượt thì mặc định?</legend><button type="button" data-ok="0">AWS tắt dịch vụ</button><button type="button" data-ok="1">Chỉ gửi cảnh báo</button><button type="button" data-ok="0">Khoá tài khoản</button><p class="why" hidden>Muốn tự động dừng phải tự cấu hình thêm hành động.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://docs.aws.amazon.com">AWS Documentation</a>, <a target="_blank" rel="noopener" href="https://aws.amazon.com/architecture/well-architected/">Well-Architected</a>, <a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/cdk/v2/guide/home.html">CDK Guide</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="44-nginx.html"><span>Bài trước</span><b>Nginx</b></a><a class="nx" href="46-vercel-netlify.html"><span>Bài tiếp theo</span><b>Vercel / Netlify</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grafana | Full-stack tutorial</title>
+<meta name="description" content="Trực quan hoá và cảnh báo: dashboard, panel, biến, Loki, Tempo và provisioning">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s11" data-n="80">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">11.7 Grafana</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">11. Performance &amp; Monitoring, hiệu năng và giám sát</p><h1>Grafana</h1><p class="vi">Trực quan hoá và cảnh báo: dashboard, panel, biến, Loki, Tempo và provisioning</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="74-lighthouse.html" data-n="74">Lighthouse</a></li><li><a href="75-core-web-vitals.html" data-n="75">Web Vitals</a></li><li><a href="76-seo.html" data-n="76">SEO</a></li><li><a href="77-cdn.html" data-n="77">CDN</a></li><li><a href="78-sentry.html" data-n="78">Sentry</a></li><li><a href="79-prometheus.html" data-n="79">Prometheus</a></li><li><a href="80-grafana.html" aria-current=page data-n="80">Grafana</a></li><li><a href="81-opentelemetry.html" data-n="81">OpenTelemetry</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Grafana là lớp hiển thị</a></li><li><a href="#s2">Dựng nhanh trên máy</a></li><li><a href="#s3">Provisioning: cấu hình nằm trong Git</a></li><li><a href="#s4">Một dashboard tốt trông thế nào</a></li><li><a href="#s5">Biến</a></li><li><a href="#s6">Điều tra sự cố: metric, trace, log</a></li><li><a href="#s7">Cảnh báo</a></li><li><a href="#s8">Thử ngay: một panel Stat tí hon</a></li><li><a href="#s9">Làm từng bước: dashboard RED với bốn panel</a></li><li><a href="#s10">Thực hành và ôn tập</a></li><li><a href="#s11">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-violet"><div class="bl">Thiết kế</div><div class="lf"><span>Từ tổng quan tới chi tiết</span><span>Mỗi panel một câu hỏi</span></div></div><div class="br k-amber"><div class="bl">Cảnh báo</div><div class="lf"><span>Rule, contact point</span></div></div><div class="br k-rose"><div class="bl">Dạng code</div><div class="lf"><span>Provisioning</span><span>JSON trong Git</span></div></div><div class="br k-teal"><div class="bl">Điều tra</div><div class="lf"><span>Metric tới trace tới log</span></div></div></div><div class="ct">Grafana</div><div class="sd r"><div class="br k-blue"><div class="bl">Nguồn dữ liệu</div><div class="lf"><span>Prometheus: metric</span><span>Loki: log</span><span>Tempo: trace</span><span>PostgreSQL, MySQL</span></div></div><div class="br k-green"><div class="bl">Dashboard</div><div class="lf"><span>Panel, hàng</span><span>Biến</span><span>Ngưỡng, đơn vị</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Grafana</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Grafana là lớp hiển thị</h2>
+<p>Grafana không tự lưu số đo. Nó nối tới nhiều nguồn dữ liệu, vẽ biểu đồ và gửi cảnh báo. Bộ thường gặp: <strong>Prometheus</strong> cho metric, <strong>Loki</strong> cho log, <strong>Tempo</strong> cho trace.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;p&quot;, &quot;b&quot;: &quot;g&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;l&quot;, &quot;b&quot;: &quot;g&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;t&quot;, &quot;b&quot;: &quot;g&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;g&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;g&quot;, &quot;b&quot;: &quot;a&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-amber" data-id="p" data-r="0"><b>Prometheus</b><span>metric</span></div></div><div class="cl"><div class="nd k-green" data-id="l" data-r="0"><b>Loki</b><span>log</span></div></div><div class="cl"><div class="nd k-violet" data-id="t" data-r="0"><b>Tempo</b><span>trace</span></div></div><div class="cl"><div class="nd k-blue" data-id="d" data-r="0"><b>PostgreSQL</b><span>số nghiệp vụ</span></div></div></div><div class="rw"><div class="cl"></div><div class="cl"><div class="nd k-rose" data-id="g" data-r="1"><b>Grafana</b><span>dashboard, Explore</span></div></div><div class="cl"><div class="nd k-red" data-id="a" data-r="1"><b>Alerting</b><span>Slack, PagerDuty</span></div></div></div></div></div><figcaption><b>Hình 2.</b> Một màn hình cho mọi nguồn</figcaption></figure>
+
+<h2 id="s2"><span class="n">2</span> Dựng nhanh trên máy</h2>
+<div class="code"><div class="cb"><span>yaml</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1"># compose.yaml</span>
+<span class="nt">services</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">prometheus</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">prom/prometheus:v3.17.0</span>
+<span class="w">    </span><span class="nt">volumes</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"./prometheus.yml:/etc/prometheus/prometheus.yml:ro"</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">grafana</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">grafana/grafana:13.4.0</span>
+<span class="w">    </span><span class="nt">ports</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"127.0.0.1:3001:3000"</span><span class="p p-Indicator">]</span>
+<span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">GF_SECURITY_ADMIN_PASSWORD</span><span class="p">:</span><span class="w"> </span><span class="s">"${GRAFANA_PASSWORD:?Chưa</span><span class="nv"> </span><span class="s">đặt</span><span class="nv"> </span><span class="s">mật</span><span class="nv"> </span><span class="s">khẩu}"</span>
+<span class="w">    </span><span class="nt">volumes</span><span class="p">:</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./provisioning:/etc/grafana/provisioning:ro</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./dashboards:/var/lib/grafana/dashboards:ro</span>
+<span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">grafana:/var/lib/grafana</span>
+<span class="nt">volumes</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">grafana</span><span class="p">:</span>
+</pre></div>
+<h2 id="s3"><span class="n">3</span> Provisioning: cấu hình nằm trong Git</h2>
+<div class="code"><div class="cb"><span>yaml</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1"># provisioning/datasources/prometheus.yaml</span>
+<span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<span class="nt">datasources</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Prometheus</span>
+<span class="w">    </span><span class="nt">uid</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">prometheus</span>
+<span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">prometheus</span>
+<span class="w">    </span><span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">http://prometheus:9090</span>
+<span class="w">    </span><span class="nt">isDefault</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</pre></div>
+<div class="code"><div class="cb"><span>yaml</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1"># provisioning/dashboards/shop.yaml</span>
+<span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+<span class="nt">providers</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">shop</span>
+<span class="w">    </span><span class="nt">folder</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Shop</span>
+<span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">file</span>
+<span class="w">    </span><span class="nt">options</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> path</span><span class="p">:</span><span class="w"> </span><span class="nv">/var/lib/grafana/dashboards</span><span class="w"> </span><span class="p p-Indicator">}</span>
+</pre></div>
+<p>Chỉnh dashboard trên giao diện, xuất JSON, commit vào <code>dashboards/</code>. Dựng lại máy chủ là có đủ, và mọi thay đổi đều có lịch sử.</p>
+<h2 id="s4"><span class="n">4</span> Một dashboard tốt trông thế nào</h2>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Trên cùng trả lời &quot;có ổn không?&quot;, càng xuống càng chi tiết" viewBox="0 0 672 236"><rect x="8" y="6" width="656" height="224" rx="8" fill="#16282f"/><text x="22" y="26" font-size="11.5" fill="#fff" font-weight="700">Shop API</text><text x="650" y="26" font-size="10.5" fill="var(--line2)" text-anchor="end">môi trường: production ▾   route: tất cả ▾   6 giờ qua ▾</text><g fill="#21343c"><rect x="20" y="36" width="150" height="50" rx="5"/><rect x="180" y="36" width="150" height="50" rx="5"/><rect x="340" y="36" width="150" height="50" rx="5"/><rect x="500" y="36" width="152" height="50" rx="5"/><rect x="20" y="96" width="310" height="70" rx="5"/><rect x="340" y="96" width="312" height="70" rx="5"/><rect x="20" y="176" width="632" height="44" rx="5"/></g><g font-size="9.5" fill="var(--line2)"><text x="30" y="50">Tỉ lệ thành công</text><text x="190" y="50">p95</text><text x="350" y="50">Request/giây</text><text x="510" y="50">Đơn trong giờ</text><text x="30" y="110">Request theo mã trạng thái</text><text x="350" y="110">Độ trễ p50, p95, p99</text><text x="30" y="190">Log lỗi gần nhất</text></g><g font-size="19" font-weight="700"><text x="30" y="76" fill="#6fd3b5">99,94%</text><text x="190" y="76" fill="#6fd3b5">182 ms</text><text x="350" y="76" fill="#fff">1.240</text><text x="510" y="76" fill="#f2b84b">312</text></g><g fill="none" stroke-width="2"><path d="M30 150C80 130 120 150 160 132S240 138 320 122" stroke="#6fd3b5"/><path d="M30 160H200L214 144L228 160H320" stroke="#ef7b6d"/><path d="M350 156C420 150 500 154 642 150" stroke="#6fd3b5"/><path d="M350 144C420 138 500 146 642 136" stroke="#f2b84b"/><path d="M350 130C420 120 470 134 500 114S600 128 642 118" stroke="#ef7b6d"/></g><text x="30" y="210" font-family="Menlo,monospace" font-size="10" fill="#ef9d92">14:02:11 POST /orders 500 timeout khi gọi cổng thanh toán  trace=7f3a...</text></svg></div><figcaption><b>Hình 3.</b> Trên cùng trả lời &quot;có ổn không?&quot;, càng xuống càng chi tiết</figcaption></figure>
+
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Loại panel</th>
+<th>Dùng khi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stat</td>
+<td>Một con số quan trọng, đổi màu theo ngưỡng</td>
+</tr>
+<tr>
+<td>Time series</td>
+<td>Xu hướng theo thời gian</td>
+</tr>
+<tr>
+<td>Heatmap</td>
+<td>Phân bố độ trễ</td>
+</tr>
+<tr>
+<td>Table</td>
+<td>Top 10 route chậm nhất</td>
+</tr>
+<tr>
+<td>Logs</td>
+<td>Dòng log liên quan</td>
+</tr>
+</tbody>
+</table></div>
+<p>Nguyên tắc: mỗi panel trả lời <strong>một câu hỏi</strong>, có tiêu đề rõ, đúng đơn vị (giây, %, byte), trục từ 0 khi so độ lớn. Dashboard 40 biểu đồ thì không ai đọc.</p>
+<h2 id="s5"><span class="n">5</span> Biến</h2>
+<p>Trong <em>Settings, Variables</em> thêm biến <code>route</code> kiểu Query: <code>label_values(http_request_duration_seconds_count, route)</code>. Rồi dùng trong mọi panel:</p>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl">histogram_quantile(0.95,
+  sum by (le) (rate(http_request_duration_seconds_bucket{route=~"$route"}[$__rate_interval])))
+</pre></div>
+<p><code>$__rate_interval</code> tự chọn khoảng thời gian hợp lý theo mức phóng to, tốt hơn viết cứng <code>[5m]</code>.</p>
+<h2 id="s6"><span class="n">6</span> Điều tra sự cố: metric, trace, log</h2>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Từ cảnh báo tới dòng code trong vài phút" viewBox="0 0 672 246"><defs><marker id="g4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="84.0" y1="36" x2="84.0" y2="246" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="9.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="84.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Bạn</text><line x1="252.0" y1="36" x2="252.0" y2="246" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="177.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="252.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">Metric</text><line x1="420.0" y1="36" x2="420.0" y2="246" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="345.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="420.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">Trace</text><line x1="588.0" y1="36" x2="588.0" y2="246" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="513.0" y="8" width="150" height="28" rx="6" fill="var(--amber-b)" stroke="var(--amber)" stroke-width="1.4"/><text x="588.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--amber)" text-anchor="middle">Log</text><g class="st"><rect x="14" y="58" width="644" height="22" rx="5" fill="var(--amber-b)" stroke="var(--amber)" stroke-opacity=".5"/><text x="336.0" y="73" font-size="10.8" fill="var(--amber)" text-anchor="middle">14:05, cảnh báo: p95 của /orders vượt 1 giây</text></g><g class="st"><text x="168.0" y="99" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">route nào, từ lúc nào?</text><line x1="85.0" y1="104" x2="250.0" y2="104" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b4)"/></g><g class="st"><text x="168.0" y="124" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">/orders, bắt đầu 14:01</text><line x1="251.0" y1="129" x2="86.0" y2="129" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g4)"/></g><g class="st"><text x="252.0" y="149" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">mở một request chậm (exemplar)</text><line x1="85.0" y1="154" x2="418.0" y2="154" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b4)"/></g><g class="st"><text x="252.0" y="174" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">940 ms nằm ở lời gọi cổng thanh toán</text><line x1="419.0" y1="179" x2="86.0" y2="179" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g4)"/></g><g class="st"><text x="336.0" y="199" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">lọc theo trace_id</text><line x1="85.0" y1="204" x2="586.0" y2="204" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b4)"/></g><g class="st"><text x="336.0" y="224" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">&quot;timeout, thử lại lần 3&quot;</text><line x1="587.0" y1="229" x2="86.0" y2="229" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g4)"/></g></svg></div><figcaption><b>Hình 4.</b> Từ cảnh báo tới dòng code trong vài phút</figcaption></figure>
+
+<p>Truy vấn log bằng LogQL:</p>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl">{app="api"} | json | level="error" | trace_id="7f3a..."
+sum by (route) (count_over_time({app="api"} | json | level="error" [5m]))
+</pre></div>
+<p>Muốn nhảy qua lại được, log phải có <code>trace_id</code>, và data source Loki khai báo <em>Derived fields</em> trỏ sang Tempo.</p>
+<h2 id="s7"><span class="n">7</span> Cảnh báo</h2>
+<ol>
+<li>Viết truy vấn và ngưỡng, ví dụ tỉ lệ lỗi trên 5%.</li>
+<li>Đặt <strong>pending period</strong> 5 phút để bỏ qua nhịp thoáng qua.</li>
+<li>Gắn nhãn <code>team</code>, <code>muc</code>.</li>
+<li>Notification policy gửi theo nhãn: khẩn cấp thì gọi điện, còn lại vào Slack.</li>
+<li>Ghi link dashboard và cách xử lý (runbook) vào phần chú thích.</li>
+</ol>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Mật khẩu <code>admin/admin</code> trên máy chủ công khai.</li>
+<li>Chỉnh tay dashboard đã provisioning rồi mất hết khi triển khai lại.</li>
+<li>Thiếu dữ liệu bị coi là bình thường: cấu hình rõ trạng thái <strong>No data</strong>.</li>
+<li>Vẽ trung bình: 1% người dùng chờ 10 giây sẽ biến mất trong con số trung bình. Dùng p95, p99.</li>
+<li>Màu đỏ, xanh là tín hiệu duy nhất: thêm chữ hoặc biểu tượng cho người mù màu.</li>
+</ul>
+</div>
+<h2 id="s8"><span class="n">8</span> Thử ngay: một panel Stat tí hon</h2>
+
+<section class="play pv" data-k="html"><div class="ph"><b>Đổi số liệu, ngưỡng và xem panel đổi màu</b><span>Sửa code, kết quả cập nhật ngay</span></div><div class="pb"><textarea id="play54" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="21">&lt;style&gt;
+  body { background: #16282f; color: #fff; }
+  .o { background: #21343c; border-radius: 8px; padding: 14px; max-width: 320px; }
+  .o small { color: #b8ccd6; } .o b { display: block; font-size: 34px; }
+  svg { width: 100%; height: 46px; display: block; }
+&lt;/style&gt;
+&lt;div class=&quot;o&quot;&gt;&lt;small id=&quot;ten&quot;&gt;&lt;/small&gt;&lt;b id=&quot;so&quot;&gt;&lt;/b&gt;&lt;svg viewBox=&quot;0 0 100 30&quot; preserveAspectRatio=&quot;none&quot;&gt;&lt;polyline id=&quot;ve&quot; fill=&quot;none&quot; stroke-width=&quot;1.5&quot;/&gt;&lt;/svg&gt;&lt;small id=&quot;ghi&quot;&gt;&lt;/small&gt;&lt;/div&gt;
+&lt;script&gt;
+  const panel = {
+    ten: &#x27;Tỉ lệ lỗi, 6 giờ qua&#x27;, donVi: &#x27;%&#x27;,
+    duLieu: [0.4, 0.5, 0.4, 0.6, 0.5, 1.8, 4.2, 6.1],
+    nguong: [[0, &#x27;#6fd3b5&#x27;, &#x27;Ổn&#x27;], [1, &#x27;#f2b84b&#x27;, &#x27;Cần để ý&#x27;], [5, &#x27;#ef7b6d&#x27;, &#x27;Sự cố&#x27;]],
+  };
+  const cuoi = panel.duLieu.at(-1), [, mau, chu] = panel.nguong.filter(n =&gt; cuoi &gt;= n[0]).at(-1);
+  const max = Math.max(...panel.duLieu);                       // trục bắt đầu từ 0
+  ten.textContent = panel.ten; so.textContent = cuoi.toLocaleString(&#x27;vi-VN&#x27;) + panel.donVi; so.style.color = mau;
+  ghi.textContent = chu;                                       // chữ đi kèm màu, cho người mù màu
+  ve.setAttribute(&#x27;points&#x27;, panel.duLieu.map((v, i) =&gt; `${i / (panel.duLieu.length - 1) * 100},${29 - v / max * 27}`).join(&#x27; &#x27;));
+  ve.setAttribute(&#x27;stroke&#x27;, mau);
+&lt;/script&gt;</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<h2 id="s9"><span class="n">9</span> Làm từng bước: dashboard RED với bốn panel</h2>
+<h3 id="s9.1"><span class="n">9.1</span> Vẽ ra giấy trước</h3>
+<p>Viết bốn câu hỏi mà người trực đêm cần trả lời, theo đúng thứ tự họ hỏi. Mỗi câu thành một panel.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;a2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;b2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;c2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;d2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-red" data-id="a" data-r="0"><b>Có đang lỗi không?</b></div></div><div class="cl"><div class="nd k-amber" data-id="b" data-r="0"><b>Có chậm không?</b></div></div><div class="cl"><div class="nd k-blue" data-id="c" data-r="0"><b>Có ai dùng không?</b></div></div><div class="cl"><div class="nd k-violet" data-id="d" data-r="0"><b>Lỗi ở đâu?</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="a2" data-r="1"><b>Stat</b><span>tỉ lệ lỗi</span></div></div><div class="cl"><div class="nd k-green" data-id="b2" data-r="1"><b>Time series</b><span>p50, p95, p99</span></div></div><div class="cl"><div class="nd k-green" data-id="c2" data-r="1"><b>Time series</b><span>request/giây</span></div></div><div class="cl"><div class="nd k-green" data-id="d2" data-r="1"><b>Table</b><span>top route lỗi</span></div></div></div></div></div><figcaption><b>Hình 5.</b> Từ câu hỏi tới panel</figcaption></figure>
+
+<h3 id="s9.2"><span class="n">9.2</span> Nhập truy vấn và đơn vị</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Panel</th>
+<th>Truy vấn</th>
+<th>Đơn vị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tỉ lệ lỗi</td>
+<td><code>sum(rate(http_request_duration_seconds_count{status=~"5.."}[$__rate_interval])) / sum(rate(http_request_duration_seconds_count[$__rate_interval]))</code></td>
+<td>Percent (0.0-1.0)</td>
+</tr>
+<tr>
+<td>Độ trễ</td>
+<td><code>histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[$__rate_interval])))</code></td>
+<td>seconds (s)</td>
+</tr>
+<tr>
+<td>Lưu lượng</td>
+<td><code>sum(rate(http_request_duration_seconds_count[$__rate_interval]))</code></td>
+<td>requests/sec</td>
+</tr>
+<tr>
+<td>Route lỗi</td>
+<td><code>topk(5, sum by (route) (rate(http_request_duration_seconds_count{status=~"5.."}[$__rate_interval])))</code></td>
+<td>requests/sec</td>
+</tr>
+</tbody>
+</table></div>
+<p>Đơn vị sai là lỗi hay gặp nhất: 0,06 có thể bị đọc thành 0,06% thay vì 6%.</p>
+<h3 id="s9.3"><span class="n">9.3</span> Khi không có lỗi nào, panel hiện "No data"</h3>
+<p>Prometheus không có chuỗi <code>5..</code> nếu chưa từng có lỗi, và phép chia ra rỗng. Thêm giá trị mặc định cho tử số:</p>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl">(sum(rate(http_request_duration_seconds_count{status=~"5.."}[$__rate_interval])) or vector(0))
+  / sum(rate(http_request_duration_seconds_count[$__rate_interval]))
+</pre></div>
+<h3 id="s9.4"><span class="n">9.4</span> Đánh dấu lúc phát hành</h3>
+<p>Gọi API annotation ở cuối quy trình triển khai. Mỗi lần phát hành hiện thành một vạch dọc trên mọi biểu đồ, nên câu hỏi "có phải do bản mới không?" được trả lời bằng mắt.</p>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">curl<span class="w"> </span>-fsS<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span><span class="s2">"</span><span class="nv">$GRAFANA_URL</span><span class="s2">/api/annotations"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-H<span class="w"> </span><span class="s2">"Authorization: Bearer </span><span class="nv">$GRAFANA_TOKEN</span><span class="s2">"</span><span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-d<span class="w"> </span><span class="s2">"{\"tags\":[\"deploy\"],\"text\":\"Phát hành </span><span class="nv">$GIT_SHA</span><span class="s2">\"}"</span>
+</pre></div>
+<h3 id="s9.5"><span class="n">9.5</span> Thử với một người chưa biết hệ thống</h3>
+<p>Làm API lỗi có chủ đích, đưa dashboard cho đồng nghiệp và hỏi: "Có chuyện gì?" Nếu họ mất hơn 30 giây, hãy bỏ bớt panel. Cách tạo metric nằm ở bài <a href="79-prometheus.html">Prometheus</a>, còn trace ở bài <a href="81-opentelemetry.html">OpenTelemetry</a>.</p>
+<h2 id="s10"><span class="n">10</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Dựng Prometheus và Grafana, làm dashboard RED cho API của bạn với bốn panel.</li>
+<li>Thêm biến <code>route</code> và liên kết từ panel tới log.</li>
+<li>Thêm nguồn PostgreSQL, vẽ số đơn theo giờ cạnh tỉ lệ lỗi.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Truy vấn cho bài 3</div>
+<p><code>SELECT date_trunc('hour', tao_luc) AS time, count(*) AS don FROM don_hang WHERE $__timeFilter(tao_luc) GROUP BY 1 ORDER BY 1;</code> Dùng tài khoản database <strong>chỉ đọc</strong> cho Grafana.</p>
+</div>
+<h2 id="s11"><span class="n">11</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Grafana lưu metric ở đâu?</legend><button type="button" data-ok="0">Trong SQLite của chính nó</button><button type="button" data-ok="1">Không lưu, nó truy vấn nguồn dữ liệu như Prometheus</button><button type="button" data-ok="0">Trong trình duyệt</button><p class="why" hidden>Database của Grafana chỉ chứa cấu hình như dashboard và người dùng.</p></fieldset><fieldset><legend>Vì sao dùng <code>$__rate_interval</code> thay cho <code>[5m]</code>?</legend><button type="button" data-ok="1">Khoảng tính tự hợp với mức phóng to và chu kỳ lấy mẫu</button><button type="button" data-ok="0">Chạy được cả trên MySQL</button><button type="button" data-ok="0">Để ẩn số liệu</button><p class="why" hidden>Khoảng cố định quá ngắn sẽ thủng dữ liệu, quá dài thì làm phẳng đỉnh.</p></fieldset><fieldset><legend>Dashboard provisioning bị chỉnh tay trên giao diện. Rủi ro?</legend><button type="button" data-ok="0">Không có</button><button type="button" data-ok="1">Thay đổi mất khi nạp lại từ file</button><button type="button" data-ok="0">Grafana dừng hoạt động</button><p class="why" hidden>Hãy xuất JSON và commit, coi file trong Git là bản gốc.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://grafana.com/docs/grafana/latest/">grafana.com/docs</a>, <a target="_blank" rel="noopener" href="https://play.grafana.org">play.grafana.org</a>, <a target="_blank" rel="noopener" href="https://grafana.com/docs/grafana/latest/dashboards/build-dashboards/best-practices/">Dashboard best practices</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="79-prometheus.html"><span>Bài trước</span><b>Prometheus</b></a><a class="nx" href="81-opentelemetry.html"><span>Bài tiếp theo</span><b>OpenTelemetry</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

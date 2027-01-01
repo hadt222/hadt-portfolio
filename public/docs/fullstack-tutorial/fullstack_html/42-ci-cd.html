@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CI/CD | Full-stack tutorial</title>
+<meta name="description" content="Tích hợp và triển khai liên tục: pipeline, chiến lược phát hành và quay lui">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s7" data-n="42">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">7.6 CI/CD</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">7. DevOps &amp; Cloud Computing, DevOps và điện toán đám mây</p><h1>CI/CD</h1><p class="vi">Tích hợp và triển khai liên tục: pipeline, chiến lược phát hành và quay lui</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="37-linux.html" data-n="37">Linux</a></li><li><a href="38-bash.html" data-n="38">Bash</a></li><li><a href="39-docker.html" data-n="39">Docker</a></li><li><a href="40-docker-compose.html" data-n="40">Compose</a></li><li><a href="41-kubernetes.html" data-n="41">Kubernetes</a></li><li><a href="42-ci-cd.html" aria-current=page data-n="42">CI/CD</a></li><li><a href="43-github-actions.html" data-n="43">GitHub Actions</a></li><li><a href="44-nginx.html" data-n="44">Nginx</a></li><li><a href="45-aws.html" data-n="45">AWS</a></li><li><a href="46-vercel-netlify.html" data-n="46">Vercel, Netlify</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Ba khái niệm hay bị gộp làm một</a></li><li><a href="#s2">Một pipeline tốt</a></li><li><a href="#s3">Chiến lược triển khai</a></li><li><a href="#s4">Database là phần khó nhất</a></li><li><a href="#s5">Bí mật trong pipeline</a></li><li><a href="#s6">Theo dõi sau triển khai</a></li><li><a href="#s7">Làm từng bước: dựng pipeline đầu tiên</a></li><li><a href="#s8">Thực hành và ôn tập</a></li><li><a href="#s9">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Triển khai</div><div class="lf"><span>Rolling</span><span>Blue-green</span><span>Canary</span></div></div><div class="br k-rose"><div class="bl">An toàn</div><div class="lf"><span>Quay lui</span><span>Migration tương thích</span><span>Bí mật, OIDC</span></div></div><div class="br k-teal"><div class="bl">Đo lường</div><div class="lf"><span>4 chỉ số DORA</span></div></div></div><div class="ct">CI/CD</div><div class="sd r"><div class="br k-blue"><div class="bl">CI</div><div class="lf"><span>Gộp code thường xuyên</span><span>Lint, test, build</span><span>Phản hồi nhanh</span></div></div><div class="br k-green"><div class="bl">CD</div><div class="lf"><span>Delivery: sẵn sàng phát hành</span><span>Deployment: tự phát hành</span></div></div><div class="br k-violet"><div class="bl">Pipeline</div><div class="lf"><span>Build một lần</span><span>Artifact bất biến</span><span>Môi trường: staging, prod</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: CI/CD</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Ba khái niệm hay bị gộp làm một</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[{&quot;t&quot;: &quot;Continuous Integration&quot;, &quot;n&quot;: [&quot;a&quot;, &quot;b&quot;]}, {&quot;t&quot;: &quot;Continuous Delivery&quot;, &quot;n&quot;: [&quot;c&quot;, &quot;d&quot;, &quot;e&quot;]}]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>Commit</b></div></div><div class="cl"><div class="nd k-blue" data-id="b" data-r="0"><b>Lint, test, build</b></div></div><div class="cl"><div class="nd k-violet" data-id="c" data-r="0"><b>Đẩy lên staging</b></div></div><div class="cl"><div class="nd k-amber" data-id="d" data-r="0"><b>Người bấm nút</b></div></div><div class="cl"><div class="nd k-green" data-id="e" data-r="0"><b>Production</b></div></div></div></div></div><figcaption><b>Hình 2.</b> CI, Continuous Delivery và Continuous Deployment</figcaption></figure>
+
+<ul>
+<li><strong>Continuous Integration:</strong> mọi người gộp code vào nhánh chính ít nhất mỗi ngày, mỗi lần đều được kiểm tra tự động.</li>
+<li><strong>Continuous Delivery:</strong> nhánh chính luôn ở trạng thái có thể phát hành, chỉ cần bấm nút.</li>
+<li><strong>Continuous Deployment:</strong> bỏ luôn nút bấm, đạt kiểm tra là lên production.</li>
+</ul>
+<h2 id="s2"><span class="n">2</span> Một pipeline tốt</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:81px" data-e="[{&quot;a&quot;: &quot;l&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;u&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;i&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;s&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;s&quot;, &quot;b&quot;: &quot;p&quot;, &quot;t&quot;: &quot;c\u00f9ng image&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;p&quot;, &quot;b&quot;: &quot;m&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="l" data-r="0"><b>Lint, typecheck</b><span>30 giây</span></div></div><div class="cl"><div class="nd k-blue" data-id="u" data-r="0"><b>Unit test</b><span>1 phút</span></div></div><div class="cl"><div class="nd k-blue" data-id="i" data-r="0"><b>Integration test</b><span>3 phút</span></div></div></div><div class="rw"><div class="cl"></div><div class="cl"><div class="nd k-violet" data-id="b" data-r="1"><b>Build image</b><span>shop:sha-9f3a1c</span></div></div><div class="cl"></div></div><div class="rw"><div class="cl"><div class="nd k-amber" data-id="s" data-r="2"><b>Staging</b><span>smoke test, E2E</span></div></div><div class="cl"><div class="nd k-green" data-id="p" data-r="2"><b>Production</b><span>canary 10%, rồi 100%</span></div></div><div class="cl"><div class="nd k-rose" data-id="m" data-r="2"><b>Theo dõi</b><span>lỗi, độ trễ</span></div></div></div></div></div><figcaption><b>Hình 3.</b> Kiểm tra rẻ chạy trước, build một lần rồi đưa cùng bản đó qua các môi trường</figcaption></figure>
+
+<p>Nguyên tắc:</p>
+<ol>
+<li><strong>Build một lần.</strong> Image chạy trên staging và production phải là <em>cùng một</em> image. Khác biệt chỉ nằm ở biến môi trường.</li>
+<li><strong>Nhanh.</strong> Quá 10 phút là mọi người bắt đầu bỏ qua. Chạy song song, dùng cache.</li>
+<li><strong>Đáng tin.</strong> Test lúc xanh lúc đỏ (flaky) phải sửa hoặc gỡ ngay.</li>
+<li><strong>Hỏng main là việc ưu tiên số một.</strong> Sửa hoặc revert, không để đó.</li>
+<li><strong>Mọi thứ nằm trong Git:</strong> pipeline, hạ tầng, cấu hình.</li>
+</ol>
+<h2 id="s3"><span class="n">3</span> Chiến lược triển khai</h2>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Ba cách đưa phiên bản mới (xanh lá) thay phiên bản cũ (xám)" viewBox="0 0 672 196"><g font-size="12" font-weight="700"><text x="16" y="20">Rolling</text><text x="244" y="20">Blue-green</text><text x="472" y="20">Canary</text></g>
+<g font-size="10.5" fill="var(--gray)"><text x="16" y="50">lúc đầu</text><text x="16" y="86">giữa</text><text x="16" y="122">xong</text><text x="244" y="50">lúc đầu</text><text x="244" y="86">kiểm tra</text><text x="244" y="122">chuyển</text><text x="472" y="50">lúc đầu</text><text x="472" y="86">thử 10%</text><text x="472" y="122">xong</text></g>
+<g fill="var(--line2)"><rect x="70" y="36" width="24" height="20" rx="3"/><rect x="100" y="36" width="24" height="20" rx="3"/><rect x="130" y="36" width="24" height="20" rx="3"/><rect x="160" y="36" width="24" height="20" rx="3"/><rect x="130" y="72" width="24" height="20" rx="3"/><rect x="160" y="72" width="24" height="20" rx="3"/><rect x="306" y="36" width="54" height="20" rx="3"/><rect x="306" y="72" width="54" height="20" rx="3"/><rect x="306" y="108" width="54" height="20" rx="3" opacity=".4"/><rect x="530" y="36" width="126" height="20" rx="3"/><rect x="546" y="72" width="110" height="20" rx="3"/></g>
+<g fill="var(--green)"><rect x="70" y="72" width="24" height="20" rx="3"/><rect x="100" y="72" width="24" height="20" rx="3"/><rect x="70" y="108" width="24" height="20" rx="3"/><rect x="100" y="108" width="24" height="20" rx="3"/><rect x="130" y="108" width="24" height="20" rx="3"/><rect x="160" y="108" width="24" height="20" rx="3"/><rect x="370" y="72" width="54" height="20" rx="3" opacity=".45"/><rect x="370" y="108" width="54" height="20" rx="3"/><rect x="530" y="72" width="14" height="20" rx="3"/><rect x="530" y="108" width="126" height="20" rx="3"/></g>
+<g font-size="11"><text x="16" y="156">Thay dần từng bản.</text><text x="16" y="172">Hai phiên bản chạy lẫn.</text><text x="244" y="156">Quay lui tức thì.</text><text x="244" y="172">Tốn gấp đôi tài nguyên.</text><text x="472" y="156">Ít người bị ảnh hưởng.</text><text x="472" y="172">Cần số đo tốt.</text></g></svg></div><figcaption><b>Hình 4.</b> Ba cách đưa phiên bản mới (xanh lá) thay phiên bản cũ (xám)</figcaption></figure>
+
+
+<figure class="trf"><div class="fs"><div class="trace" data-s="[{&quot;l&quot;: [1], &quot;v&quot;: [[&quot;100%&quot;], [&quot;0%&quot;], [], [&quot;0%&quot;]], &quot;t&quot;: &quot;Hai bản đã được đưa lên nhưng v2 chưa nhận khách.&quot;}, {&quot;l&quot;: [2], &quot;v&quot;: [[&quot;95%&quot;], [&quot;5%&quot;], [&quot;0,2%&quot;], [&quot;0%&quot;]], &quot;t&quot;: &quot;Chỉ một nhóm nhỏ dùng v2. So sánh cùng thời điểm với v1, không so với hôm qua.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;75%&quot;], [&quot;25%&quot;], [&quot;0,3%&quot;], [&quot;0%&quot;]], &quot;t&quot;: &quot;Tăng dần. Lỗi chỉ hiện khi tải lớn hơn bắt đầu lộ ra.&quot;}, {&quot;l&quot;: [4], &quot;v&quot;: [[&quot;75%&quot;], [&quot;25%&quot;], [&quot;4%&quot;], [&quot;khoảng 1%&quot;]], &quot;t&quot;: &quot;4% của 25% khách gặp lỗi. Triển khai kiểu thay hết một lượt thì con số này là 4%.&quot;}, {&quot;l&quot;: [5], &quot;v&quot;: [[&quot;100%&quot;], [&quot;0%&quot;], [], [&quot;0%&quot;]], &quot;t&quot;: &quot;Đổi hướng traffic, không cần build lại. Mất vài giây.&quot;}]"><pre class="tc hl"><span class="ln" data-n="1"><i>1</i>Bắt đầu: 100% bản cũ</span><span class="ln" data-n="2"><i>2</i>Chuyển 5% khách sang bản mới, đo 10 phút</span><span class="ln" data-n="3"><i>3</i>Số đo bình thường: tăng lên 25%</span><span class="ln" data-n="4"><i>4</i>Tỉ lệ lỗi bản mới 4% so với 0,2%: vượt ngưỡng</span><span class="ln" data-n="5"><i>5</i>Tự quay lui</span></pre><div class="tg" style="--n:4"><div class="tcl k-blue"><h4>Bản cũ v1</h4><div class="tv"></div></div><div class="tcl k-green"><h4>Bản mới v2</h4><div class="tv"></div></div><div class="tcl k-violet"><h4>Tỉ lệ lỗi v2</h4><div class="tv"></div></div><div class="tcl k-amber"><h4>Khách bị ảnh hưởng</h4><div class="tv"></div></div></div><p class="tn" aria-live="polite"></p><div class="ctl"><button type="button" data-a="p">Bước trước</button><button type="button" data-a="n" class="pri">Bước tiếp</button><span class="tk"></span></div></div></div><figcaption><b>Hình 5.</b> Canary tự dừng khi số lỗi vượt ngưỡng</figcaption></figure>
+
+<h2 id="s4"><span class="n">4</span> Database là phần khó nhất</h2>
+<p>Code quay lui trong vài giây, dữ liệu thì không. Trong lúc triển khai, phiên bản cũ và mới <strong>cùng chạy</strong> trên một database, nên mỗi migration phải tương thích với cả hai:</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Bước</th>
+<th>Việc</th>
+<th>Phát hành</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Thêm cột <code>ho_ten</code> cho phép null</td>
+<td>Bản 1</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Code ghi cả cột cũ và mới, chép dữ liệu cũ sang</td>
+<td>Bản 2</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Code chỉ đọc cột mới</td>
+<td>Bản 3</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Xoá cột cũ</td>
+<td>Bản 4</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s5"><span class="n">5</span> Bí mật trong pipeline</h2>
+<ul>
+<li>Lưu trong kho bí mật của CI, không trong file YAML.</li>
+<li>Tốt hơn: <strong>OIDC</strong>. CI đổi một token ngắn hạn lấy quyền tạm thời trên AWS, Google Cloud hay Azure, không có khoá lâu dài nào để lộ.</li>
+<li>PR từ fork không được truy cập bí mật.</li>
+</ul>
+<h2 id="s6"><span class="n">6</span> Theo dõi sau triển khai</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="ch">#!/usr/bin/env bash</span>
+<span class="nb">set</span><span class="w"> </span>-euo<span class="w"> </span>pipefail
+<span class="c1"># Smoke test: vài kiểm tra sống còn ngay sau khi triển khai</span>
+<span class="nv">goc</span><span class="o">=</span><span class="si">${</span><span class="nv">1</span><span class="p">:?Thiếu địa chỉ</span><span class="si">}</span>
+curl<span class="w"> </span>-fsS<span class="w"> </span><span class="s2">"</span><span class="nv">$goc</span><span class="s2">/health"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-e<span class="w"> </span><span class="s1">'.status == "ok"'</span><span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+curl<span class="w"> </span>-fsS<span class="w"> </span><span class="s2">"</span><span class="nv">$goc</span><span class="s2">/api/products?limit=1"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-e<span class="w"> </span><span class="s1">'length == 1'</span><span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<span class="nb">echo</span><span class="w"> </span><span class="s2">"Smoke test đạt: </span><span class="nv">$goc</span><span class="s2">"</span>
+</pre></div>
+<p>Bốn chỉ số <strong>DORA</strong> để biết quy trình có tốt lên không: tần suất triển khai, thời gian từ commit tới production, tỉ lệ triển khai gây lỗi, thời gian khôi phục.</p>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Build lại cho từng môi trường: thứ bạn đã test không phải thứ đang chạy.</li>
+<li>Chỉ có đường tiến, không tập quay lui bao giờ. Hãy diễn tập.</li>
+<li>Test E2E chiếm 40 phút ở mỗi PR. Giữ ít kịch bản quan trọng, phần còn lại chạy theo lịch.</li>
+<li>Triển khai chiều thứ sáu khi không ai trực để theo dõi.</li>
+</ul>
+</div>
+<h2 id="s7"><span class="n">7</span> Làm từng bước: dựng pipeline đầu tiên</h2>
+<h3 id="s7.1"><span class="n">7.1</span> Tuần 1: kiểm tra trên mỗi PR</h3>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;p&quot;, &quot;b&quot;: &quot;a&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;p&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;p&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;m&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;m&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;m&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-gray" data-id="p" data-r="0"><b>Pull request</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="a" data-r="1"><b>Lint + kiểu</b><span>1 phút</span></div></div><div class="cl"><div class="nd k-green" data-id="b" data-r="1"><b>Unit test</b><span>2 phút</span></div></div><div class="cl"><div class="nd k-green" data-id="c" data-r="1"><b>Build</b><span>2 phút</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-blue" data-id="m" data-r="2"><b>Được phép gộp</b></div></div></div></div></div><figcaption><b>Hình 6.</b> Kiểm tra rẻ và nhanh chạy song song</figcaption></figure>
+
+<p>Bật luật bắt buộc ba bước này xanh mới được gộp. Chưa cần gì phức tạp hơn.</p>
+<h3 id="s7.2"><span class="n">7.2</span> Tuần 2: tự triển khai staging</h3>
+<p>Gộp vào <code>main</code> thì build image, gắn nhãn bằng mã commit, đẩy lên registry, triển khai staging. Chạy smoke test ngay sau đó.</p>
+<h3 id="s7.3"><span class="n">7.3</span> Tuần 3: production bằng một nút bấm</h3>
+<p>Nút này <strong>không build lại</strong>, chỉ đưa đúng image đã chạy ở staging lên. Ghi lại ai bấm, lúc nào, bản nào.</p>
+<h3 id="s7.4"><span class="n">7.4</span> Tuần 4: diễn tập quay lui</h3>
+<p>Chọn một giờ yên tĩnh, triển khai rồi quay lui có chủ đích, bấm giờ. Nếu lâu hơn vài phút, tìm xem kẹt ở đâu: phần lớn là do migration không tương thích ngược.</p>
+<h3 id="s7.5"><span class="n">7.5</span> Sau đó: tự động hoá nút bấm</h3>
+<p>Khi test đủ tin cậy và cảnh báo hoạt động tốt, bỏ nút bấm để thành triển khai liên tục. Cách viết cụ thể nằm ở bài <a href="43-github-actions.html">GitHub Actions</a>.</p>
+<h2 id="s8"><span class="n">8</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Vẽ pipeline hiện tại của dự án, ghi thời gian từng bước. Bước nào chậm nhất?</li>
+<li>Viết kế hoạch bốn bước để đổi tên một cột mà không dừng hệ thống.</li>
+<li>Thêm smoke test, và cho nó tự quay lui khi thất bại.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>Nhóm nhỏ có cần CI/CD?</strong> Có, và nên bắt đầu gọn: lint, test, build trên mỗi PR; gộp vào main thì tự triển khai.</p>
+<p><strong>Tính năng chưa xong thì gộp kiểu gì?</strong> Giấu sau feature flag.</p>
+</div>
+<h2 id="s9"><span class="n">9</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Continuous Delivery khác Continuous Deployment ở đâu?</legend><button type="button" data-ok="1">Delivery dừng ở nút bấm, Deployment tự lên production</button><button type="button" data-ok="0">Hai tên cho cùng một việc</button><button type="button" data-ok="0">Deployment chỉ dành cho mobile</button><p class="why" hidden>Cả hai đều yêu cầu nhánh chính luôn sẵn sàng phát hành.</p></fieldset><fieldset><legend>Vì sao nên dùng cùng một image cho staging và production?</legend><button type="button" data-ok="0">Tiết kiệm dung lượng</button><button type="button" data-ok="1">Thứ đã kiểm tra chính là thứ sẽ chạy</button><button type="button" data-ok="0">Registry yêu cầu</button><p class="why" hidden>Build lại có thể kéo về phiên bản thư viện khác. Khác biệt chỉ nên nằm ở cấu hình.</p></fieldset><fieldset><legend>Một test lúc xanh lúc đỏ. Xử lý thế nào?</legend><button type="button" data-ok="0">Chạy lại cho tới khi xanh</button><button type="button" data-ok="1">Tách ra khỏi điều kiện bắt buộc, tạo việc sửa ngay</button><button type="button" data-ok="0">Xoá toàn bộ test</button><p class="why" hidden>Test không đáng tin khiến mọi người bỏ qua cả những lần đỏ thật.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://continuousdelivery.com">Continuous Delivery</a>, <a target="_blank" rel="noopener" href="https://dora.dev">DORA</a>, <a target="_blank" rel="noopener" href="https://12factor.net/vi/">The Twelve-Factor App</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="41-kubernetes.html"><span>Bài trước</span><b>Kubernetes</b></a><a class="nx" href="43-github-actions.html"><span>Bài tiếp theo</span><b>GitHub Actions</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

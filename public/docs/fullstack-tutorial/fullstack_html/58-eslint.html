@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ESLint | Full-stack tutorial</title>
+<meta name="description" content="Tìm lỗi và giữ quy ước code tự động: flat config, luật theo kiểu và tích hợp CI">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s9" data-n="58">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">9.5 ESLint</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">9. Development Tools, công cụ phát triển</p><h1>ESLint</h1><p class="vi">Tìm lỗi và giữ quy ước code tự động: flat config, luật theo kiểu và tích hợp CI</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="54-vscode.html" data-n="54">VS Code</a></li><li><a href="55-chrome-devtools.html" data-n="55">DevTools</a></li><li><a href="56-npm-pnpm-yarn.html" data-n="56">npm, pnpm, Yarn</a></li><li><a href="57-vite-webpack.html" data-n="57">Vite, Webpack</a></li><li><a href="58-eslint.html" aria-current=page data-n="58">ESLint</a></li><li><a href="59-prettier.html" data-n="59">Prettier</a></li><li><a href="60-swagger-openapi.html" data-n="60">OpenAPI</a></li><li><a href="61-figma.html" data-n="61">Figma</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">ESLint khác Prettier và TypeScript</a></li><li><a href="#s2">Cài đặt với flat config</a></li><li><a href="#s3">Những lỗi thật ESLint bắt được</a></li><li><a href="#s4">Chạy ở ba nơi</a></li><li><a href="#s5">Tắt luật cho đúng cách</a></li><li><a href="#s6">Đưa vào dự án cũ</a></li><li><a href="#s7">Thử ngay: viết một luật</a></li><li><a href="#s8">Làm từng bước: đưa ESLint vào dự án 200 file</a></li><li><a href="#s9">Thực hành và ôn tập</a></li><li><a href="#s10">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-violet"><div class="bl">Luật</div><div class="lf"><span>off, warn, error</span><span>TypeScript có kiểu</span><span>React Hooks</span></div></div><div class="br k-amber"><div class="bl">Chạy ở đâu</div><div class="lf"><span>Editor</span><span>Pre-commit</span><span>CI</span></div></div><div class="br k-rose"><div class="bl">Mở rộng</div><div class="lf"><span>Tự viết luật</span><span>Tắt có lý do</span></div></div></div><div class="ct">ESLint</div><div class="sd r"><div class="br k-blue"><div class="bl">Làm gì</div><div class="lf"><span>Bắt lỗi tiềm ẩn</span><span>Quy ước nhóm</span><span>Tự sửa <code>--fix</code></span></div></div><div class="br k-green"><div class="bl">Flat config</div><div class="lf"><span>eslint.config.js</span><span>files, ignores</span><span>extends, plugins</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: ESLint</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> ESLint khác Prettier và TypeScript</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Công cụ</th>
+<th>Trả lời câu hỏi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TypeScript</td>
+<td>Kiểu dữ liệu có khớp không?</td>
+</tr>
+<tr>
+<td>ESLint</td>
+<td>Code này có mùi lỗi không? Có theo quy ước không?</td>
+</tr>
+<tr>
+<td>Prettier</td>
+<td>Trông có gọn và nhất quán không?</td>
+</tr>
+</tbody>
+</table></div>
+<p>ESLint đọc code thành cây cú pháp (AST) rồi cho từng luật đi kiểm tra.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>if (x = 5) {}</b></div></div><div class="cl"><div class="nd k-violet" data-id="b" data-r="0"><b>Cây cú pháp</b><span>IfStatement, Assignment</span></div></div><div class="cl"><div class="nd k-amber" data-id="c" data-r="0"><b>Luật no-cond-assign</b></div></div><div class="cl"><div class="nd k-red" data-id="d" data-r="0"><b>Báo lỗi dòng 1</b><span>gợi ý sửa</span></div></div></div></div></div><figcaption><b>Hình 2.</b> Một luật hoạt động thế nào</figcaption></figure>
+
+<h2 id="s2"><span class="n">2</span> Cài đặt với flat config</h2>
+<p>Từ ESLint 9, cấu hình nằm trong <code>eslint.config.js</code>. Kiểu cũ <code>.eslintrc</code> đã bị gỡ hẳn ở ESLint 10.</p>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npm<span class="w"> </span>init<span class="w"> </span>@eslint/config@latest
+<span class="c1"># hoặc tự cài:</span>
+npm<span class="w"> </span>install<span class="w"> </span>-D<span class="w"> </span>eslint<span class="w"> </span>@eslint/js<span class="w"> </span>typescript<span class="w"> </span>typescript-eslint<span class="w"> </span>eslint-plugin-react-hooks<span class="w"> </span>globals
+</pre></div>
+<div class="code"><div class="cb"><span>js</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// eslint.config.js</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">js</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@eslint/js'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">reactHooks</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'eslint-plugin-react-hooks'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">defineConfig</span><span class="p">,</span><span class="w"> </span><span class="nx">globalIgnores</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'eslint/config'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">globals</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'globals'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="nx">tseslint</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'typescript-eslint'</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="nx">defineConfig</span><span class="p">([</span>
+<span class="w">  </span><span class="nx">globalIgnores</span><span class="p">([</span><span class="s1">'dist/'</span><span class="p">,</span><span class="w"> </span><span class="s1">'coverage/'</span><span class="p">]),</span>
+<span class="w">  </span><span class="nx">js</span><span class="p">.</span><span class="nx">configs</span><span class="p">.</span><span class="nx">recommended</span><span class="p">,</span>
+<span class="w">  </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">files</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'**/*.{ts,tsx}'</span><span class="p">],</span>
+<span class="w">    </span><span class="k">extends</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="nx">tseslint</span><span class="p">.</span><span class="nx">configs</span><span class="p">.</span><span class="nx">recommendedTypeChecked</span><span class="p">],</span>
+<span class="w">    </span><span class="nx">languageOptions</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">parserOptions</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">projectService</span><span class="o">:</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">rules</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="s1">'@typescript-eslint/no-floating-promises'</span><span class="o">:</span><span class="w"> </span><span class="s1">'error'</span><span class="p">,</span>
+<span class="w">      </span><span class="s1">'@typescript-eslint/no-unused-vars'</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'error'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">argsIgnorePattern</span><span class="o">:</span><span class="w"> </span><span class="s1">'^_'</span><span class="w"> </span><span class="p">}],</span>
+<span class="w">      </span><span class="nx">eqeqeq</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'error'</span><span class="p">,</span><span class="w"> </span><span class="s1">'smart'</span><span class="p">],</span>
+<span class="w">      </span><span class="s1">'no-console'</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'warn'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">allow</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'warn'</span><span class="p">,</span><span class="w"> </span><span class="s1">'error'</span><span class="p">]</span><span class="w"> </span><span class="p">}],</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">files</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'src/**/*.tsx'</span><span class="p">],</span>
+<span class="w">    </span><span class="k">extends</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="nx">reactHooks</span><span class="p">.</span><span class="nx">configs</span><span class="p">.</span><span class="nx">flat</span><span class="p">.</span><span class="nx">recommended</span><span class="p">],</span>
+<span class="w">    </span><span class="nx">languageOptions</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">globals</span><span class="o">:</span><span class="w"> </span><span class="nx">globals</span><span class="p">.</span><span class="nx">browser</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">files</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'**/*.test.ts'</span><span class="p">],</span>
+<span class="w">    </span><span class="nx">rules</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s1">'@typescript-eslint/no-explicit-any'</span><span class="o">:</span><span class="w"> </span><span class="s1">'off'</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">]);</span>
+</pre></div>
+<p>Cấu hình là một <strong>mảng</strong>, phần tử sau đè phần tử trước với những file nó khớp.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>js recommended</b><span>mọi file</span></div></div><div class="cl"><div class="nd k-violet" data-id="b" data-r="0"><b>TypeScript</b><span>*.ts, *.tsx</span></div></div><div class="cl"><div class="nd k-gray" data-id="c" data-r="0"><b>React</b><span>src/**/*.tsx: không khớp</span></div></div><div class="cl"><div class="nd k-green" data-id="d" data-r="0"><b>Test</b><span>*.test.ts: tắt no-explicit-any</span></div></div></div></div></div><figcaption><b>Hình 3.</b> Với file src/App.test.ts, các khối khớp được gộp từ trên xuống</figcaption></figure>
+
+<div class="box nho">
+<div class="bt">TypeScript 7</div>
+<p>Bộ biên dịch TypeScript 7 viết bằng Go chưa cung cấp API mà <code>typescript-eslint</code> cần. Dự án dùng TypeScript 7 nên theo hướng dẫn cài song song TypeScript 6 cho các công cụ này.</p>
+</div>
+<h2 id="s3"><span class="n">3</span> Những lỗi thật ESLint bắt được</h2>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">luu</span><span class="p">(</span><span class="nx">don</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span><span class="s1">'/api/orders/'</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">don</span><span class="p">.</span><span class="nx">id</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">method</span><span class="o">:</span><span class="w"> </span><span class="s1">'PUT'</span><span class="w"> </span><span class="p">});</span><span class="w"> </span><span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">xuLy</span><span class="p">(</span><span class="nx">ds</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="w"> </span><span class="p">}[])</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">luu</span><span class="p">(</span><span class="nx">ds</span><span class="p">[</span><span class="mf">0</span><span class="p">]);</span><span class="w">                                </span><span class="c1">// no-floating-promises: quên await, lỗi bị nuốt mất</span>
+<span class="w">  </span><span class="nx">ds</span><span class="p">.</span><span class="nx">forEach</span><span class="p">(</span><span class="k">async</span><span class="w"> </span><span class="p">(</span><span class="nx">d</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">luu</span><span class="p">(</span><span class="nx">d</span><span class="p">);</span><span class="w"> </span><span class="p">});</span><span class="w"> </span><span class="c1">// no-misused-promises: forEach không chờ</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">ds</span><span class="p">.</span><span class="nx">length</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mf">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span><span class="w">                </span><span class="c1">// eqeqeq</span>
+<span class="p">}</span>
+</pre></div>
+<div class="code"><div class="cb"><span>tsx</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useEffect</span><span class="p">,</span><span class="w"> </span><span class="nx">useState</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'react'</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">DonHang</span><span class="p">({</span><span class="w"> </span><span class="nx">id</span><span class="w"> </span><span class="p">}</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">id</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">ten</span><span class="p">,</span><span class="w"> </span><span class="nx">setTen</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="s1">''</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">useEffect</span><span class="p">(()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="ow">void</span><span class="w"> </span><span class="nx">fetch</span><span class="p">(</span><span class="sb">`/api/orders/</span><span class="si">${</span><span class="nx">id</span><span class="si">}</span><span class="sb">`</span><span class="p">).</span><span class="nx">then</span><span class="p">((</span><span class="nx">r</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">r</span><span class="p">.</span><span class="nx">text</span><span class="p">()).</span><span class="nx">then</span><span class="p">(</span><span class="nx">setTen</span><span class="p">);</span>
+<span class="w">  </span><span class="p">},</span><span class="w"> </span><span class="p">[]);</span><span class="w">                                    </span><span class="c1">// exhaustive-deps: thiếu id, đổi đơn mà không tải lại</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;{</span><span class="nx">ten</span><span class="p">}&lt;/</span><span class="nt">p</span><span class="p">&gt;;</span>
+<span class="p">}</span>
+</pre></div>
+<p>Luật <code>no-floating-promises</code> một mình đã đáng công cài ESLint.</p>
+<h2 id="s4"><span class="n">4</span> Chạy ở ba nơi</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npx<span class="w"> </span>eslint<span class="w"> </span>.<span class="w">                       </span><span class="c1"># kiểm tra</span>
+npx<span class="w"> </span>eslint<span class="w"> </span>.<span class="w"> </span>--fix<span class="w">                 </span><span class="c1"># tự sửa những gì sửa được</span>
+npx<span class="w"> </span>eslint<span class="w"> </span>.<span class="w"> </span>--max-warnings<span class="w"> </span><span class="m">0</span><span class="w">      </span><span class="c1"># CI: cảnh báo cũng tính là lỗi</span>
+npx<span class="w"> </span>eslint<span class="w"> </span>--inspect-config<span class="w">        </span><span class="c1"># xem luật nào áp dụng cho file nào</span>
+</pre></div>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Bắt lỗi càng sớm càng rẻ" viewBox="0 0 672 212"><defs><marker id="g4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v4" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="84.0" y1="36" x2="84.0" y2="212" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="9.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="84.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Bạn</text><line x1="252.0" y1="36" x2="252.0" y2="212" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="177.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="252.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">Editor</text><line x1="420.0" y1="36" x2="420.0" y2="212" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="345.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="420.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">Pre-commit</text><line x1="588.0" y1="36" x2="588.0" y2="212" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="513.0" y="8" width="150" height="28" rx="6" fill="var(--amber-b)" stroke="var(--amber)" stroke-width="1.4"/><text x="588.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--amber)" text-anchor="middle">CI</text><g class="st"><text x="168.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">gõ code</text><line x1="85.0" y1="70" x2="250.0" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b4)"/></g><g class="st"><text x="168.0" y="90" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">gạch đỏ ngay lập tức</text><line x1="251.0" y1="95" x2="86.0" y2="95" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g4)"/></g><g class="st"><text x="252.0" y="115" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">git commit</text><line x1="85.0" y1="120" x2="418.0" y2="120" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b4)"/></g><g class="st"><text x="252.0" y="140" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">chỉ kiểm tra file vừa đổi</text><line x1="419.0" y1="145" x2="86.0" y2="145" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g4)"/></g><g class="st"><text x="336.0" y="165" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">push</text><line x1="85.0" y1="170" x2="586.0" y2="170" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b4)"/></g><g class="st"><text x="336.0" y="190" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">kiểm tra toàn bộ, chặn merge</text><line x1="587.0" y1="195" x2="86.0" y2="195" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g4)"/></g></svg></div><figcaption><b>Hình 4.</b> Bắt lỗi càng sớm càng rẻ</figcaption></figure>
+
+<div class="code"><div class="cb"><span>json</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">{</span>
+<span class="w">  </span><span class="nt">"scripts"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"prepare"</span><span class="p">:</span><span class="w"> </span><span class="s2">"husky"</span><span class="p">,</span><span class="w"> </span><span class="nt">"lint"</span><span class="p">:</span><span class="w"> </span><span class="s2">"eslint . --max-warnings 0"</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"lint-staged"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">"*.{ts,tsx}"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"eslint --fix"</span><span class="p">,</span><span class="w"> </span><span class="s2">"prettier --write"</span><span class="p">]</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+<p>File <code>.husky/pre-commit</code> chỉ có một dòng: <code>npx lint-staged</code>.</p>
+<h2 id="s5"><span class="n">5</span> Tắt luật cho đúng cách</h2>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// eslint-disable-next-line @typescript-eslint/no-explicit-any -- thư viện X chưa có kiểu, xem issue 42</span>
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">goiX</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="nx">x</span><span class="o">:</span><span class="w"> </span><span class="kt">any</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">x</span><span class="p">.</span><span class="nx">lamGiDo</span><span class="p">();</span>
+</pre></div>
+<p>Tắt đúng một dòng, đúng một luật, kèm lý do sau <code>--</code>. Đừng tắt cho cả file.</p>
+<h2 id="s6"><span class="n">6</span> Đưa vào dự án cũ</h2>
+<ol>
+<li>Bật bộ <code>recommended</code>, chạy <code>--fix</code>, commit riêng.</li>
+<li>Còn hàng trăm lỗi? Dùng <code>npx eslint . --suppress-all</code> để ghi nhận lỗi cũ vào file, và chỉ chặn <strong>lỗi mới</strong>.</li>
+<li>Mỗi tuần dọn một luật.</li>
+</ol>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Dùng ESLint để định dạng code: chậm và xung đột. Giao cho Prettier.</li>
+<li>Bật hàng trăm luật ngay ngày đầu: cả nhóm sẽ tìm cách tắt.</li>
+<li>Luật có kiểu làm chậm: giới hạn <code>files</code>, và chạy <code>--cache</code> trong máy.</li>
+<li>Sửa mù theo gợi ý của <code>exhaustive-deps</code> gây lặp vô hạn: hãy xem lại có cần effect đó không.</li>
+</ul>
+</div>
+<p>Dự án rất lớn có thể thêm <strong>Oxlint</strong> hoặc <strong>Biome</strong> (viết bằng Rust) để kiểm tra nhanh, giữ ESLint cho các luật cần kiểu.</p>
+<h2 id="s7"><span class="n">7</span> Thử ngay: viết một luật</h2>
+
+<section class="play pc" data-k="js"><div class="ph"><b>ESLint thật dùng cây cú pháp; bản tí hon này cho thấy ý tưởng</b><span>Sửa rồi bấm Chạy</span></div><div class="pb"><textarea id="play31" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="26">// Cây cú pháp (rút gọn) của: if (ds.length == 0) return; eval(x)
+const cay = { type: &#x27;Program&#x27;, body: [
+  { type: &#x27;IfStatement&#x27;, line: 1,
+    test: { type: &#x27;BinaryExpression&#x27;, operator: &#x27;==&#x27;, line: 1,
+            left: { type: &#x27;MemberExpression&#x27; }, right: { type: &#x27;Literal&#x27;, value: 0 } } },
+  { type: &#x27;CallExpression&#x27;, line: 1, callee: { type: &#x27;Identifier&#x27;, name: &#x27;eval&#x27; }, arguments: [] },
+] };
+
+const luat = {
+  eqeqeq: (bao) =&gt; ({
+    BinaryExpression(n) { if (n.operator === &#x27;==&#x27;) bao(n, &quot;Dùng &#x27;===&#x27; thay cho &#x27;==&#x27;&quot;); },
+  }),
+  &#x27;no-eval&#x27;: (bao) =&gt; ({
+    CallExpression(n) { if (n.callee.name === &#x27;eval&#x27;) bao(n, &#x27;eval chạy được mã lạ&#x27;); },
+  }),
+};
+
+function kiemTra(ast) {
+  const loi = [];
+  for (const [ten, tao] of Object.entries(luat)) {
+    const xem = tao((n, msg) =&gt; loi.push(`dòng ${n.line}: ${msg}  (${ten})`));
+    (function di(n) {
+      if (!n || typeof n !== &#x27;object&#x27;) return;
+      if (Array.isArray(n)) return n.forEach(di);
+      xem[n.type]?.(n);
+      Object.values(n).forEach(di);
+    })(ast);
+  }
+  return loi;
+}
+kiemTra(cay).forEach(l =&gt; console.warn(l));</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<p>Muốn thấy cây cú pháp thật của bất kỳ đoạn code nào, dán nó vào <a target="_blank" rel="noopener" href="https://astexplorer.net">AST Explorer</a>.</p>
+<h2 id="s8"><span class="n">8</span> Làm từng bước: đưa ESLint vào dự án 200 file</h2>
+<h3 id="s8.1"><span class="n">8.1</span> Chạy thử, đếm lỗi theo luật</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npx<span class="w"> </span>eslint<span class="w"> </span>.<span class="w"> </span>--format<span class="w"> </span>json<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'.[].messages[].ruleId'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span><span class="p">|</span><span class="w"> </span>uniq<span class="w"> </span>-c<span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span>-rn<span class="w"> </span><span class="p">|</span><span class="w"> </span>head
+</pre></div>
+<p>Biết luật nào ồn nhất trước khi tranh luận về nó.</p>
+<h3 id="s8.2"><span class="n">8.2</span> Phân loại</h3>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"></div><div class="cl"><div class="nd k-gray" data-id="a" data-r="0"><b>Danh sách luật</b><span>sắp theo số lỗi</span></div></div><div class="cl"></div></div><div class="rw"><div class="cl"><div class="nd k-red" data-id="b" data-r="1"><b>Bắt lỗi thật</b><span>bật mức error</span></div></div><div class="cl"><div class="nd k-green" data-id="c" data-r="1"><b>Tự sửa được</b><span>chạy --fix một lần</span></div></div><div class="cl"><div class="nd k-gray" data-id="d" data-r="1"><b>Chỉ là sở thích</b><span>tắt hẳn</span></div></div></div></div></div><figcaption><b>Hình 5.</b> Mỗi luật đi vào một trong ba nhóm</figcaption></figure>
+
+<h3 id="s8.3"><span class="n">8.3</span> Sửa tự động trong một commit riêng</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npx<span class="w"> </span>eslint<span class="w"> </span>.<span class="w"> </span>--fix<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>git<span class="w"> </span>commit<span class="w"> </span>-am<span class="w"> </span><span class="s2">"Sửa tự động bằng ESLint"</span>
+</pre></div>
+<h3 id="s8.4"><span class="n">8.4</span> Đóng băng lỗi cũ, chặn lỗi mới</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npx<span class="w"> </span>eslint<span class="w"> </span>.<span class="w"> </span>--suppress-all
+</pre></div>
+<p>Lỗi cũ được ghi vào <code>eslint-suppressions.json</code>. CI từ giờ chỉ đỏ khi có lỗi <strong>mới</strong>. Mỗi tuần chọn một luật để dọn, rồi chạy <code>--prune-suppressions</code>.</p>
+<h3 id="s8.5"><span class="n">8.5</span> Viết quy ước riêng của nhóm thành luật</h3>
+<div class="code"><div class="cb"><span>js</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">{</span>
+<span class="w">  </span><span class="nx">files</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'src/**/*.ts'</span><span class="p">],</span>
+<span class="w">  </span><span class="nx">rules</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="s1">'no-restricted-syntax'</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'error'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">selector</span><span class="o">:</span><span class="w"> </span><span class="s2">"CallExpression[callee.object.name='Math'][callee.property.name='random']"</span><span class="p">,</span>
+<span class="w">      </span><span class="nx">message</span><span class="o">:</span><span class="w"> </span><span class="s1">'Dùng crypto.randomUUID() cho id và token'</span><span class="p">,</span>
+<span class="w">    </span><span class="p">}],</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">}</span>
+</pre></div>
+<p>Một góp ý lặp lại ba lần trong review thì nên thành luật để máy nhắc thay người.</p>
+<h2 id="s9"><span class="n">9</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Bật <code>recommendedTypeChecked</code> cho một dự án, ghi lại ba lỗi thật tìm được.</li>
+<li>Dùng <code>no-restricted-imports</code> cấm tầng giao diện import thẳng từ <code>db/</code>.</li>
+<li>Thêm bước lint vào CI.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Gợi ý bài 2</div>
+<p>Trong khối có <code>files: ['src/ui/**']</code>, thêm <code>'no-restricted-imports': ['error', { patterns: ['**/db/**'] }]</code>. Kiến trúc được bảo vệ tự động thay vì nhắc nhau trong review.</p>
+</div>
+<h2 id="s10"><span class="n">10</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Luật nào bắt được lỗi quên <code>await</code> khi gọi hàm lưu dữ liệu?</legend><button type="button" data-ok="0"><code>eqeqeq</code></button><button type="button" data-ok="1"><code>@typescript-eslint/no-floating-promises</code></button><button type="button" data-ok="0"><code>no-unused-vars</code></button><p class="why" hidden>Luật này cần thông tin kiểu nên phải bật <code>projectService</code>.</p></fieldset><fieldset><legend>Tắt một luật đúng cách là?</legend><button type="button" data-ok="0"><code>/* eslint-disable */</code> ở đầu file</button><button type="button" data-ok="1">Tắt đúng dòng, đúng tên luật, kèm lý do</button><button type="button" data-ok="0">Xoá ESLint khỏi CI</button><p class="why" hidden>Người đọc sau biết vì sao, và phần còn lại của file vẫn được bảo vệ.</p></fieldset><fieldset><legend>Việc căn lề và dấu phẩy nên giao cho?</legend><button type="button" data-ok="1">Prettier</button><button type="button" data-ok="0">ESLint</button><button type="button" data-ok="0">Người review</button><p class="why" hidden>Trình định dạng làm nhanh hơn và không sinh ra tranh luận.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://eslint.org/docs/latest/">eslint.org</a>, <a target="_blank" rel="noopener" href="https://typescript-eslint.io">typescript-eslint.io</a>, <a target="_blank" rel="noopener" href="https://astexplorer.net">AST Explorer</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="57-vite-webpack.html"><span>Bài trước</span><b>Vite / Webpack</b></a><a class="nx" href="59-prettier.html"><span>Bài tiếp theo</span><b>Prettier</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

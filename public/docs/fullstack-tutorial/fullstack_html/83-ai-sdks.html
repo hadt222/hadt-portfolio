@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI SDKs | Full-stack tutorial</title>
+<meta name="description" content="Xây tính năng AI với Vercel AI SDK: chat streaming, tool, dữ liệu có cấu trúc và đổi nhà cung cấp">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s12" data-n="83">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">12.2 AI SDKs</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">12. AI Integration, tích hợp AI</p><h1>AI SDKs</h1><p class="vi">Xây tính năng AI với Vercel AI SDK: chat streaming, tool, dữ liệu có cấu trúc và đổi nhà cung cấp</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="82-llm-apis.html" data-n="82">LLM APIs</a></li><li><a href="83-ai-sdks.html" aria-current=page data-n="83">AI SDKs</a></li><li><a href="84-prompt-engineering.html" data-n="84">Prompt</a></li><li><a href="85-vector-databases.html" data-n="85">Vector DB</a></li><li><a href="86-rag.html" data-n="86">RAG</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Khi nào cần một SDK phía trên</a></li><li><a href="#s2">Core: gọi từ server</a></li><li><a href="#s3">Chat đầy đủ với Next.js</a></li><li><a href="#s4">Test không tốn tiền</a></li><li><a href="#s5">MCP: tool dùng chung</a></li><li><a href="#s6">Làm từng bước: thêm tool cần người dùng đồng ý</a></li><li><a href="#s7">Thực hành và ôn tập</a></li><li><a href="#s8">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Tool</div><div class="lf"><span>inputSchema</span><span>stopWhen</span><span>toolApproval</span></div></div><div class="br k-rose"><div class="bl">Lựa chọn khác</div><div class="lf"><span>SDK chính hãng</span><span>LangChain, Mastra</span><span>MCP</span></div></div><div class="br k-teal"><div class="bl">Vận hành</div><div class="lf"><span>Telemetry</span><span>Giới hạn, lưu lịch sử</span></div></div></div><div class="ct">AI SDK</div><div class="sd r"><div class="br k-blue"><div class="bl">Các lớp</div><div class="lf"><span>AI SDK Core</span><span>AI SDK UI</span><span>Provider</span></div></div><div class="br k-green"><div class="bl">Core</div><div class="lf"><span>generateText</span><span>streamText</span><span>Output.object</span></div></div><div class="br k-violet"><div class="bl">UI</div><div class="lf"><span>useChat</span><span>UIMessage, parts</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: AI SDK</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Khi nào cần một SDK phía trên</h2>
+<p>SDK chính hãng gọi được mọi tính năng của một nhà cung cấp. <strong>AI SDK</strong> (gói <code>ai</code>) thêm một lớp chung: đổi mô hình bằng một dòng, có hook React cho giao diện chat, tự lo vòng lặp tool.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:123px" data-e="[{&quot;a&quot;: &quot;ui&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;UI message stream&quot;, &quot;d&quot;: false, &quot;w&quot;: true, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;a&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;o&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;g&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="ui" data-r="0"><b>AI SDK UI</b><span>useChat trong React</span></div></div><div class="cl"><div class="nd k-violet" data-id="c" data-r="0"><b>AI SDK Core</b><span>streamText, tool, Output</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-amber" data-id="a" data-r="1"><b>@ai-sdk/anthropic</b></div></div><div class="cl"><div class="nd k-green" data-id="o" data-r="1"><b>@ai-sdk/openai</b></div></div><div class="cl"><div class="nd k-teal" data-id="g" data-r="1"><b>@ai-sdk/google</b></div></div></div></div></div><figcaption><b>Hình 2.</b> Một giao diện lập trình, nhiều nhà cung cấp</figcaption></figure>
+
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Lựa chọn</th>
+<th>Hợp khi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SDK chính hãng</td>
+<td>Dùng một nhà cung cấp, cần tính năng mới nhất ngay</td>
+</tr>
+<tr>
+<td><strong>AI SDK</strong></td>
+<td>Ứng dụng web TypeScript có giao diện chat, muốn dễ đổi mô hình</td>
+</tr>
+<tr>
+<td>LangChain, LangGraph, Mastra</td>
+<td>Luồng agent nhiều bước, cần khung dựng sẵn</td>
+</tr>
+</tbody>
+</table></div>
+<p>Bài này dùng AI SDK 7: chỉ hỗ trợ ESM và Node.js 22 trở lên.</p>
+
+<section class="play pc" data-k="js"><div class="ph"><b>Lớp chung hoạt động ra sao? Hai nhà cung cấp giả, một hàm generateText</b><span>Sửa rồi bấm Chạy</span></div><div class="pb"><textarea id="play58" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="15">const nhaA = { goi: async (b) =&gt; ({ content: [{ type: &#x27;text&#x27;, text: &#x27;A: &#x27; + b.messages[0].content }], usage: { input_tokens: 12, output_tokens: 5 } }) };
+const nhaB = { goi: async (b) =&gt; ({ choices: [{ message: { content: &#x27;B: &#x27; + b.input } }], usage: { in: 11, out: 6 } }) };
+
+// Mỗi &quot;provider&quot; dịch từ dạng chung sang dạng riêng rồi dịch ngược lại
+const moHinhA = { chay: async (p) =&gt; { const r = await nhaA.goi({ messages: [{ role: &#x27;user&#x27;, content: p }] });
+  return { text: r.content[0].text, vao: r.usage.input_tokens, ra: r.usage.output_tokens }; } };
+const moHinhB = { chay: async (p) =&gt; { const r = await nhaB.goi({ input: p });
+  return { text: r.choices[0].message.content, vao: r.usage.in, ra: r.usage.out }; } };
+
+async function generateText({ model, prompt }) {
+  const r = await model.chay(prompt);
+  return { text: r.text, usage: { totalTokens: r.vao + r.ra } };
+}
+for (const model of [moHinhA, moHinhB]) console.log(await generateText({ model, prompt: &#x27;Xin chào&#x27; }));</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<p>Ứng dụng của bạn chỉ biết <code>generateText</code>. Cái giá phải trả: tính năng mới của từng nhà cung cấp thường tới lớp chung chậm hơn.</p>
+<h2 id="s2"><span class="n">2</span> Core: gọi từ server</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npm<span class="w"> </span>install<span class="w"> </span>ai<span class="w"> </span>@ai-sdk/anthropic<span class="w"> </span>@ai-sdk/react<span class="w"> </span>zod
+</pre></div>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">anthropic</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@ai-sdk/anthropic'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">generateText</span><span class="p">,</span><span class="w"> </span><span class="nx">Output</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'ai'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">z</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'zod'</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">anthropic</span><span class="p">(</span><span class="s1">'claude-opus-5-6'</span><span class="p">);</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">text</span><span class="p">,</span><span class="w"> </span><span class="nx">usage</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">generateText</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">model</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">instructions</span><span class="o">:</span><span class="w"> </span><span class="s1">'Trả lời bằng tiếng Việt, tối đa hai câu.'</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">prompt</span><span class="o">:</span><span class="w"> </span><span class="s1">'Vì sao cần index trong database?'</span><span class="p">,</span>
+<span class="p">});</span>
+<span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">text</span><span class="p">,</span><span class="w"> </span><span class="nx">usage</span><span class="p">.</span><span class="nx">totalTokens</span><span class="p">);</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">output</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">generateText</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">model</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">output</span><span class="o">:</span><span class="w"> </span><span class="kt">Output.object</span><span class="p">({</span>
+<span class="w">    </span><span class="nx">schema</span><span class="o">:</span><span class="w"> </span><span class="kt">z.object</span><span class="p">({</span><span class="w"> </span><span class="nx">tieuDe</span><span class="o">:</span><span class="w"> </span><span class="kt">z.string</span><span class="p">(),</span><span class="w"> </span><span class="nx">the</span><span class="o">:</span><span class="w"> </span><span class="kt">z.array</span><span class="p">(</span><span class="nx">z</span><span class="p">.</span><span class="kt">string</span><span class="p">()).</span><span class="nx">describe</span><span class="p">(</span><span class="s1">'3 đến 5 thẻ'</span><span class="p">)</span><span class="w"> </span><span class="p">}),</span>
+<span class="w">  </span><span class="p">}),</span>
+<span class="w">  </span><span class="nx">prompt</span><span class="o">:</span><span class="w"> </span><span class="s1">'Đề xuất tiêu đề và thẻ cho bài viết về Docker.'</span><span class="p">,</span>
+<span class="p">});</span>
+<span class="nx">console</span><span class="p">.</span><span class="nx">log</span><span class="p">(</span><span class="nx">output</span><span class="p">.</span><span class="nx">tieuDe</span><span class="p">,</span><span class="w"> </span><span class="nx">output</span><span class="p">.</span><span class="nx">the</span><span class="p">);</span>
+</pre></div>
+<p>Muốn đổi nhà cung cấp: <code>const model = openai('...')</code>, phần còn lại giữ nguyên. Nhưng prompt đã tinh chỉnh cho mô hình này có thể kém hơn ở mô hình kia, nên phải đo lại.</p>
+<h2 id="s3"><span class="n">3</span> Chat đầy đủ với Next.js</h2>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// app/api/chat/route.ts</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">anthropic</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@ai-sdk/anthropic'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">convertToModelMessages</span><span class="p">,</span><span class="w"> </span><span class="nx">createUIMessageStreamResponse</span><span class="p">,</span><span class="w"> </span><span class="nx">isStepCount</span><span class="p">,</span><span class="w"> </span><span class="nx">streamText</span><span class="p">,</span><span class="w"> </span><span class="nx">tool</span><span class="p">,</span><span class="w"> </span><span class="nx">toUIMessageStream</span><span class="p">,</span><span class="w"> </span><span class="kr">type</span><span class="w"> </span><span class="nx">UIMessage</span><span class="p">,</span>
+<span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'ai'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">z</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'zod'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">layPhien</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@/lib/auth'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">timSanPham</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@/lib/san-pham'</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">const</span><span class="w"> </span><span class="nx">maxDuration</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">60</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">POST</span><span class="p">(</span><span class="nx">req</span><span class="o">:</span><span class="w"> </span><span class="kt">Request</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">phien</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">layPhien</span><span class="p">();</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">phien</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">Response</span><span class="p">(</span><span class="s1">'Chưa đăng nhập'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">status</span><span class="o">:</span><span class="w"> </span><span class="kt">401</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">messages</span><span class="w"> </span><span class="p">}</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">messages</span><span class="o">:</span><span class="w"> </span><span class="kt">UIMessage</span><span class="p">[]</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">req</span><span class="p">.</span><span class="nx">json</span><span class="p">();</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">streamText</span><span class="p">({</span>
+<span class="w">    </span><span class="nx">model</span><span class="o">:</span><span class="w"> </span><span class="kt">anthropic</span><span class="p">(</span><span class="s1">'claude-opus-5-6'</span><span class="p">),</span>
+<span class="w">    </span><span class="nx">instructions</span><span class="o">:</span><span class="w"> </span><span class="s1">'Bạn là trợ lý bán hàng. Chỉ giới thiệu sản phẩm có trong kết quả tìm kiếm.'</span><span class="p">,</span>
+<span class="w">    </span><span class="nx">messages</span><span class="o">:</span><span class="w"> </span><span class="kt">await</span><span class="w"> </span><span class="nx">convertToModelMessages</span><span class="p">(</span><span class="nx">messages</span><span class="p">.</span><span class="nx">slice</span><span class="p">(</span><span class="o">-</span><span class="mf">20</span><span class="p">)),</span>
+<span class="w">    </span><span class="nx">tools</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">timSanPham</span><span class="o">:</span><span class="w"> </span><span class="kt">tool</span><span class="p">({</span>
+<span class="w">        </span><span class="nx">description</span><span class="o">:</span><span class="w"> </span><span class="s1">'Tìm sản phẩm trong cửa hàng theo từ khoá và giá tối đa'</span><span class="p">,</span>
+<span class="w">        </span><span class="nx">inputSchema</span><span class="o">:</span><span class="w"> </span><span class="kt">z.object</span><span class="p">({</span><span class="w"> </span><span class="nx">tuKhoa</span><span class="o">:</span><span class="w"> </span><span class="kt">z.string</span><span class="p">(),</span><span class="w"> </span><span class="nx">giaToiDa</span><span class="o">:</span><span class="w"> </span><span class="kt">z.number</span><span class="p">().</span><span class="nx">optional</span><span class="p">()</span><span class="w"> </span><span class="p">}),</span>
+<span class="w">        </span><span class="nx">execute</span><span class="o">:</span><span class="w"> </span><span class="kt">async</span><span class="w"> </span><span class="p">({</span><span class="w"> </span><span class="nx">tuKhoa</span><span class="p">,</span><span class="w"> </span><span class="nx">giaToiDa</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">timSanPham</span><span class="p">(</span><span class="nx">tuKhoa</span><span class="p">,</span><span class="w"> </span><span class="nx">giaToiDa</span><span class="p">),</span>
+<span class="w">      </span><span class="p">}),</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">stopWhen</span><span class="o">:</span><span class="w"> </span><span class="kt">isStepCount</span><span class="p">(</span><span class="mf">5</span><span class="p">),</span><span class="w">                    </span><span class="c1">// tối đa 5 bước, tránh lặp vô hạn</span>
+<span class="w">    </span><span class="nx">abortSignal</span><span class="o">:</span><span class="w"> </span><span class="kt">req.signal</span><span class="p">,</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">createUIMessageStreamResponse</span><span class="p">({</span><span class="w"> </span><span class="nx">stream</span><span class="o">:</span><span class="w"> </span><span class="kt">toUIMessageStream</span><span class="p">({</span><span class="w"> </span><span class="nx">stream</span><span class="o">:</span><span class="w"> </span><span class="kt">result.stream</span><span class="w"> </span><span class="p">})</span><span class="w"> </span><span class="p">});</span>
+<span class="p">}</span>
+</pre></div>
+<div class="code"><div class="cb"><span>tsx</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// app/chat/page.tsx</span>
+<span class="s1">'use client'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useChat</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'@ai-sdk/react'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">useState</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'react'</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="k">default</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">Chat</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">messages</span><span class="p">,</span><span class="w"> </span><span class="nx">sendMessage</span><span class="p">,</span><span class="w"> </span><span class="nx">status</span><span class="p">,</span><span class="w"> </span><span class="nx">stop</span><span class="p">,</span><span class="w"> </span><span class="nx">error</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useChat</span><span class="p">();</span><span class="w">      </span><span class="c1">// mặc định gọi /api/chat</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">[</span><span class="nx">nhap</span><span class="p">,</span><span class="w"> </span><span class="nx">setNhap</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">useState</span><span class="p">(</span><span class="s1">''</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">dangChay</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">status</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s1">'submitted'</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nx">status</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s1">'streaming'</span><span class="p">;</span>
+
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="p">&lt;</span><span class="nt">main</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">ul</span><span class="w"> </span><span class="na">aria-live</span><span class="o">=</span><span class="s">"polite"</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">{</span><span class="nx">messages</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">m</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">(</span>
+<span class="w">          </span><span class="p">&lt;</span><span class="nt">li</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">m</span><span class="p">.</span><span class="nx">id</span><span class="p">}&gt;</span>
+<span class="w">            </span><span class="p">&lt;</span><span class="nt">strong</span><span class="p">&gt;{</span><span class="nx">m</span><span class="p">.</span><span class="nx">role</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s1">'user'</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s1">'Bạn'</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s1">'Trợ lý'</span><span class="p">}</span><span class="o">:</span><span class="p">&lt;/</span><span class="nt">strong</span><span class="p">&gt;{</span><span class="s1">' '</span><span class="p">}</span>
+<span class="w">            </span><span class="p">{</span><span class="nx">m</span><span class="p">.</span><span class="nx">parts</span><span class="p">.</span><span class="nx">map</span><span class="p">((</span><span class="nx">p</span><span class="p">,</span><span class="w"> </span><span class="nx">i</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">              </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">p</span><span class="p">.</span><span class="kr">type</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s1">'text'</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">span</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">i</span><span class="p">}&gt;{</span><span class="nx">p</span><span class="p">.</span><span class="nx">text</span><span class="p">}&lt;/</span><span class="nt">span</span><span class="p">&gt;;</span>
+<span class="w">              </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">p</span><span class="p">.</span><span class="kr">type</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s1">'tool-timSanPham'</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">em</span><span class="w"> </span><span class="na">key</span><span class="o">=</span><span class="p">{</span><span class="nx">i</span><span class="p">}&gt;{</span><span class="nx">p</span><span class="p">.</span><span class="nx">state</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s1">'output-available'</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s1">'Đã tìm xong. '</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s1">'Đang tìm sản phẩm... '</span><span class="p">}&lt;/</span><span class="nt">em</span><span class="p">&gt;;</span>
+<span class="w">              </span><span class="k">return</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="w">            </span><span class="p">})}</span>
+<span class="w">          </span><span class="p">&lt;/</span><span class="nt">li</span><span class="p">&gt;</span>
+<span class="w">        </span><span class="p">))}</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">ul</span><span class="p">&gt;</span>
+<span class="w">      </span><span class="p">{</span><span class="nx">error</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">p</span><span class="w"> </span><span class="na">role</span><span class="o">=</span><span class="s">"alert"</span><span class="p">&gt;</span><span class="nx">Có</span><span class="w"> </span><span class="nx">lỗi</span><span class="p">,</span><span class="w"> </span><span class="nx">thử</span><span class="w"> </span><span class="nx">lại</span><span class="w"> </span><span class="nx">nhé</span><span class="p">.&lt;/</span><span class="nt">p</span><span class="p">&gt;}</span>
+<span class="w">      </span><span class="p">&lt;</span><span class="nt">form</span><span class="w"> </span><span class="na">onSubmit</span><span class="o">=</span><span class="p">{(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">e</span><span class="p">.</span><span class="nx">preventDefault</span><span class="p">();</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">nhap</span><span class="p">.</span><span class="nx">trim</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="ow">void</span><span class="w"> </span><span class="nx">sendMessage</span><span class="p">({</span><span class="w"> </span><span class="nx">text</span><span class="o">:</span><span class="w"> </span><span class="kt">nhap</span><span class="w"> </span><span class="p">});</span><span class="w"> </span><span class="nx">setNhap</span><span class="p">(</span><span class="s1">''</span><span class="p">);</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}}&gt;</span>
+<span class="w">        </span><span class="p">&lt;</span><span class="nt">input</span><span class="w"> </span><span class="na">aria-label</span><span class="o">=</span><span class="s">"Tin nhắn"</span><span class="w"> </span><span class="na">value</span><span class="o">=</span><span class="p">{</span><span class="nx">nhap</span><span class="p">}</span><span class="w"> </span><span class="na">onChange</span><span class="o">=</span><span class="p">{(</span><span class="nx">e</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">setNhap</span><span class="p">(</span><span class="nx">e</span><span class="p">.</span><span class="nx">target</span><span class="p">.</span><span class="nx">value</span><span class="p">)}</span><span class="w"> </span><span class="p">/&gt;</span>
+<span class="w">        </span><span class="p">{</span><span class="nx">dangChay</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">button</span><span class="w"> </span><span class="na">type</span><span class="o">=</span><span class="s">"button"</span><span class="w"> </span><span class="na">onClick</span><span class="o">=</span><span class="p">{()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="ow">void</span><span class="w"> </span><span class="nx">stop</span><span class="p">()}&gt;</span><span class="nx">Dừng</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="p">&lt;</span><span class="nt">button</span><span class="p">&gt;</span><span class="nx">Gửi</span><span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;}</span>
+<span class="w">      </span><span class="p">&lt;/</span><span class="nt">form</span><span class="p">&gt;</span>
+<span class="w">    </span><span class="p">&lt;/</span><span class="nt">main</span><span class="p">&gt;</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</pre></div>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Một câu hỏi, hai bước của mô hình" viewBox="0 0 672 249"><defs><marker id="g3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v3" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="84.0" y1="36" x2="84.0" y2="249" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="9.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="84.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">useChat</text><line x1="252.0" y1="36" x2="252.0" y2="249" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="177.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="252.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">/api/chat</text><line x1="420.0" y1="36" x2="420.0" y2="249" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="345.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="420.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">Mô hình</text><line x1="588.0" y1="36" x2="588.0" y2="249" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="513.0" y="8" width="150" height="28" rx="6" fill="var(--amber-b)" stroke="var(--amber)" stroke-width="1.4"/><text x="588.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--amber)" text-anchor="middle">timSanPham</text><g class="st"><text x="168.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">&quot;Áo thun dưới 200 nghìn?&quot;</text><line x1="85.0" y1="70" x2="250.0" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><text x="336.0" y="90" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">bước 1</text><line x1="253.0" y1="95" x2="418.0" y2="95" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><text x="336.0" y="115" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">gọi timSanPham(áo thun,</text><text x="336.0" y="127" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">200000)</text><line x1="419.0" y1="132" x2="254.0" y2="132" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g3)"/></g><g class="st"><text x="420.0" y="152" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">chạy trên server</text><line x1="253.0" y1="157" x2="586.0" y2="157" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><text x="420.0" y="177" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">3 sản phẩm</text><line x1="587.0" y1="182" x2="254.0" y2="182" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g3)"/></g><g class="st"><text x="336.0" y="202" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">bước 2, kèm kết quả</text><line x1="253.0" y1="207" x2="418.0" y2="207" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b3)"/></g><g class="st"><text x="252.0" y="227" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">chữ chảy về từng mẩu</text><line x1="419.0" y1="232" x2="86.0" y2="232" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g3)"/></g></svg></div><figcaption><b>Hình 3.</b> Một câu hỏi, hai bước của mô hình</figcaption></figure>
+
+<p>Tin nhắn là danh sách <strong>parts</strong> (chữ, tool, file, nguồn), không phải một chuỗi. Hãy vẽ theo từng loại part.</p>
+
+<section class="play pv" data-k="react"><div class="ph"><b>Giao diện chat với server giả: gửi, xem chữ chảy ra, bấm Dừng</b><span>React chạy trong trình duyệt, cần có mạng</span></div><div class="pb"><textarea id="play59" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="26">// Server giả: trả về từng part giống luồng thật
+async function* mayChu(cauHoi, tinHieu) {
+  const cho = (ms) =&gt; new Promise(r =&gt; setTimeout(r, ms));
+  yield { type: &#x27;tool&#x27;, state: &#x27;dang-chay&#x27; }; await cho(900);
+  yield { type: &#x27;tool&#x27;, state: &#x27;xong&#x27; };
+  const cau = `Mình tìm thấy ba mẫu hợp với &quot;${cauHoi}&quot;. Mẫu bán chạy nhất giá 150.000 đồng, còn đủ size.`;
+  for (const chu of cau.split(&#x27; &#x27;)) { if (tinHieu.aborted) return; await cho(70); yield { type: &#x27;text&#x27;, chu }; }
+}
+
+function App() {
+  const [tin, setTin] = useState([]);
+  const [nhap, setNhap] = useState(&#x27;áo thun dưới 200 nghìn&#x27;);
+  const [chay, setChay] = useState(false);
+  const huy = useRef(null);
+
+  async function gui(e) {
+    e.preventDefault();
+    if (!nhap.trim() || chay) return;
+    huy.current = new AbortController(); setChay(true);
+    setTin(t =&gt; [...t, { ai: &#x27;Bạn&#x27;, text: nhap }, { ai: &#x27;Trợ lý&#x27;, text: &#x27;&#x27;, tool: null }]);
+    const sua = (f) =&gt; setTin(t =&gt; t.map((m, i) =&gt; i === t.length - 1 ? f(m) : m));
+    for await (const p of mayChu(nhap, huy.current.signal))
+      sua(m =&gt; p.type === &#x27;tool&#x27; ? { ...m, tool: p.state } : { ...m, text: m.text + p.chu + &#x27; &#x27; });
+    setChay(false); setNhap(&#x27;&#x27;);
+  }
+  return &lt;div&gt;
+    &lt;ul aria-live=&quot;polite&quot; style={{ padding: 0, listStyle: &#x27;none&#x27; }}&gt;
+      {tin.map((m, i) =&gt; &lt;li key={i} style={{ margin: &#x27;8px 0&#x27; }}&gt;&lt;b&gt;{m.ai}:&lt;/b&gt;{&#x27; &#x27;}
+        {m.tool === &#x27;dang-chay&#x27; &amp;&amp; &lt;em&gt;Đang tìm sản phẩm...&lt;/em&gt;}
+        {m.tool === &#x27;xong&#x27; &amp;&amp; &lt;em&gt;Đã tìm xong. &lt;/em&gt;}{m.text}&lt;/li&gt;)}
+    &lt;/ul&gt;
+    &lt;form onSubmit={gui}&gt;
+      &lt;input aria-label=&quot;Tin nhắn&quot; value={nhap} onChange={e =&gt; setNhap(e.target.value)} /&gt;{&#x27; &#x27;}
+      {chay ? &lt;button type=&quot;button&quot; onClick={() =&gt; huy.current.abort()}&gt;Dừng&lt;/button&gt; : &lt;button&gt;Gửi&lt;/button&gt;}
+    &lt;/form&gt;
+  &lt;/div&gt;;
+}</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<h2 id="s4"><span class="n">4</span> Test không tốn tiền</h2>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// tra-loi.test.ts</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">generateText</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'ai'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">MockLanguageModelV4</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'ai/test'</span><span class="p">;</span>
+<span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">expect</span><span class="p">,</span><span class="w"> </span><span class="nx">it</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s1">'vitest'</span><span class="p">;</span>
+
+<span class="nx">it</span><span class="p">(</span><span class="s1">'dùng câu trả lời của mô hình'</span><span class="p">,</span><span class="w"> </span><span class="k">async</span><span class="w"> </span><span class="p">()</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">MockLanguageModelV4</span><span class="p">({</span>
+<span class="w">    </span><span class="nx">doGenerate</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">content</span><span class="o">:</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="kr">type</span><span class="o">:</span><span class="w"> </span><span class="s1">'text'</span><span class="p">,</span><span class="w"> </span><span class="nx">text</span><span class="o">:</span><span class="w"> </span><span class="s1">'Xin chào!'</span><span class="w"> </span><span class="p">}],</span>
+<span class="w">      </span><span class="nx">finishReason</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">unified</span><span class="o">:</span><span class="w"> </span><span class="s1">'stop'</span><span class="p">,</span><span class="w"> </span><span class="nx">raw</span><span class="o">:</span><span class="w"> </span><span class="kt">undefined</span><span class="w"> </span><span class="p">},</span>
+<span class="w">      </span><span class="nx">usage</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nx">inputTokens</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">total</span><span class="o">:</span><span class="w"> </span><span class="kt">3</span><span class="p">,</span><span class="w"> </span><span class="nx">noCache</span><span class="o">:</span><span class="w"> </span><span class="kt">3</span><span class="p">,</span><span class="w"> </span><span class="nx">cacheRead</span><span class="o">:</span><span class="w"> </span><span class="kt">undefined</span><span class="p">,</span><span class="w"> </span><span class="nx">cacheWrite</span><span class="o">:</span><span class="w"> </span><span class="kt">undefined</span><span class="w"> </span><span class="p">},</span>
+<span class="w">        </span><span class="nx">outputTokens</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">total</span><span class="o">:</span><span class="w"> </span><span class="kt">2</span><span class="p">,</span><span class="w"> </span><span class="nx">text</span><span class="o">:</span><span class="w"> </span><span class="kt">2</span><span class="p">,</span><span class="w"> </span><span class="nx">reasoning</span><span class="o">:</span><span class="w"> </span><span class="kt">undefined</span><span class="w"> </span><span class="p">},</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">      </span><span class="nx">warnings</span><span class="o">:</span><span class="w"> </span><span class="p">[],</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">  </span><span class="p">});</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">text</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">generateText</span><span class="p">({</span><span class="w"> </span><span class="nx">model</span><span class="p">,</span><span class="w"> </span><span class="nx">prompt</span><span class="o">:</span><span class="w"> </span><span class="s1">'Chào'</span><span class="w"> </span><span class="p">});</span>
+<span class="w">  </span><span class="nx">expect</span><span class="p">(</span><span class="nx">text</span><span class="p">).</span><span class="nx">toBe</span><span class="p">(</span><span class="s1">'Xin chào!'</span><span class="p">);</span>
+<span class="p">});</span>
+</pre></div>
+<p>Test này kiểm tra <strong>code của bạn</strong>. Chất lượng câu trả lời phải đo bằng bộ đánh giá riêng (xem bài Prompt Engineering).</p>
+<h2 id="s5"><span class="n">5</span> MCP: tool dùng chung</h2>
+<p><strong>Model Context Protocol</strong> là chuẩn mở để cung cấp tool và dữ liệu cho ứng dụng AI. Viết một MCP server cho hệ thống nội bộ thì nhiều ứng dụng (Claude, IDE, chatbot của bạn) cùng dùng được.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;m&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;m&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;m&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;m&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;m&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>Chatbot của bạn</b></div></div><div class="cl"><div class="nd k-blue" data-id="b" data-r="0"><b>Claude</b></div></div><div class="cl"><div class="nd k-blue" data-id="c" data-r="0"><b>IDE</b></div></div></div><div class="rw"><div class="cl"></div><div class="cl"><div class="nd k-violet" data-id="m" data-r="1"><b>MCP server</b><span>tra đơn, tìm tài liệu</span></div></div><div class="cl"></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="d" data-r="2"><b>Database</b></div></div><div class="cl"></div><div class="cl"><div class="nd k-green" data-id="e" data-r="2"><b>API nội bộ</b></div></div></div></div></div><figcaption><b>Hình 4.</b> Một server, nhiều ứng dụng AI cùng dùng</figcaption></figure>
+
+<p>Chỉ nối MCP server bạn tin tưởng: tool của nó chạy với quyền bạn cấp, và mô tả tool cũng là văn bản đi vào mô hình.</p>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Tin mảng <code>messages</code> từ trình duyệt: người dùng có thể sửa cả lượt của trợ lý. Với ứng dụng nghiêm túc, lưu lịch sử ở server và chỉ nhận tin mới.</li>
+<li>Quên <code>stopWhen</code>: mô hình gọi tool xong là dừng, không có câu trả lời cuối.</li>
+<li>Trả nguyên bảng 5.000 dòng từ tool: tốn token và loãng ngữ cảnh. Trả 5 đến 10 kết quả gọn.</li>
+<li>Chép code của phiên bản cũ: <code>system</code>, <code>stepCountIs</code>, <code>toUIMessageStreamResponse</code> đã đổi tên hoặc bị đánh dấu sắp bỏ ở bản 7.</li>
+<li>Tool có tác dụng phụ (huỷ đơn, gửi mail) chạy ngay: đặt bước xác nhận bằng <code>toolApproval</code>.</li>
+</ul>
+</div>
+<h2 id="s6"><span class="n">6</span> Làm từng bước: thêm tool cần người dùng đồng ý</h2>
+<h3 id="s6.1"><span class="n">6.1</span> Phân loại tool theo hậu quả</h3>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Loại</th>
+<th>Ví dụ</th>
+<th>Cách xử lý</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Chỉ đọc</td>
+<td>Tìm sản phẩm, tra đơn</td>
+<td>Chạy ngay</td>
+</tr>
+<tr>
+<td>Ghi, hoàn tác được</td>
+<td>Thêm vào giỏ</td>
+<td>Chạy ngay, hiện nút hoàn tác</td>
+</tr>
+<tr>
+<td>Không hoàn tác được</td>
+<td>Huỷ đơn, gửi mail, trả tiền</td>
+<td>Dừng lại hỏi người dùng</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="s6.2"><span class="n">6.2</span> Hiểu luồng xác nhận</h3>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Tool nguy hiểm dừng lại giữa chừng" viewBox="0 0 672 370"><defs><marker id="g5" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b5" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v5" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="84.0" y1="36" x2="84.0" y2="370" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="9.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="84.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Người dùng</text><line x1="252.0" y1="36" x2="252.0" y2="370" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="177.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="252.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">useChat</text><line x1="420.0" y1="36" x2="420.0" y2="370" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="345.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="420.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">/api/chat</text><line x1="588.0" y1="36" x2="588.0" y2="370" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="513.0" y="8" width="150" height="28" rx="6" fill="var(--amber-b)" stroke="var(--amber)" stroke-width="1.4"/><text x="588.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--amber)" text-anchor="middle">Mô hình</text><g class="st"><text x="168.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">&quot;Huỷ đơn 42 giúp mình&quot;</text><line x1="85.0" y1="70" x2="250.0" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b5)"/></g><g class="st"><text x="336.0" y="90" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">gửi hội thoại</text><line x1="253.0" y1="95" x2="418.0" y2="95" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b5)"/></g><g class="st"><text x="504.0" y="115" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">bước 1</text><line x1="421.0" y1="120" x2="586.0" y2="120" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b5)"/></g><g class="st"><text x="504.0" y="140" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">gọi huyDon(42)</text><line x1="587.0" y1="145" x2="422.0" y2="145" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g5)"/></g><g class="st"><text x="336.0" y="165" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">cần duyệt, chưa chạy gì cả</text><line x1="419.0" y1="170" x2="254.0" y2="170" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g5)"/></g><g class="st"><text x="168.0" y="190" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">hộp thoại &quot;Huỷ đơn 42,</text><text x="168.0" y="202" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">450.000 đồng?&quot;</text><line x1="251.0" y1="207" x2="86.0" y2="207" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g5)"/></g><g class="st"><text x="168.0" y="227" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">bấm Đồng ý</text><line x1="85.0" y1="232" x2="250.0" y2="232" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b5)"/></g><g class="st"><text x="336.0" y="252" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">gửi lại kèm câu trả lời</text><text x="336.0" y="264" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">duyệt</text><line x1="253.0" y1="269" x2="418.0" y2="269" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b5)"/></g><g class="st"><path d="M420.0 282h18v14h-13" fill="none" stroke="var(--violet)" stroke-width="1.4" marker-end="url(#v5)"/><text x="445.0" y="287" font-size="10.8" fill="var(--violet)" text-anchor="start" class="h">kiểm tra đơn thuộc người này, rồi mới</text><text x="445.0" y="299" font-size="10.8" fill="var(--violet)" text-anchor="start" class="h">huỷ</text></g><g class="st"><text x="504.0" y="323" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">kết quả</text><line x1="421.0" y1="328" x2="586.0" y2="328" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b5)"/></g><g class="st"><text x="336.0" y="348" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">&quot;Đơn 42 đã được huỷ.&quot;</text><line x1="587.0" y1="353" x2="86.0" y2="353" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g5)"/></g></svg></div><figcaption><b>Hình 5.</b> Tool nguy hiểm dừng lại giữa chừng</figcaption></figure>
+
+<h3 id="s6.3"><span class="n">6.3</span> Hiển thị đúng thứ sẽ xảy ra</h3>
+<p>Hộp thoại phải lấy số tiền và tên đơn từ <strong>database của bạn</strong>, không lấy từ câu chữ mô hình viết ra. Người dùng duyệt dựa trên dữ liệu thật.</p>
+<h3 id="s6.4"><span class="n">6.4</span> Kiểm tra quyền lần nữa ở server</h3>
+<p>Nút Đồng ý nằm trên trình duyệt nên có thể bị giả mạo. Hàm <code>execute</code> vẫn phải tự kiểm tra đơn có thuộc về phiên đăng nhập hay không, giống hệt một API bình thường. Xem lại nguyên tắc ở bài <a href="32-rbac.html">Role-Based Access Control (RBAC)</a>.</p>
+<h3 id="s6.5"><span class="n">6.5</span> Lưu hội thoại ở server</h3>
+<p>Sau khi luồng kết thúc, lưu cả danh sách <code>parts</code>, không chỉ lưu chữ. Mở lại cuộc trò chuyện mà thiếu phần tool thì mô hình không hiểu mình đã làm gì.</p>
+<h3 id="s6.6"><span class="n">6.6</span> Viết ba test</h3>
+<p>Dùng mô hình giả ở mục trên: người dùng từ chối thì đơn không đổi; đơn của người khác thì bị chặn; bấm đồng ý hai lần thì chỉ huỷ một lần.</p>
+<h2 id="s7"><span class="n">7</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Dựng chat trên, lưu hội thoại vào PostgreSQL.</li>
+<li>Thêm tool <code>huyDon</code> cần người dùng bấm xác nhận.</li>
+<li>Đổi sang nhà cung cấp khác và so 20 câu trả lời.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>Có bắt buộc dùng Next.js?</strong> Không. Core chạy với Express, Hono, Fastify; UI có bản cho React, Vue, Svelte, Angular.</p>
+</div>
+<h2 id="s8"><span class="n">8</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Lý do tốt nhất để dùng AI SDK thay cho SDK chính hãng?</legend><button type="button" data-ok="0">Trả lời thông minh hơn</button><button type="button" data-ok="1">Cần giao diện chat trên web và muốn dễ đổi nhà cung cấp</button><button type="button" data-ok="0">Miễn phí tiền token</button><p class="why" hidden>Chất lượng do mô hình quyết định, SDK chỉ là lớp nối.</p></fieldset><fieldset><legend>Mô hình gọi tool xong thì cuộc trò chuyện im bặt. Thiếu gì?</legend><button type="button" data-ok="1"><code>stopWhen</code> cho phép chạy thêm bước</button><button type="button" data-ok="0"><code>useState</code></button><button type="button" data-ok="0">CORS</button><p class="why" hidden>Mặc định dừng sau một bước, nên không có lượt để viết câu trả lời cuối.</p></fieldset><fieldset><legend>Có nên tin mảng <code>messages</code> mà trình duyệt gửi lên?</legend><button type="button" data-ok="0">Có, vì do <code>useChat</code> tạo ra</button><button type="button" data-ok="1">Không, người dùng sửa được cả lượt của trợ lý</button><button type="button" data-ok="0">Chỉ tin tin nhắn đầu tiên</button><p class="why" hidden>Với dữ liệu quan trọng, hãy lưu lịch sử ở server và chỉ nhận tin nhắn mới.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://ai-sdk.dev/docs">ai-sdk.dev</a>, <a target="_blank" rel="noopener" href="https://ai-sdk.dev/docs/migration-guides">Hướng dẫn nâng cấp lên 7</a>, <a target="_blank" rel="noopener" href="https://modelcontextprotocol.io">modelcontextprotocol.io</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="82-llm-apis.html"><span>Bài trước</span><b>LLM APIs</b></a><a class="nx" href="84-prompt-engineering.html"><span>Bài tiếp theo</span><b>Prompt Engineering</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

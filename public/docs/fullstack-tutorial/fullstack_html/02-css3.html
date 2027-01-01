@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSS3 | Full-stack tutorial</title>
+<meta name="description" content="Trình bày giao diện: cascade, box model, Flexbox, Grid và responsive">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s1" data-n="2">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">1.2 CSS3</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">1. Programming Languages, ngôn ngữ lập trình</p><h1>CSS3</h1><p class="vi">Trình bày giao diện: cascade, box model, Flexbox, Grid và responsive</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="01-html5.html" data-n="1">HTML5</a></li><li><a href="02-css3.html" aria-current=page data-n="2">CSS3</a></li><li><a href="03-javascript.html" data-n="3">JavaScript</a></li><li><a href="04-typescript.html" data-n="4">TypeScript</a></li><li><a href="05-python.html" data-n="5">Python</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Một luật CSS hoạt động thế nào</a></li><li><a href="#s2">Box model</a></li><li><a href="#s3">Flexbox và Grid</a></li><li><a href="#s4">Biến, nesting và màu</a></li><li><a href="#s5">Responsive</a></li><li><a href="#s6">Mô phỏng: vì sao chữ này lại màu xanh</a></li><li><a href="#s7">Làm từng bước: thẻ sản phẩm tự thích nghi</a></li><li><a href="#s8">Thực hành và ôn tập</a></li><li><a href="#s9">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Layout</div><div class="lf"><span>Flexbox: một chiều</span><span>Grid: hai chiều</span><span>Position, z-index</span></div></div><div class="br k-rose"><div class="bl">Responsive</div><div class="lf"><span>Media query</span><span>Container query</span><span><code>clamp()</code>, rem, %</span></div></div><div class="br k-teal"><div class="bl">Hiện đại</div><div class="lf"><span>Biến <code>--ten</code></span><span>Nesting</span><span>Transition, animation</span></div></div></div><div class="ct">CSS</div><div class="sd r"><div class="br k-blue"><div class="bl">Cascade</div><div class="lf"><span>Specificity</span><span>Kế thừa (inheritance)</span><span><code>@layer</code> xếp lớp ưu tiên</span></div></div><div class="br k-green"><div class="bl">Selector</div><div class="lf"><span>class, id, thuộc tính</span><span><code>:hover</code>, <code>:focus-visible</code></span><span><code>:has()</code>, <code>:is()</code></span></div></div><div class="br k-violet"><div class="bl">Box model</div><div class="lf"><span>content, padding</span><span>border, margin</span><span><code>box-sizing: border-box</code></span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: CSS</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Một luật CSS hoạt động thế nào</h2>
+<p>CSS gồm các luật: <strong>selector</strong> chọn phần tử, <strong>khai báo</strong> đặt giá trị cho thuộc tính. Cái tên "CSS3" là cách gọi quen miệng; từ lâu CSS được chia thành nhiều module phát triển riêng (Grid, Flexbox, Color...), không còn phiên bản tổng.</p>
+<p>Khi nhiều luật cùng nhắm vào một phần tử, trình duyệt chọn người thắng theo thứ tự:</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>1. Nguồn gốc</b><span><code>!important</code>, tác giả, trình duyệt</span></div></div><div class="cl"><div class="nd k-blue" data-id="b" data-r="0"><b>2. Layer</b><span>layer khai báo sau thắng</span></div></div><div class="cl"><div class="nd k-blue" data-id="c" data-r="0"><b>3. Specificity</b><span>id &gt; class &gt; thẻ</span></div></div><div class="cl"><div class="nd k-blue" data-id="d" data-r="0"><b>4. Thứ tự</b><span>luật viết sau thắng</span></div></div></div></div></div><figcaption><b>Hình 2.</b> Cascade chọn giá trị thắng cuộc: chỉ khi hoà mới xét bước kế tiếp</figcaption></figure>
+
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Selector</th>
+<th>Specificity (id, class, thẻ)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>p</code></td>
+<td>0, 0, 1</td>
+</tr>
+<tr>
+<td><code>.card p</code></td>
+<td>0, 1, 1</td>
+</tr>
+<tr>
+<td><code>.card .title:hover</code></td>
+<td>0, 3, 0</td>
+</tr>
+<tr>
+<td><code>#menu a</code></td>
+<td>1, 0, 1</td>
+</tr>
+</tbody>
+</table></div>
+<p>Giữ specificity thấp (ưu tiên một class) để sau này dễ ghi đè. Cần <code>!important</code> thường là dấu hiệu cấu trúc CSS đang có vấn đề.</p>
+<h2 id="s2"><span class="n">2</span> Box model</h2>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Mỗi phần tử là một chiếc hộp bốn lớp" viewBox="0 0 672 190"><g text-anchor="middle" font-size="11.5" font-weight="700">
+<rect x="40" y="6" width="330" height="178" fill="var(--amber-b)" stroke="var(--amber)" stroke-dasharray="5 3"/><text x="205" y="22" fill="var(--amber)">margin (khoảng cách bên ngoài)</text>
+<rect x="66" y="30" width="278" height="130" fill="var(--violet-s)"/><text x="205" y="44" fill="#fff">border</text>
+<rect x="76" y="50" width="258" height="100" fill="var(--green-b)"/><text x="205" y="66" fill="var(--green)">padding</text>
+<rect x="106" y="76" width="198" height="50" fill="var(--blue-b)" stroke="var(--blue)"/><text x="205" y="106" fill="var(--blue)">content</text></g>
+<g font-size="11.5" fill="var(--ink)"><text x="400" y="40" font-weight="700">width: 200px; padding: 20px; border: 5px</text>
+<text x="400" y="68">content-box (mặc định):</text><text x="400" y="85" fill="var(--red)" font-weight="700">rộng thật = 200 + 40 + 10 = 250px</text>
+<text x="400" y="118">border-box:</text><text x="400" y="135" fill="var(--green)" font-weight="700">rộng thật = 200px, content còn 150px</text></g></svg></div><figcaption><b>Hình 3.</b> Mỗi phần tử là một chiếc hộp bốn lớp</figcaption></figure>
+
+<div class="code"><div class="cb"><span>css</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="o">*,</span><span class="w"> </span><span class="o">*</span><span class="p">::</span><span class="nd">before</span><span class="o">,</span><span class="w"> </span><span class="o">*</span><span class="p">::</span><span class="nd">after</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">box-sizing</span><span class="p">:</span><span class="w"> </span><span class="kc">border-box</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</pre></div>
+<p>Gần như dự án nào cũng mở đầu bằng dòng trên. Lưu ý margin dọc của hai khối kề nhau <strong>gộp lại</strong> (lấy số lớn hơn); dùng <code>gap</code> trong Flexbox/Grid thì không gặp chuyện này.</p>
+<h2 id="s3"><span class="n">3</span> Flexbox và Grid</h2>
+<p><strong>Flexbox</strong> xếp phần tử theo một trục, hợp với thanh menu hay nhóm nút. <strong>Grid</strong> kiểm soát cả hàng lẫn cột, hợp với bố cục trang và lưới thẻ.</p>
+<div class="code"><div class="cb"><span>css</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">.</span><span class="nc">toolbar</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">display</span><span class="p">:</span><span class="w"> </span><span class="kc">flex</span><span class="p">;</span>
+<span class="w">  </span><span class="k">justify-content</span><span class="p">:</span><span class="w"> </span><span class="kc">space-between</span><span class="p">;</span><span class="w"> </span><span class="c">/* theo trục chính */</span>
+<span class="w">  </span><span class="k">align-items</span><span class="p">:</span><span class="w"> </span><span class="kc">center</span><span class="p">;</span><span class="w">            </span><span class="c">/* theo trục phụ */</span>
+<span class="w">  </span><span class="k">gap</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="kt">rem</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="p">.</span><span class="nc">cards</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">display</span><span class="p">:</span><span class="w"> </span><span class="k">grid</span><span class="p">;</span>
+<span class="w">  </span><span class="k">grid-template-columns</span><span class="p">:</span><span class="w"> </span><span class="nf">repeat</span><span class="p">(</span><span class="kc">auto</span><span class="nv">-fit</span><span class="p">,</span><span class="w"> </span><span class="nf">minmax</span><span class="p">(</span><span class="mi">16</span><span class="kt">rem</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="n">fr</span><span class="p">));</span>
+<span class="w">  </span><span class="k">gap</span><span class="p">:</span><span class="w"> </span><span class="mf">1.5</span><span class="kt">rem</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="p">.</span><span class="nc">page</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">display</span><span class="p">:</span><span class="w"> </span><span class="k">grid</span><span class="p">;</span>
+<span class="w">  </span><span class="k">grid-template</span><span class="p">:</span>
+<span class="w">    </span><span class="s2">"header header"</span><span class="w"> </span><span class="kc">auto</span>
+<span class="w">    </span><span class="s2">"nav    main"</span><span class="w">   </span><span class="mi">1</span><span class="n">fr</span>
+<span class="w">    </span><span class="s2">"footer footer"</span><span class="w"> </span><span class="kc">auto</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">14</span><span class="kt">rem</span><span class="w"> </span><span class="mi">1</span><span class="n">fr</span><span class="p">;</span>
+<span class="w">  </span><span class="k">min-height</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="n">dvh</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="p">.</span><span class="nc">page</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="nt">header</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">grid-area</span><span class="p">:</span><span class="w"> </span><span class="n">header</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</pre></div>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Trái: Flexbox xếp theo một trục. Phải: grid-template vẽ bố cục hai chiều" viewBox="0 0 672 170"><g font-size="11" font-weight="700" text-anchor="middle">
+<rect x="10" y="26" width="310" height="60" rx="6" fill="none" stroke="var(--gray)" stroke-dasharray="4 3"/>
+<rect x="20" y="36" width="70" height="40" rx="5" fill="var(--blue-s)"/><rect x="200" y="36" width="50" height="40" rx="5" fill="var(--blue-s)"/><rect x="260" y="36" width="50" height="40" rx="5" fill="var(--blue-s)"/>
+<text x="55" y="60" fill="#fff">Logo</text><text x="225" y="60" fill="#fff">Nút 1</text><text x="285" y="60" fill="#fff">Nút 2</text>
+<path d="M20 112H306" stroke="var(--red)" stroke-width="1.6"/><path d="M306 107l10 5l-10 5z" fill="var(--red)"/><text x="165" y="130" fill="var(--red)">trục chính: justify-content</text>
+<rect x="360" y="10" width="302" height="32" rx="5" fill="var(--green-s)"/><text x="511" y="30" fill="#fff">header</text>
+<rect x="360" y="48" width="80" height="74" rx="5" fill="var(--violet-s)"/><text x="400" y="89" fill="#fff">nav</text>
+<rect x="446" y="48" width="216" height="74" rx="5" fill="var(--blue-b)" stroke="var(--blue)"/><text x="554" y="89" fill="var(--blue)">main (1fr)</text>
+<rect x="360" y="128" width="302" height="32" rx="5" fill="var(--gray-s)"/><text x="511" y="148" fill="#fff">footer</text></g></svg></div><figcaption><b>Hình 4.</b> Trái: Flexbox xếp theo một trục. Phải: grid-template vẽ bố cục hai chiều</figcaption></figure>
+
+
+<section class="play pv" data-k="html"><div class="ph"><b>Đổi flex-wrap, gap, justify-content hoặc bật Grid để thấy khác biệt</b><span>Sửa code, kết quả cập nhật ngay</span></div><div class="pb"><textarea id="play2" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="26">&lt;style&gt;
+  .khung {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: flex-start;
+
+    /* Bỏ chú thích hai dòng dưới để chuyển sang Grid */
+    /* display: grid; */
+    /* grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); */
+  }
+  .the {
+    flex: 1 1 120px;
+    padding: 18px;
+    border-radius: 8px;
+    background: #2364b8;
+    color: #fff;
+  }
+&lt;/style&gt;
+&lt;div class=&quot;khung&quot;&gt;
+  &lt;div class=&quot;the&quot;&gt;1&lt;/div&gt;
+  &lt;div class=&quot;the&quot;&gt;2&lt;/div&gt;
+  &lt;div class=&quot;the&quot;&gt;3&lt;/div&gt;
+  &lt;div class=&quot;the&quot;&gt;4&lt;/div&gt;
+  &lt;div class=&quot;the&quot;&gt;5&lt;/div&gt;
+&lt;/div&gt;</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<p>Ở Flexbox, các thẻ ở hàng cuối <strong>giãn ra</strong> lấp chỗ trống. Ở Grid, chúng vẫn thẳng cột với hàng trên. Đó là khác biệt dễ nhận ra nhất khi làm lưới sản phẩm.</p>
+<h2 id="s4"><span class="n">4</span> Biến, nesting và màu</h2>
+<div class="code"><div class="cb"><span>css</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">:</span><span class="nd">root</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nv">--brand</span><span class="p">:</span><span class="w"> </span><span class="nf">oklch</span><span class="p">(</span><span class="mi">58</span><span class="kt">%</span><span class="w"> </span><span class="mf">0.13</span><span class="w"> </span><span class="mi">165</span><span class="p">);</span>
+<span class="w">  </span><span class="nv">--space</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="kt">rem</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="p">.</span><span class="nc">button</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">padding</span><span class="p">:</span><span class="w"> </span><span class="nb">calc</span><span class="p">(</span><span class="nf">var</span><span class="p">(</span><span class="nv">--space</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="nf">var</span><span class="p">(</span><span class="nv">--space</span><span class="p">);</span>
+<span class="w">  </span><span class="k">background</span><span class="p">:</span><span class="w"> </span><span class="nf">var</span><span class="p">(</span><span class="nv">--brand</span><span class="p">);</span>
+<span class="w">  </span><span class="k">color</span><span class="p">:</span><span class="w"> </span><span class="kc">white</span><span class="p">;</span>
+<span class="w">  </span><span class="k">transition</span><span class="p">:</span><span class="w"> </span><span class="k">background</span><span class="w"> </span><span class="mi">150</span><span class="kt">ms</span><span class="w"> </span><span class="kc">ease</span><span class="p">;</span>
+
+<span class="w">  </span><span class="err">&amp;:hover</span><span class="w"> </span><span class="err">{</span><span class="w"> </span><span class="k">background</span><span class="p">:</span><span class="w"> </span><span class="nf">color-mix</span><span class="p">(</span><span class="n">in</span><span class="w"> </span><span class="n">oklch</span><span class="p">,</span><span class="w"> </span><span class="nf">var</span><span class="p">(</span><span class="nv">--brand</span><span class="p">),</span><span class="w"> </span><span class="kc">black</span><span class="w"> </span><span class="mi">12</span><span class="kt">%</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="o">&amp;</span><span class="p">:</span><span class="nd">focus-visible</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">outline</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="kt">px</span><span class="w"> </span><span class="kc">solid</span><span class="w"> </span><span class="nf">var</span><span class="p">(</span><span class="nv">--brand</span><span class="p">);</span><span class="w"> </span><span class="k">outline-offset</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="kt">px</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="err">}</span>
+<span class="p">@</span><span class="k">media</span><span class="w"> </span><span class="o">(</span><span class="nt">prefers-reduced-motion</span><span class="o">:</span><span class="w"> </span><span class="nt">reduce</span><span class="o">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="o">*</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">transition</span><span class="p">:</span><span class="w"> </span><span class="kc">none</span><span class="p">;</span><span class="w"> </span><span class="k">animation</span><span class="p">:</span><span class="w"> </span><span class="kc">none</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+<p>Biến CSS được kế thừa và đổi được lúc chạy, nên rất hợp để làm dark mode: chỉ cần gán lại biến trong <code>@media (prefers-color-scheme: dark)</code>.</p>
+<h2 id="s5"><span class="n">5</span> Responsive</h2>
+<div class="code"><div class="cb"><span>css</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="nt">h1</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">font-size</span><span class="p">:</span><span class="w"> </span><span class="nf">clamp</span><span class="p">(</span><span class="mf">1.75</span><span class="kt">rem</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="kt">rem</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">3</span><span class="kt">vw</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="kt">rem</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+
+<span class="p">.</span><span class="nc">sidebar</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">display</span><span class="p">:</span><span class="w"> </span><span class="kc">none</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="p">@</span><span class="k">media</span><span class="w"> </span><span class="o">(</span><span class="nt">min-width</span><span class="o">:</span><span class="w"> </span><span class="nt">60rem</span><span class="o">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">.</span><span class="nc">sidebar</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">display</span><span class="p">:</span><span class="w"> </span><span class="kc">block</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+
+<span class="p">.</span><span class="nc">card-wrap</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">container-type</span><span class="p">:</span><span class="w"> </span><span class="kc">inline</span><span class="o">-</span><span class="n">size</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="p">@</span><span class="k">container</span><span class="w"> </span><span class="o">(</span><span class="nt">min-width</span><span class="o">:</span><span class="w"> </span><span class="nt">28rem</span><span class="o">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="p">.</span><span class="nc">card</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">display</span><span class="p">:</span><span class="w"> </span><span class="k">grid</span><span class="p">;</span><span class="w"> </span><span class="k">grid-template-columns</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="kt">rem</span><span class="w"> </span><span class="mi">1</span><span class="n">fr</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+<p>Media query hỏi kích thước <strong>màn hình</strong>, container query hỏi kích thước <strong>khung chứa</strong>. Container query giúp một component tự thích nghi dù đặt ở cột hẹp hay cột rộng.</p>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li><code>z-index</code> không có tác dụng: phần tử chưa có <code>position</code> (hoặc không phải flex/grid item), hoặc bị kẹt trong stacking context của cha.</li>
+<li><code>height: 100%</code> không ăn: phần tử cha chưa có chiều cao xác định.</li>
+<li>Nội dung dài làm vỡ flex/grid: thêm <code>min-width: 0</code> cho phần tử con.</li>
+<li>Xoá <code>outline</code> mà không thay thế: người dùng bàn phím không biết mình đang ở đâu.</li>
+</ul>
+</div>
+<h2 id="s6"><span class="n">6</span> Mô phỏng: vì sao chữ này lại màu xanh</h2>
+
+<figure class="trf"><div class="fs"><div class="trace" data-s="[{&quot;l&quot;: [1, 2, 3, 4], &quot;v&quot;: [[&quot;gray (0,0,1)&quot;, &quot;black (0,1,1)&quot;, &quot;green (0,2,0)&quot;, &quot;red (0,1,1)&quot;], [&quot;Có khớp phần tử không?&quot;], [&quot;Cả 4 cùng khớp&quot;]], &quot;t&quot;: &quot;Phần tử là &lt;code&gt;&amp;lt;p class=&amp;quot;noi-bat&amp;quot;&amp;gt;&lt;/code&gt; nằm trong &lt;code&gt;&amp;lt;div class=&amp;quot;bai&amp;quot;&amp;gt;&lt;/code&gt;.&quot;}, {&quot;l&quot;: [1, 2, 3, 4], &quot;v&quot;: [[&quot;gray (0,0,1)&quot;, &quot;black (0,1,1)&quot;, &quot;green (0,2,0)&quot;, &quot;red (0,1,1)&quot;], [&quot;Nguồn gốc và layer&quot;], [&quot;Hoà&quot;]], &quot;t&quot;: &quot;Tất cả đều do tác giả viết, không có &lt;code&gt;!important&lt;/code&gt;, không nằm trong &lt;code&gt;@layer&lt;/code&gt;.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;green (0,2,0)&quot;], [&quot;Specificity&quot;], [&quot;(0,2,0) cao nhất&quot;]], &quot;t&quot;: &quot;So cột id trước, rồi class, rồi thẻ. Hai class thắng một class cộng một thẻ.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;green (0,2,0)&quot;], [&quot;Thứ tự viết&quot;], [&quot;Không cần xét&quot;]], &quot;t&quot;: &quot;Luật &lt;code&gt;red&lt;/code&gt; viết sau cùng nhưng thua từ bước trước. Thứ tự chỉ quyết định khi specificity bằng nhau.&quot;}]"><pre class="tc hl"><span class="ln" data-n="1"><i>1</i><span class="nt">p</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">color</span><span class="p">:</span><span class="w"> </span><span class="kc">gray</span><span class="p">;</span><span class="w"> </span><span class="p">}</span></span><span class="ln" data-n="2"><i>2</i><span class="p">.</span><span class="nc">bai</span><span class="w"> </span><span class="nt">p</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">color</span><span class="p">:</span><span class="w"> </span><span class="kc">black</span><span class="p">;</span><span class="w"> </span><span class="p">}</span></span><span class="ln" data-n="3"><i>3</i><span class="p">.</span><span class="nc">bai</span><span class="w"> </span><span class="p">.</span><span class="nc">noi-bat</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">color</span><span class="p">:</span><span class="w"> </span><span class="kc">green</span><span class="p">;</span><span class="w"> </span><span class="p">}</span></span><span class="ln" data-n="4"><i>4</i><span class="nt">p</span><span class="p">.</span><span class="nc">noi-bat</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">color</span><span class="p">:</span><span class="w"> </span><span class="kc">red</span><span class="p">;</span><span class="w"> </span><span class="p">}</span></span></pre><div class="tg" style="--n:3"><div class="tcl k-blue"><h4>Luật còn lại</h4><div class="tv"></div></div><div class="tcl k-green"><h4>Tiêu chí đang xét</h4><div class="tv"></div></div><div class="tcl k-violet"><h4>Kết quả</h4><div class="tv"></div></div></div><p class="tn" aria-live="polite"></p><div class="ctl"><button type="button" data-a="p">Bước trước</button><button type="button" data-a="n" class="pri">Bước tiếp</button><span class="tk"></span></div></div></div><figcaption><b>Hình 5.</b> Cascade loại dần các luật cho đến khi còn một</figcaption></figure>
+
+<h2 id="s7"><span class="n">7</span> Làm từng bước: thẻ sản phẩm tự thích nghi</h2>
+<h3 id="s7.1"><span class="n">7.1</span> Đặt nền cho cả trang</h3>
+<div class="code"><div class="cb"><span>css</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="o">*,</span><span class="w"> </span><span class="o">*</span><span class="p">::</span><span class="nd">before</span><span class="o">,</span><span class="w"> </span><span class="o">*</span><span class="p">::</span><span class="nd">after</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">box-sizing</span><span class="p">:</span><span class="w"> </span><span class="kc">border-box</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="p">:</span><span class="nd">root</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">color-scheme</span><span class="p">:</span><span class="w"> </span><span class="n">light</span><span class="w"> </span><span class="n">dark</span><span class="p">;</span>
+<span class="w">  </span><span class="nv">--nen</span><span class="p">:</span><span class="w"> </span><span class="nf">light-dark</span><span class="p">(</span><span class="mh">#ffffff</span><span class="p">,</span><span class="w"> </span><span class="mh">#12171d</span><span class="p">);</span>
+<span class="w">  </span><span class="nv">--chu</span><span class="p">:</span><span class="w"> </span><span class="nf">light-dark</span><span class="p">(</span><span class="mh">#16202a</span><span class="p">,</span><span class="w"> </span><span class="mh">#e6edf3</span><span class="p">);</span>
+<span class="w">  </span><span class="nv">--nhan</span><span class="p">:</span><span class="w"> </span><span class="nf">light-dark</span><span class="p">(</span><span class="mh">#0b7f63</span><span class="p">,</span><span class="w"> </span><span class="mh">#66cfae</span><span class="p">);</span>
+<span class="p">}</span>
+<span class="nt">body</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">margin</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="k">background</span><span class="p">:</span><span class="w"> </span><span class="nf">var</span><span class="p">(</span><span class="nv">--nen</span><span class="p">);</span><span class="w"> </span><span class="k">color</span><span class="p">:</span><span class="w"> </span><span class="nf">var</span><span class="p">(</span><span class="nv">--chu</span><span class="p">);</span><span class="w"> </span><span class="k">font</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="kt">rem</span><span class="o">/</span><span class="mf">1.6</span><span class="w"> </span><span class="n">system-ui</span><span class="p">,</span><span class="w"> </span><span class="kc">sans-serif</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="nt">img</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">max-width</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="kt">%</span><span class="p">;</span><span class="w"> </span><span class="k">height</span><span class="p">:</span><span class="w"> </span><span class="kc">auto</span><span class="p">;</span><span class="w"> </span><span class="k">display</span><span class="p">:</span><span class="w"> </span><span class="kc">block</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</pre></div>
+<p>Hàm <code>light-dark()</code> chọn màu theo <code>color-scheme</code>, nên chế độ tối chỉ cần khai báo một lần.</p>
+<h3 id="s7.2"><span class="n">7.2</span> Tạo lưới không cần media query</h3>
+<div class="code"><div class="cb"><span>css</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">.</span><span class="nc">luoi</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">display</span><span class="p">:</span><span class="w"> </span><span class="k">grid</span><span class="p">;</span>
+<span class="w">  </span><span class="k">grid-template-columns</span><span class="p">:</span><span class="w"> </span><span class="nf">repeat</span><span class="p">(</span><span class="kc">auto</span><span class="nv">-fill</span><span class="p">,</span><span class="w"> </span><span class="nf">minmax</span><span class="p">(</span><span class="nf">min</span><span class="p">(</span><span class="mi">16</span><span class="kt">rem</span><span class="p">,</span><span class="w"> </span><span class="mi">100</span><span class="kt">%</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="n">fr</span><span class="p">));</span>
+<span class="w">  </span><span class="k">gap</span><span class="p">:</span><span class="w"> </span><span class="mf">1.5</span><span class="kt">rem</span><span class="p">;</span>
+<span class="p">}</span>
+</pre></div>
+<p><code>min(16rem, 100%)</code> ngăn thẻ tràn ra ngoài khi màn hình hẹp hơn 16rem.</p>
+<h3 id="s7.3"><span class="n">7.3</span> Để thẻ tự đổi bố cục theo chỗ đứng</h3>
+<div class="code"><div class="cb"><span>css</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="p">.</span><span class="nc">o</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">container-type</span><span class="p">:</span><span class="w"> </span><span class="kc">inline</span><span class="o">-</span><span class="n">size</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="p">.</span><span class="nc">the</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">display</span><span class="p">:</span><span class="w"> </span><span class="k">grid</span><span class="p">;</span><span class="w"> </span><span class="k">gap</span><span class="p">:</span><span class="w"> </span><span class="mf">.75</span><span class="kt">rem</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="p">@</span><span class="k">container</span><span class="w"> </span><span class="o">(</span><span class="nt">min-width</span><span class="o">:</span><span class="w"> </span><span class="nt">26rem</span><span class="o">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="p">.</span><span class="nc">the</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">grid-template-columns</span><span class="p">:</span><span class="w"> </span><span class="mi">9</span><span class="kt">rem</span><span class="w"> </span><span class="mi">1</span><span class="n">fr</span><span class="p">;</span><span class="w"> </span><span class="k">align-items</span><span class="p">:</span><span class="w"> </span><span class="kc">center</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+<h3 id="s7.4"><span class="n">7.4</span> Hoàn thiện trạng thái tương tác</h3>
+<p>Thêm <code>:hover</code>, <code>:focus-visible</code> và <code>:disabled</code> cho nút. Mở DevTools, bật mô phỏng <code>prefers-color-scheme: dark</code> để kiểm tra độ tương phản ở cả hai nền. Xem cách làm trong bài <a href="55-chrome-devtools.html">Chrome DevTools</a>.</p>
+<h2 id="s8"><span class="n">8</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Dựng lưới sản phẩm 1 cột trên điện thoại, 4 cột trên desktop mà <strong>không dùng</strong> media query.</li>
+<li>Căn giữa một khối cả hai chiều bằng Grid. Gợi ý: <code>display: grid; place-items: center</code>.</li>
+<li>Thêm dark mode chỉ bằng cách đổi biến CSS.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong><code>rem</code> khác <code>em</code>?</strong> <code>rem</code> tính theo cỡ chữ của <code>&lt;html&gt;</code>, <code>em</code> tính theo cỡ chữ của chính phần tử nên dễ bị nhân dồn khi lồng nhau.</p>
+<p><strong>Khi nào chọn Grid thay Flexbox?</strong> Khi cần canh thẳng cả hàng và cột, hoặc khi bố cục quyết định vị trí chứ không phải nội dung.</p>
+</div>
+<h2 id="s9"><span class="n">9</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend><code>width: 300px; padding: 20px; border: 2px solid</code> với <code>box-sizing: border-box</code>. Phần tử rộng bao nhiêu?</legend><button type="button" data-ok="0">344px</button><button type="button" data-ok="1">300px</button><button type="button" data-ok="0">340px</button><p class="why" hidden><code>border-box</code> tính cả padding và border vào <code>width</code>. Phần nội dung còn 300 - 40 - 4 = 256px.</p></fieldset><fieldset><legend>Muốn một component đổi bố cục theo bề rộng của cột chứa nó, dùng gì?</legend><button type="button" data-ok="0"><code>@media (min-width)</code></button><button type="button" data-ok="1"><code>@container (min-width)</code></button><button type="button" data-ok="0"><code>@supports</code></button><p class="why" hidden>Media query chỉ biết kích thước màn hình. Container query đo khung chứa có khai báo <code>container-type</code>.</p></fieldset><fieldset><legend>Phần tử con của flex chứa một chuỗi rất dài làm vỡ bố cục. Cách sửa đúng?</legend><button type="button" data-ok="1">Thêm <code>min-width: 0</code> cho phần tử con</button><button type="button" data-ok="0">Thêm <code>z-index: 1</code></button><button type="button" data-ok="0">Đổi <code>rem</code> sang <code>px</code></button><p class="why" hidden>Flex item mặc định có <code>min-width: auto</code>, nên không chịu nhỏ hơn nội dung của nó.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://developer.mozilla.org/en-US/docs/Web/CSS">MDN CSS</a>, <a target="_blank" rel="noopener" href="https://web.dev/learn/css">web.dev Learn CSS</a>, <a target="_blank" rel="noopener" href="https://web.dev/baseline">Baseline</a> để tra mức hỗ trợ của trình duyệt.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="01-html5.html"><span>Bài trước</span><b>HTML5</b></a><a class="nx" href="03-javascript.html"><span>Bài tiếp theo</span><b>JavaScript (ES6+)</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

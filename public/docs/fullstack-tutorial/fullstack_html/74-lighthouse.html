@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lighthouse | Full-stack tutorial</title>
+<meta name="description" content="Chấm điểm trang web tự động: hiệu năng, tiếp cận, SEO và cách đọc báo cáo đúng">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s11" data-n="74">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">11.1 Lighthouse</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">11. Performance &amp; Monitoring, hiệu năng và giám sát</p><h1>Lighthouse</h1><p class="vi">Chấm điểm trang web tự động: hiệu năng, tiếp cận, SEO và cách đọc báo cáo đúng</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="74-lighthouse.html" aria-current=page data-n="74">Lighthouse</a></li><li><a href="75-core-web-vitals.html" data-n="75">Web Vitals</a></li><li><a href="76-seo.html" data-n="76">SEO</a></li><li><a href="77-cdn.html" data-n="77">CDN</a></li><li><a href="78-sentry.html" data-n="78">Sentry</a></li><li><a href="79-prometheus.html" data-n="79">Prometheus</a></li><li><a href="80-grafana.html" data-n="80">Grafana</a></li><li><a href="81-opentelemetry.html" data-n="81">OpenTelemetry</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li><a href="#s1">Lighthouse là gì</a></li><li><a href="#s2">Chạy ở đâu</a></li><li><a href="#s3">Điểm hiệu năng tính thế nào</a></li><li><a href="#s4">Xử lý theo thứ tự lợi ích</a></li><li><a href="#s5">Accessibility: 100 điểm chưa phải là xong</a></li><li><a href="#s6">Đưa vào CI</a></li><li><a href="#s7">Làm từng bước: đưa một trang từ 41 lên trên 90</a></li><li><a href="#s8">Thực hành và ôn tập</a></li><li><a href="#s9">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-violet"><div class="bl">Điểm hiệu năng</div><div class="lf"><span>TBT 30%</span><span>LCP, CLS 25%</span><span>FCP, Speed Index 10%</span></div></div><div class="br k-amber"><div class="bl">Đọc báo cáo</div><div class="lf"><span>Insights</span><span>Diagnostics</span><span>Cơ hội lớn nhất trước</span></div></div><div class="br k-rose"><div class="bl">Giới hạn</div><div class="lf"><span>Đo trong phòng lab</span><span>Không đo INP</span></div></div></div><div class="ct">Lighthouse</div><div class="sd r"><div class="br k-blue"><div class="bl">Chấm gì</div><div class="lf"><span>Performance</span><span>Accessibility</span><span>Best Practices</span><span>SEO</span></div></div><div class="br k-green"><div class="bl">Cách chạy</div><div class="lf"><span>Chrome DevTools</span><span>PageSpeed Insights</span><span>CLI, CI</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Sơ đồ tư duy: Lighthouse</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Lighthouse là gì</h2>
+<p>Lighthouse mở trang trong điều kiện giả lập (điện thoại tầm trung, mạng 4G chậm), đo đạc rồi cho điểm từ 0 đến 100 kèm danh sách việc nên sửa. Nó miễn phí và có sẵn trong Chrome.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;l&quot;, &quot;b&quot;: &quot;l2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;f&quot;, &quot;b&quot;: &quot;f2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="l" data-r="0"><b>Lab: Lighthouse</b><span>một máy, điều kiện cố định</span></div></div><div class="cl"><div class="nd k-green" data-id="f" data-r="0"><b>Field: người dùng thật</b><span>CrUX, web-vitals</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-blue" data-id="l2" data-r="1"><b>Tìm nguyên nhân, so trước và sau</b></div></div><div class="cl"><div class="nd k-green" data-id="f2" data-r="1"><b>Biết trải nghiệm thật, ảnh hưởng SEO</b></div></div></div></div></div><figcaption><b>Hình 2.</b> Hai loại dữ liệu bổ sung cho nhau</figcaption></figure>
+
+<h2 id="s2"><span class="n">2</span> Chạy ở đâu</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Cách</th>
+<th>Khi nào</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DevTools, tab Lighthouse</td>
+<td>Kiểm tra nhanh trên máy</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener" href="https://pagespeed.web.dev">pagespeed.web.dev</a></td>
+<td>Trang công khai, kèm dữ liệu người dùng thật</td>
+</tr>
+<tr>
+<td>CLI, Lighthouse CI</td>
+<td>Tự động, theo dõi qua thời gian</td>
+</tr>
+</tbody>
+</table></div>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npm<span class="w"> </span>run<span class="w"> </span>build<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>npm<span class="w"> </span>run<span class="w"> </span>preview<span class="w"> </span><span class="p">&amp;</span>
+npx<span class="w"> </span>lighthouse<span class="w"> </span>http://localhost:4173<span class="w"> </span>--view<span class="w"> </span>--only-categories<span class="o">=</span>performance,accessibility
+npx<span class="w"> </span>lighthouse<span class="w"> </span>http://localhost:4173<span class="w"> </span>--preset<span class="o">=</span>desktop<span class="w"> </span>--output<span class="o">=</span>json<span class="w"> </span>--output-path<span class="o">=</span>./bao-cao.json
+</pre></div>
+<p>Luôn đo <strong>bản build</strong>, trong cửa sổ ẩn danh (tiện ích trình duyệt làm sai kết quả), và chạy <strong>3 đến 5 lần</strong> rồi lấy trung vị vì điểm dao động.</p>
+<h2 id="s3"><span class="n">3</span> Điểm hiệu năng tính thế nào</h2>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Trọng số các chỉ số trong điểm Performance" viewBox="0 0 672 110"><g font-size="12" font-weight="700" text-anchor="middle"><rect x="16" y="20" width="192" height="40" fill="var(--red-s)"/><text x="112" y="45" fill="#fff">TBT 30%</text><rect x="208" y="20" width="160" height="40" fill="var(--blue-s)"/><text x="288" y="45" fill="#fff">LCP 25%</text><rect x="368" y="20" width="160" height="40" fill="var(--green-s)"/><text x="448" y="45" fill="#fff">CLS 25%</text><rect x="528" y="20" width="64" height="40" fill="var(--amber-s)"/><text x="560" y="45" fill="#fff" font-size="11">FCP 10%</text><rect x="592" y="20" width="64" height="40" fill="var(--violet-s)"/><text x="624" y="45" fill="#fff" font-size="11">SI 10%</text></g><g font-size="10.5" fill="var(--ink)" text-anchor="middle"><text x="112" y="80">JS chặn luồng chính</text><text x="288" y="80">nội dung chính hiện ra</text><text x="448" y="80">trang bị xô lệch</text><text x="592" y="80">vẽ lần đầu, tốc độ hiện</text></g></svg></div><figcaption><b>Hình 3.</b> Trọng số các chỉ số trong điểm Performance</figcaption></figure>
+
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Điểm</th>
+<th>Đánh giá</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>90 đến 100</td>
+<td>Tốt</td>
+</tr>
+<tr>
+<td>50 đến 89</td>
+<td>Cần cải thiện</td>
+</tr>
+<tr>
+<td>0 đến 49</td>
+<td>Kém</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>TBT</strong> (Total Blocking Time) là tổng phần vượt quá 50 ms của các tác vụ dài trong lúc tải. Nó là chỉ số thay thế trong phòng lab cho INP, vì Lighthouse không có người dùng để bấm.</p>
+
+<section class="play pc" data-k="js"><div class="ph"><b>Tự tính điểm Performance như Lighthouse. Sửa số đo rồi chạy lại</b><span>Sửa rồi bấm Chạy</span></div><div class="pb"><textarea id="play44" aria-label="Code có thể sửa" spellcheck="false" autocapitalize="off" autocomplete="off" rows="26">// Mỗi chỉ số có hai mốc (di động): đạt 90 điểm và đạt 50 điểm
+const MOC = {
+  FCP: { tot: 1800, giua: 3000, trong: .10 },
+  SI:  { tot: 3387, giua: 5800, trong: .10 },
+  LCP: { tot: 2500, giua: 4000, trong: .25 },
+  TBT: { tot: 200,  giua: 600,  trong: .30 },
+  CLS: { tot: 0.1,  giua: 0.25, trong: .25 },
+};
+// Phân phối chuẩn tích luỹ, xấp xỉ Abramowitz và Stegun
+const Phi = (z) =&gt; {
+  const t = 1 / (1 + 0.2316419 * Math.abs(z)), d = 0.3989423 * Math.exp(-z * z / 2);
+  const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+  return z &gt; 0 ? 1 - p : p;
+};
+const diemMot = (v, { tot, giua }) =&gt;
+  v &lt;= 0 ? 1 : 1 - Phi((Math.log(v) - Math.log(giua)) * 1.28155 / (Math.log(giua) - Math.log(tot)));
+
+function cham(so) {
+  let tong = 0;
+  for (const [k, m] of Object.entries(MOC)) {
+    const d = diemMot(so[k], m); tong += d * m.trong;
+    console.log(k.padEnd(4), String(so[k]).padStart(6), &#x27;-&gt;&#x27;, String(Math.round(d * 100)).padStart(3), &#x27;điểm, góp&#x27;, (d * m.trong * 100).toFixed(1));
+  }
+  console.log(&#x27;Điểm chung:&#x27;, Math.round(tong * 100));
+}
+cham({ FCP: 2100, SI: 4200, LCP: 4800, TBT: 700, CLS: 0.02 });
+console.log(&#x27;--- chỉ giảm TBT ---&#x27;);
+cham({ FCP: 2100, SI: 4200, LCP: 4800, TBT: 150, CLS: 0.02 });</textarea><div class="po"></div></div><div class="ctl"><button type="button" class="pri" data-a="run">Chạy</button><button type="button" data-a="reset">Khôi phục code gốc</button></div></section>
+
+<p>Đường cong không thẳng: kéo một chỉ số từ rất tệ lên trung bình được nhiều điểm hơn hẳn việc gọt nốt phần đã tốt. Vì vậy hãy sửa thứ tệ nhất trước.</p>
+<h2 id="s4"><span class="n">4</span> Xử lý theo thứ tự lợi ích</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;a2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;b2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;c2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>LCP chậm</b></div></div><div class="cl"><div class="nd k-red" data-id="b" data-r="0"><b>TBT cao</b></div></div><div class="cl"><div class="nd k-green" data-id="c" data-r="0"><b>CLS cao</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a2" data-r="1"><b>Ảnh chính: nén, ưu tiên tải</b><span>server trả nhanh</span></div></div><div class="cl"><div class="nd k-red" data-id="b2" data-r="1"><b>Giảm, tách JavaScript</b><span>hoãn script bên thứ ba</span></div></div><div class="cl"><div class="nd k-green" data-id="c2" data-r="1"><b>Khai báo kích thước ảnh</b><span>giữ chỗ cho quảng cáo</span></div></div></div></div></div><figcaption><b>Hình 4.</b> Từ triệu chứng tới cách sửa</figcaption></figure>
+
+<div class="code"><div class="cb"><span>html</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="cm">&lt;!-- Ảnh lớn nhất ở đầu trang: tải sớm, đúng kích thước, định dạng nhẹ --&gt;</span>
+<span class="p">&lt;</span><span class="nt">img</span> <span class="na">src</span><span class="o">=</span><span class="s">"/bia-800.avif"</span> <span class="na">srcset</span><span class="o">=</span><span class="s">"/bia-400.avif 400w, /bia-800.avif 800w, /bia-1600.avif 1600w"</span>
+     <span class="na">sizes</span><span class="o">=</span><span class="s">"100vw"</span> <span class="na">width</span><span class="o">=</span><span class="s">"800"</span> <span class="na">height</span><span class="o">=</span><span class="s">"450"</span> <span class="na">alt</span><span class="o">=</span><span class="s">"Bộ sưu tập hè"</span> <span class="na">fetchpriority</span><span class="o">=</span><span class="s">"high"</span><span class="p">&gt;</span>
+
+<span class="cm">&lt;!-- Ảnh dưới màn hình đầu: tải khi cần --&gt;</span>
+<span class="p">&lt;</span><span class="nt">img</span> <span class="na">src</span><span class="o">=</span><span class="s">"/sp-1.avif"</span> <span class="na">width</span><span class="o">=</span><span class="s">"300"</span> <span class="na">height</span><span class="o">=</span><span class="s">"300"</span> <span class="na">alt</span><span class="o">=</span><span class="s">"Áo thun"</span> <span class="na">loading</span><span class="o">=</span><span class="s">"lazy"</span> <span class="na">decoding</span><span class="o">=</span><span class="s">"async"</span><span class="p">&gt;</span>
+
+<span class="cm">&lt;!-- Script không gấp --&gt;</span>
+<span class="p">&lt;</span><span class="nt">script</span> <span class="na">src</span><span class="o">=</span><span class="s">"/phan-tich.js"</span> <span class="na">defer</span><span class="p">&gt;&lt;/</span><span class="nt">script</span><span class="p">&gt;</span>
+</pre></div>
+<p>Đừng đặt <code>loading="lazy"</code> cho ảnh chính: nó làm LCP chậm đi.</p>
+<h2 id="s5"><span class="n">5</span> Accessibility: 100 điểm chưa phải là xong</h2>
+<p>Lighthouse tự bắt được khoảng một phần ba đến một nửa vấn đề: thiếu <code>alt</code>, nút không tên, tương phản thấp, thiếu <code>lang</code>. Phần còn lại phải thử tay:</p>
+<ul>
+<li>Dùng trang chỉ với bàn phím. Có thấy rõ vị trí focus không?</li>
+<li>Bật VoiceOver hoặc NVDA nghe thử luồng chính.</li>
+<li>Phóng to 200%, giao diện còn dùng được không?</li>
+</ul>
+<h2 id="s6"><span class="n">6</span> Đưa vào CI</h2>
+<div class="code"><div class="cb"><span>js</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1">// lighthouserc.cjs</span>
+<span class="nx">module</span><span class="p">.</span><span class="nx">exports</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">ci</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nx">collect</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">startServerCommand</span><span class="o">:</span><span class="w"> </span><span class="s1">'npm run preview'</span><span class="p">,</span><span class="w"> </span><span class="nx">url</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'http://localhost:4173/'</span><span class="p">],</span><span class="w"> </span><span class="nx">numberOfRuns</span><span class="o">:</span><span class="w"> </span><span class="mf">3</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">assert</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nx">assertions</span><span class="o">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="s1">'categories:performance'</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'warn'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">minScore</span><span class="o">:</span><span class="w"> </span><span class="mf">0.85</span><span class="w"> </span><span class="p">}],</span>
+<span class="w">        </span><span class="s1">'categories:accessibility'</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'error'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">minScore</span><span class="o">:</span><span class="w"> </span><span class="mf">0.95</span><span class="w"> </span><span class="p">}],</span>
+<span class="w">        </span><span class="s1">'cumulative-layout-shift'</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'error'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">maxNumericValue</span><span class="o">:</span><span class="w"> </span><span class="mf">0.1</span><span class="w"> </span><span class="p">}],</span>
+<span class="w">        </span><span class="s1">'resource-summary:script:size'</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="s1">'error'</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">maxNumericValue</span><span class="o">:</span><span class="w"> </span><span class="mf">250</span><span class="nx">_000</span><span class="w"> </span><span class="p">}],</span>
+<span class="w">      </span><span class="p">},</span>
+<span class="w">    </span><span class="p">},</span>
+<span class="w">    </span><span class="nx">upload</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">target</span><span class="o">:</span><span class="w"> </span><span class="s1">'temporary-public-storage'</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="p">};</span>
+</pre></div>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">npx<span class="w"> </span>@lhci/cli<span class="w"> </span>autorun
+</pre></div>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Chặn thoái lui hiệu năng ngay ở Pull Request" viewBox="0 0 672 212"><defs><marker id="g5" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b5" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v5" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="112.0" y1="36" x2="112.0" y2="212" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="37.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="112.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Bạn</text><line x1="336.0" y1="36" x2="336.0" y2="212" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="261.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="336.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">CI</text><line x1="560.0" y1="36" x2="560.0" y2="212" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="485.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="560.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">Lighthouse</text><g class="st"><text x="224.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">mở PR thêm thư viện biểu đồ</text><line x1="113.0" y1="70" x2="334.0" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b5)"/></g><g class="st"><text x="448.0" y="90" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">chạy 3 lần, lấy trung vị</text><line x1="337.0" y1="95" x2="558.0" y2="95" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b5)"/></g><g class="st"><text x="448.0" y="115" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">script 410 KB, vượt ngân sách 250 KB</text><line x1="559.0" y1="120" x2="338.0" y2="120" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g5)"/></g><g class="st"><text x="224.0" y="140" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">đỏ, kèm link báo cáo</text><line x1="335.0" y1="145" x2="114.0" y2="145" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g5)"/></g><g class="st"><text x="224.0" y="165" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">chuyển biểu đồ sang import động</text><line x1="113.0" y1="170" x2="334.0" y2="170" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b5)"/></g><g class="st"><text x="224.0" y="190" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">xanh</text><line x1="335.0" y1="195" x2="114.0" y2="195" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g5)"/></g></svg></div><figcaption><b>Hình 5.</b> Chặn thoái lui hiệu năng ngay ở Pull Request</figcaption></figure>
+
+<p>Điểm hiệu năng trên máy CI dao động nên để ở mức <code>warn</code>; dung lượng file thì ổn định, đặt <code>error</code> được. Lưu ý <code>temporary-public-storage</code> đưa báo cáo lên nơi công khai, dự án nội bộ hãy dùng máy chủ LHCI riêng.</p>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Chạy theo điểm 100: người dùng không thấy điểm, họ thấy tốc độ. Ưu tiên số đo thật.</li>
+<li>So sánh điểm đo trên hai máy khác nhau.</li>
+<li>Chỉ đo trang chủ. Trang sản phẩm và thanh toán mới là nơi ra tiền.</li>
+<li>Trang sau đăng nhập bị bỏ quên: Lighthouse chạy được với User Flow qua Puppeteer.</li>
+</ul>
+</div>
+<h2 id="s7"><span class="n">7</span> Làm từng bước: đưa một trang từ 41 lên trên 90</h2>
+<h3 id="s7.1"><span class="n">7.1</span> Chụp lại điểm xuất phát</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="m">3</span><span class="w"> </span><span class="m">4</span><span class="w"> </span><span class="m">5</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<span class="w">  </span>npx<span class="w"> </span>lighthouse<span class="w"> </span>http://localhost:4173<span class="w"> </span>--quiet<span class="w"> </span>--chrome-flags<span class="o">=</span><span class="s2">"--headless"</span><span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--only-categories<span class="o">=</span>performance<span class="w"> </span>--output<span class="o">=</span>json<span class="w"> </span>--output-path<span class="o">=</span><span class="s2">"./lan-</span><span class="nv">$i</span><span class="s2">.json"</span>
+<span class="k">done</span>
+jq<span class="w"> </span>-s<span class="w"> </span><span class="s1">'map(.categories.performance.score * 100) | sort | .[2]'</span><span class="w"> </span>lan-*.json
+</pre></div>
+<p>Dòng cuối in ra <strong>trung vị</strong> của năm lần. Lưu lại các file này để so sánh.</p>
+<h3 id="s7.2"><span class="n">7.2</span> Tìm chỉ số kéo điểm xuống</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">jq<span class="w"> </span><span class="s1">'.audits | {FCP:."first-contentful-paint", LCP:."largest-contentful-paint",</span>
+<span class="s1">  TBT:."total-blocking-time", CLS:."cumulative-layout-shift"} | map_values(.displayValue)'</span><span class="w"> </span>lan-3.json
+</pre></div>
+<h3 id="s7.3"><span class="n">7.3</span> Sửa đúng một thứ mỗi lần</h3>
+
+<figure class="trf"><div class="fs"><div class="trace" data-s="[{&quot;l&quot;: [1], &quot;v&quot;: [[&quot;6,2 s&quot;], [&quot;900 ms&quot;], [&quot;0,24&quot;], [&quot;41&quot;]], &quot;t&quot;: &quot;Đo trước khi sửa. Ba chỉ số nặng ký nhất đều kém.&quot;}, {&quot;l&quot;: [2], &quot;v&quot;: [[&quot;3,1 s&quot;], [&quot;900 ms&quot;], [&quot;0,24&quot;], [&quot;58&quot;]], &quot;t&quot;: &quot;Ảnh chính nhẹ đi 15 lần. LCP giảm một nửa chỉ nhờ một file.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;2,8 s&quot;], [&quot;180 ms&quot;], [&quot;0,24&quot;], [&quot;79&quot;]], &quot;t&quot;: &quot;JavaScript không cần ngay thì để sau. TBT chiếm 30% nên điểm tăng mạnh nhất.&quot;}, {&quot;l&quot;: [4], &quot;v&quot;: [[&quot;2,8 s&quot;], [&quot;180 ms&quot;], [&quot;0,02&quot;], [&quot;91&quot;]], &quot;t&quot;: &quot;Giữ chỗ cho ảnh. Người dùng hết bấm nhầm.&quot;}, {&quot;l&quot;: [5], &quot;v&quot;: [[&quot;2,3 s&quot;], [&quot;170 ms&quot;], [&quot;0,02&quot;], [&quot;95&quot;]], &quot;t&quot;: &quot;Phần còn lại là tinh chỉnh. Dừng ở đây và chuyển sang đo người dùng thật.&quot;}]"><pre class="tc hl"><span class="ln" data-n="1"><i>1</i>Bản gốc</span><span class="ln" data-n="2"><i>2</i>Ảnh bìa: PNG 1,8 MB sang AVIF 120 kB, bỏ lazy</span><span class="ln" data-n="3"><i>3</i>Biểu đồ và khung chat: chuyển sang import động</span><span class="ln" data-n="4"><i>4</i>Khai báo width, height cho mọi ảnh</span><span class="ln" data-n="5"><i>5</i>Bật nén và cache ở server</span></pre><div class="tg" style="--n:4"><div class="tcl k-blue"><h4>LCP</h4><div class="tv"></div></div><div class="tcl k-green"><h4>TBT</h4><div class="tv"></div></div><div class="tcl k-violet"><h4>CLS</h4><div class="tv"></div></div><div class="tcl k-amber"><h4>Điểm</h4><div class="tv"></div></div></div><p class="tn" aria-live="polite"></p><div class="ctl"><button type="button" data-a="p">Bước trước</button><button type="button" data-a="n" class="pri">Bước tiếp</button><span class="tk"></span></div></div></div><figcaption><b>Hình 6.</b> Nhật ký tối ưu của một trang bán hàng (số minh hoạ)</figcaption></figure>
+
+<h3 id="s7.4"><span class="n">7.4</span> Khoá thành quả lại</h3>
+<p>Đưa ngân sách dung lượng vào CI như mục trên. Nếu không, vài tháng sau trang sẽ chậm lại mà không ai nhận ra. Cách đọc từng chỉ số nằm ở bài <a href="75-core-web-vitals.html">Core Web Vitals</a>, cách giảm bundle ở bài <a href="57-vite-webpack.html">Vite / Webpack</a>.</p>
+<h2 id="s8"><span class="n">8</span> Thực hành và ôn tập</h2>
+<ol>
+<li>Đo một trang của bạn 5 lần, ghi trung vị. Sửa <strong>một</strong> vấn đề lớn nhất rồi đo lại.</li>
+<li>Đặt ngân sách dung lượng JavaScript trong CI.</li>
+<li>Tìm ba lỗi tiếp cận mà Lighthouse không báo.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>Vì sao PageSpeed cho hai kết quả khác nhau?</strong> Phần trên là dữ liệu người dùng Chrome thật trong 28 ngày, phần dưới là một lần đo lab. Trang ít người vào có thể không có phần trên.</p>
+</div>
+<h2 id="s9"><span class="n">9</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Chạy Lighthouse hai lần liên tiếp được 71 và 84 điểm. Nên làm gì?</legend><button type="button" data-ok="0">Lấy số cao hơn</button><button type="button" data-ok="1">Chạy 3 đến 5 lần rồi lấy trung vị</button><button type="button" data-ok="0">Kết luận công cụ bị hỏng</button><p class="why" hidden>Máy bận, mạng và script bên ngoài đều làm kết quả dao động.</p></fieldset><fieldset><legend>Vì sao Lighthouse không báo INP?</legend><button type="button" data-ok="0">INP không quan trọng</button><button type="button" data-ok="1">Không có người dùng thật nào bấm trong lúc đo, nên nó dùng TBT để ước lượng</button><button type="button" data-ok="0">Phải trả phí</button><p class="why" hidden>INP cần tương tác thật. TBT cho biết luồng chính bận tới mức nào khi tải trang.</p></fieldset><fieldset><legend>Accessibility đạt 100 điểm nghĩa là gì?</legend><button type="button" data-ok="0">Ai cũng dùng được trang</button><button type="button" data-ok="1">Các lỗi máy tự phát hiện được đã hết</button><button type="button" data-ok="0">Trang đạt chuẩn WCAG AAA</button><p class="why" hidden>Thứ tự focus vô lý hay chữ <code>alt</code> sai nội dung thì chỉ người thử mới thấy.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://developer.chrome.com/docs/lighthouse/overview">Lighthouse</a>, <a target="_blank" rel="noopener" href="https://developer.chrome.com/docs/lighthouse/performance/performance-scoring">Cách tính điểm</a>, <a target="_blank" rel="noopener" href="https://github.com/GoogleChrome/lighthouse-ci">Lighthouse CI</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="73-load-balancing.html"><span>Bài trước</span><b>Load Balancing</b></a><a class="nx" href="75-core-web-vitals.html"><span>Bài tiếp theo</span><b>Core Web Vitals</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

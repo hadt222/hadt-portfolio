@@ -1,0 +1,728 @@
+<!doctype html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Git / GitHub / GitLab / Git Branching / Pull Requests &amp; Code Review | Full-stack tutorial</title>
+<meta name="description" content="Quản lý mã nguồn trọn vòng đời: từ commit đầu tiên, nhánh, nền tảng cộng tác đến review và gộp code">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fs-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body class="topic s6" data-n="36">
+<a class="skip" href="#noi-dung">Tới nội dung chính</a>
+<div class="top"><a href="index.html" class="home">Mục lục</a><span class="tt">6.1 Git / GitHub / GitLab / Git Branching / Pull Requests &amp; Code Review</span><button type="button" id="done" aria-pressed="false">Đánh dấu đã học</button><button type="button" id="theme">Nền tối</button></div>
+<header class="band"><div class="in"><p class="k">6. Version Control, quản lý phiên bản</p><h1>Git / GitHub / GitLab / Git Branching / Pull Requests &amp; Code Review</h1><p class="vi">Quản lý mã nguồn trọn vòng đời: từ commit đầu tiên, nhánh, nền tảng cộng tác đến review và gộp code</p>
+<nav aria-label="Các bài trong nhóm" class="line"><ol><li><a href="36-git-github-gitlab.html" aria-current=page data-n="36">Git</a></li></ol></nav></div></header>
+<div class="wrap"><aside><details open><summary>Trong bài này</summary><ol><li class="tp">Git</li><li><a href="#s1">Git lưu ảnh chụp, không lưu bản vá</a></li><li><a href="#s2">Bắt đầu</a></li><li><a href="#s3">Merge và rebase</a></li><li><a href="#s4">Sửa sai: tra nhanh</a></li><li><a href="#s5">Tìm nguyên nhân trong lịch sử</a></li><li><a href="#s6">.gitignore</a></li><li><a href="#s7">Thực hành: Git</a></li><li class="tp">GitHub</li><li><a href="#s8">GitHub thêm gì cho Git</a></li><li><a href="#s9">Kết nối an toàn</a></li><li><a href="#s10">Một repository tử tế</a></li><li><a href="#s11">Issue tốt</a></li><li><a href="#s12">Dùng gh CLI</a></li><li><a href="#s13">Bảo vệ nhánh main</a></li><li><a href="#s14">Tự động hoá và bảo mật</a></li><li><a href="#s15">Fork và đóng góp mã nguồn mở</a></li><li><a href="#s16">Thực hành: GitHub</a></li><li class="tp">GitLab</li><li><a href="#s17">GitLab khác GitHub ở đâu</a></li><li><a href="#s18">Pipeline đầu tiên</a></li><li><a href="#s19">Những từ khoá hay dùng</a></li><li><a href="#s20">Biến và bí mật</a></li><li><a href="#s21">Tự chạy Runner</a></li><li><a href="#s22">Merge Request hiệu quả</a></li><li><a href="#s23">Thực hành: GitLab</a></li><li class="tp">Git Branching</li><li><a href="#s24">Vì sao cần chiến lược</a></li><li><a href="#s25">GitHub Flow</a></li><li><a href="#s26">Git Flow</a></li><li><a href="#s27">Trunk-based development</a></li><li><a href="#s28">Chọn chiến lược</a></li><li><a href="#s29">Ba cách gộp PR</a></li><li><a href="#s30">Làm từng bước: một tính năng từ đầu đến khi lên main</a></li><li><a href="#s31">Quy ước đặt tên</a></li><li><a href="#s32">Hotfix</a></li><li><a href="#s33">Thực hành: Git Branching</a></li><li class="tp">Pull Requests & Code Review</li><li><a href="#s34">Code review để làm gì</a></li><li><a href="#s35">Tác giả: làm cho PR dễ duyệt</a></li><li><a href="#s36">Người review: xem theo thứ tự</a></li><li><a href="#s37">Cách viết góp ý</a></li><li><a href="#s38">Tác giả: nhận góp ý</a></li><li><a href="#s39">Thoả thuận trong nhóm</a></li><li><a href="#s40">Thực hành: Pull Requests &amp; Code Review</a></li><li><a href="#s41">Tự kiểm tra</a></li></ol></details></aside>
+<main id="noi-dung">
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Chia nhánh</div><div class="lf"><span>GitHub Flow, Git Flow</span><span>Trunk-based, feature flag</span><span>Tag, hotfix</span></div></div><div class="br k-rose"><div class="bl">PR và review</div><div class="lf"><span>PR nhỏ, mô tả rõ</span><span>Góp ý có mức độ</span><span>Checklist người duyệt</span></div></div></div><div class="ct">Quản lý mã nguồn</div><div class="sd r"><div class="br k-blue"><div class="bl">Git</div><div class="lf"><span>Ba vùng, commit, nhánh</span><span>Merge, rebase, xung đột</span><span>Sửa sai: revert, reflog</span></div></div><div class="br k-green"><div class="bl">GitHub</div><div class="lf"><span>Issue, PR, ruleset</span><span><code>gh</code> CLI, Dependabot</span><span>Fork và mã nguồn mở</span></div></div><div class="br k-violet"><div class="bl">GitLab</div><div class="lf"><span>Group, Merge Request</span><span><code>.gitlab-ci.yml</code>, Runner</span></div></div></div></div></div><figcaption><b>Hình 1.</b> Năm phần của bài, đọc lần lượt hoặc nhảy thẳng tới phần cần</figcaption></figure>
+
+<p>Bài này gộp năm chủ đề liền nhau vì trong công việc chúng là <strong>một</strong> dòng chảy: bạn commit bằng Git, đẩy lên GitHub hoặc GitLab, theo một chiến lược nhánh, rồi mở pull request để người khác duyệt.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:52px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;e&quot;, &quot;b&quot;: &quot;f&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;s\u1eeda theo g\u00f3p \u00fd&quot;, &quot;d&quot;: true, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>Viết code</b><span>git switch -c</span></div></div><div class="cl"><div class="nd k-blue" data-id="b" data-r="0"><b>Commit nhỏ</b><span>git add -p</span></div></div><div class="cl"><div class="nd k-violet" data-id="c" data-r="0"><b>Đẩy lên</b><span>git push</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="f" data-r="1"><b>Triển khai</b><span>tag, release</span></div></div><div class="cl"><div class="nd k-green" data-id="e" data-r="1"><b>Gộp</b><span>squash merge</span></div></div><div class="cl"><div class="nd k-amber" data-id="d" data-r="1"><b>PR hoặc MR</b><span>CI + review</span></div></div></div></div></div><figcaption><b>Hình 2.</b> Một thay đổi đi qua cả năm phần</figcaption></figure>
+
+<div class="part" data-t="Git"><b>Git</b><span>Quản lý phiên bản: ba vùng làm việc, commit, nhánh, merge, rebase và cách sửa sai</span></div>
+
+
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Lịch sử</div><div class="lf"><span>log, show, blame</span><span>bisect tìm lỗi</span></div></div><div class="br k-rose"><div class="bl">Sửa sai</div><div class="lf"><span>restore, revert</span><span>reset, reflog</span><span>stash</span></div></div><div class="br k-teal"><div class="bl">Cấu hình</div><div class="lf"><span>.gitignore</span><span>alias, hook</span></div></div></div><div class="ct">Git</div><div class="sd r"><div class="br k-blue"><div class="bl">Ba vùng</div><div class="lf"><span>Working directory</span><span>Staging (index)</span><span>Repository</span></div></div><div class="br k-green"><div class="bl">Hằng ngày</div><div class="lf"><span>status, diff</span><span>add, commit</span><span>pull, push</span></div></div><div class="br k-violet"><div class="bl">Nhánh</div><div class="lf"><span>switch, merge</span><span>rebase</span><span>Giải quyết xung đột</span></div></div></div></div></div><figcaption><b>Hình 3.</b> Sơ đồ tư duy: Git</figcaption></figure>
+
+<h2 id="s1"><span class="n">1</span> Git lưu ảnh chụp, không lưu bản vá</h2>
+<p>Mỗi <strong>commit</strong> là ảnh chụp toàn bộ dự án tại một thời điểm, kèm tác giả, thông điệp và con trỏ tới commit cha. File không đổi thì dùng lại bản cũ nên rất gọn. <strong>Nhánh</strong> chỉ là một cái tên trỏ vào một commit, tạo gần như tức thì.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:62px" data-e="[{&quot;a&quot;: &quot;w&quot;, &quot;b&quot;: &quot;s&quot;, &quot;t&quot;: &quot;git add&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;s&quot;, &quot;b&quot;: &quot;r&quot;, &quot;t&quot;: &quot;commit&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;r&quot;, &quot;b&quot;: &quot;o&quot;, &quot;t&quot;: &quot;push&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="w" data-r="0"><b>Working directory</b><span>file bạn đang sửa</span></div></div><div class="cl"><div class="nd k-amber" data-id="s" data-r="0"><b>Staging</b><span>sẽ vào commit tới</span></div></div><div class="cl"><div class="nd k-green" data-id="r" data-r="0"><b>Repository</b><span>lịch sử trên máy</span></div></div><div class="cl"><div class="nd k-violet" data-id="o" data-r="0"><b>Remote</b><span>GitHub, GitLab</span></div></div></div></div></div><figcaption><b>Hình 4.</b> Thay đổi đi qua ba vùng rồi lên máy chủ</figcaption></figure>
+
+<h2 id="s2"><span class="n">2</span> Bắt đầu</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">git<span class="w"> </span>config<span class="w"> </span>--global<span class="w"> </span>user.name<span class="w"> </span><span class="s2">"Tên của bạn"</span>
+git<span class="w"> </span>config<span class="w"> </span>--global<span class="w"> </span>user.email<span class="w"> </span><span class="s2">"ban@example.com"</span>
+git<span class="w"> </span>config<span class="w"> </span>--global<span class="w"> </span>init.defaultBranch<span class="w"> </span>main
+git<span class="w"> </span>config<span class="w"> </span>--global<span class="w"> </span>pull.rebase<span class="w"> </span><span class="nb">true</span>
+
+git<span class="w"> </span>clone<span class="w"> </span>https://github.com/user/du-an.git<span class="w">     </span><span class="c1"># hoặc: git init</span>
+git<span class="w"> </span>switch<span class="w"> </span>-c<span class="w"> </span>tinh-nang/gio-hang<span class="w">                </span><span class="c1"># tạo và chuyển sang nhánh mới</span>
+git<span class="w"> </span>status
+git<span class="w"> </span>add<span class="w"> </span>-p<span class="w">                                      </span><span class="c1"># chọn từng đoạn để đưa vào commit</span>
+git<span class="w"> </span>diff<span class="w"> </span>--staged<span class="w">                               </span><span class="c1"># xem lại đúng những gì sắp commit</span>
+git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"Thêm nút xoá món khỏi giỏ hàng"</span>
+git<span class="w"> </span>push<span class="w"> </span>-u<span class="w"> </span>origin<span class="w"> </span>tinh-nang/gio-hang
+</pre></div>
+<p>Commit tốt thì <strong>nhỏ và trọn một ý</strong>, thông điệp nói <em>thay đổi gì và vì sao</em>. Dòng đầu dưới khoảng 72 ký tự, chi tiết để ở đoạn sau.</p>
+<h2 id="s3"><span class="n">3</span> Merge và rebase</h2>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Cùng xuất phát: main có thêm C, nhánh có D và E" viewBox="0 0 672 214"><g font-size="11" font-weight="700" text-anchor="middle"><g stroke="var(--gray)" stroke-width="2.4" fill="none"><path d="M50 60H290"/><path d="M290 60H330"/></g><path d="M110 60C130 60 130 110 150 110H250C280 110 280 60 310 60" stroke="var(--violet)" stroke-width="2.4" fill="none"/>
+<g fill="var(--blue)"><circle cx="50" cy="60" r="13"/><circle cx="110" cy="60" r="13"/><circle cx="200" cy="60" r="13"/></g><g fill="var(--violet)"><circle cx="160" cy="110" r="13"/><circle cx="230" cy="110" r="13"/></g><circle cx="316" cy="60" r="13" fill="var(--green-s)"/><g fill="#fff"><text x="50" y="64">A</text><text x="110" y="64">B</text><text x="200" y="64">C</text><text x="160" y="114">D</text><text x="230" y="114">E</text><text x="316" y="64">M</text></g><text x="190" y="26" fill="var(--ink)" font-size="12.5">git merge: thêm commit gộp M</text><text x="190" y="150" fill="var(--gray)">giữ nguyên lịch sử thật</text>
+<path d="M380 60H640" stroke="var(--gray)" stroke-width="2.4"/><g fill="var(--blue)"><circle cx="386" cy="60" r="13"/><circle cx="446" cy="60" r="13"/><circle cx="506" cy="60" r="13"/></g><g fill="var(--violet)"><circle cx="566" cy="60" r="13"/><circle cx="626" cy="60" r="13"/></g><g fill="#fff"><text x="386" y="64">A</text><text x="446" y="64">B</text><text x="506" y="64">C</text><text x="566" y="64">D'</text><text x="626" y="64">E'</text></g><text x="506" y="26" fill="var(--ink)" font-size="12.5">git rebase: đặt D, E lên sau C</text><text x="506" y="96" fill="var(--gray)">lịch sử thẳng, nhưng D' và E' là commit mới</text><path d="M356 20V160" stroke="var(--line2)"/><text x="336" y="194" font-size="11.5" fill="var(--red)">Không rebase các commit mà người khác đã lấy về</text></g></svg></div><figcaption><b>Hình 5.</b> Cùng xuất phát: main có thêm C, nhánh có D và E</figcaption></figure>
+
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">git<span class="w"> </span>switch<span class="w"> </span>tinh-nang/gio-hang
+git<span class="w"> </span>fetch<span class="w"> </span>origin
+git<span class="w"> </span>rebase<span class="w"> </span>origin/main<span class="w">            </span><span class="c1"># hoặc: git merge origin/main</span>
+git<span class="w"> </span>push<span class="w"> </span>--force-with-lease<span class="w">       </span><span class="c1"># sau rebase; từ chối nếu người khác đã đẩy thêm</span>
+</pre></div>
+<h3 id="s3.1"><span class="n">3.1</span> Giải quyết xung đột</h3>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl">&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+const PHI_SHIP = 30000;
+=======
+const PHI_SHIP = 25000;
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; tinh-nang/gio-hang
+</pre></div>
+<p>Mở file, chọn nội dung đúng, xoá ba dòng đánh dấu, rồi <code>git add</code> và <code>git rebase --continue</code> (hoặc <code>git commit</code> khi merge). Muốn bỏ cuộc: <code>git rebase --abort</code>.</p>
+
+<figure class="trf"><div class="fs"><div class="trace" data-s="[{&quot;l&quot;: [1], &quot;v&quot;: [[&quot;A&quot;, &quot;B&quot;, &quot;C&quot;], [&quot;A&quot;, &quot;B&quot;, &quot;D&quot;, &quot;E&quot;], [&quot;A&quot;, &quot;B&quot;, &quot;D&quot;, &quot;E&quot;]], &quot;t&quot;: &quot;Bạn tách nhánh từ B, làm hai commit D và E. Trong lúc đó &lt;code&gt;main&lt;/code&gt; có thêm C.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;A&quot;, &quot;B&quot;, &quot;C&quot;], [&quot;A&quot;, &quot;B&quot;, &quot;C&quot;], [&quot;A&quot;, &quot;B&quot;, &quot;D&quot;, &quot;E&quot;]], &quot;t&quot;: &quot;Rebase cất D, E sang một bên và đưa nhánh của bạn tới C.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;A&quot;, &quot;B&quot;, &quot;C&quot;], [&quot;A&quot;, &quot;B&quot;, &quot;C&quot;, &quot;D&amp;#x27;&quot;], [&quot;A&quot;, &quot;B&quot;, &quot;D&quot;, &quot;E&quot;]], &quot;t&quot;: &quot;Áp lại thay đổi của D lên trên C, thành commit &lt;b&gt;mới&lt;/b&gt; D&amp;#x27;. Có xung đột thì Git dừng ở đây.&quot;}, {&quot;l&quot;: [3], &quot;v&quot;: [[&quot;A&quot;, &quot;B&quot;, &quot;C&quot;], [&quot;A&quot;, &quot;B&quot;, &quot;C&quot;, &quot;D&amp;#x27;&quot;, &quot;E&amp;#x27;&quot;], [&quot;A&quot;, &quot;B&quot;, &quot;D&quot;, &quot;E&quot;]], &quot;t&quot;: &quot;Tới lượt E. Lịch sử giờ là một đường thẳng.&quot;}, {&quot;l&quot;: [4], &quot;v&quot;: [[&quot;A&quot;, &quot;B&quot;, &quot;C&quot;], [&quot;A&quot;, &quot;B&quot;, &quot;C&quot;, &quot;D&amp;#x27;&quot;, &quot;E&amp;#x27;&quot;], [&quot;A&quot;, &quot;B&quot;, &quot;C&quot;, &quot;D&amp;#x27;&quot;, &quot;E&amp;#x27;&quot;]], &quot;t&quot;: &quot;Server còn bản cũ nên push thường bị từ chối. &lt;code&gt;--force-with-lease&lt;/code&gt; chỉ ghi đè khi chưa ai đẩy thêm.&quot;}]"><pre class="tc hl"><span class="ln" data-n="1"><i>1</i>git<span class="w"> </span>switch<span class="w"> </span>gio-hang</span><span class="ln" data-n="2"><i>2</i>git<span class="w"> </span>fetch<span class="w"> </span>origin</span><span class="ln" data-n="3"><i>3</i>git<span class="w"> </span>rebase<span class="w"> </span>origin/main</span><span class="ln" data-n="4"><i>4</i>git<span class="w"> </span>push<span class="w"> </span>--force-with-lease</span></pre><div class="tg" style="--n:3"><div class="tcl k-blue"><h4>origin/main</h4><div class="tv"></div></div><div class="tcl k-green"><h4>Nhánh gio-hang trên máy</h4><div class="tv"></div></div><div class="tcl k-violet"><h4>Nhánh gio-hang trên server</h4><div class="tv"></div></div></div><p class="tn" aria-live="polite"></p><div class="ctl"><button type="button" data-a="p">Bước trước</button><button type="button" data-a="n" class="pri">Bước tiếp</button><span class="tk"></span></div></div></div><figcaption><b>Hình 6.</b> Rebase viết lại commit, nên sha đổi dù nội dung giống nhau</figcaption></figure>
+
+<p>Quy tắc an toàn: rebase nhánh <strong>của riêng bạn</strong> thoải mái, không bao giờ rebase nhánh mà người khác đang dựa vào.</p>
+<h2 id="s4"><span class="n">4</span> Sửa sai: tra nhanh</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Tình huống</th>
+<th>Lệnh</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bỏ thay đổi chưa add trong một file</td>
+<td><code>git restore file</code> (mất thật)</td>
+</tr>
+<tr>
+<td>Rút file khỏi staging</td>
+<td><code>git restore --staged file</code></td>
+</tr>
+<tr>
+<td>Sửa thông điệp hoặc thêm file vào commit cuối</td>
+<td><code>git commit --amend</code></td>
+</tr>
+<tr>
+<td>Huỷ một commit <strong>đã push</strong></td>
+<td><code>git revert &lt;sha&gt;</code> (tạo commit đảo ngược)</td>
+</tr>
+<tr>
+<td>Bỏ commit cuối chưa push, giữ thay đổi</td>
+<td><code>git reset --soft HEAD~1</code></td>
+</tr>
+<tr>
+<td>Lỡ reset nhầm</td>
+<td><code>git reflog</code> rồi <code>git reset --hard &lt;sha&gt;</code></td>
+</tr>
+<tr>
+<td>Cất tạm việc dở</td>
+<td><code>git stash -u</code>, sau đó <code>git stash pop</code></td>
+</tr>
+</tbody>
+</table></div>
+<div class="box meo">
+<div class="bt">Gần như không gì mất hẳn</div>
+<p>Đã commit thì <code>git reflog</code> thường cứu được trong ít nhất 30 ngày. Thứ thật sự mất là thay đổi <strong>chưa commit</strong> bị <code>restore</code> hoặc <code>reset --hard</code>. Vì vậy hãy commit sớm, gộp lại sau.</p>
+</div>
+<h2 id="s5"><span class="n">5</span> Tìm nguyên nhân trong lịch sử</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">git<span class="w"> </span>log<span class="w"> </span>--oneline<span class="w"> </span>--graph<span class="w"> </span>--all<span class="w">          </span><span class="c1"># vẽ cây lịch sử</span>
+git<span class="w"> </span>log<span class="w"> </span>-p<span class="w"> </span>-S<span class="w"> </span><span class="s2">"tinhPhiShip"</span><span class="w">              </span><span class="c1"># commit nào thêm hoặc xoá chuỗi này</span>
+git<span class="w"> </span>blame<span class="w"> </span>-L<span class="w"> </span><span class="m">40</span>,60<span class="w"> </span>src/gio-hang.ts<span class="w">       </span><span class="c1"># ai sửa các dòng này gần nhất</span>
+
+git<span class="w"> </span>bisect<span class="w"> </span>start<span class="w">                         </span><span class="c1"># tìm nhị phân commit gây lỗi</span>
+git<span class="w"> </span>bisect<span class="w"> </span>bad<span class="w"> </span>HEAD
+git<span class="w"> </span>bisect<span class="w"> </span>good<span class="w"> </span>v1.4.0
+git<span class="w"> </span>bisect<span class="w"> </span>run<span class="w"> </span>npm<span class="w"> </span><span class="nb">test</span><span class="w">                  </span><span class="c1"># tự chạy test ở từng điểm giữa</span>
+git<span class="w"> </span>bisect<span class="w"> </span>reset
+</pre></div>
+<p>Với 1.000 commit, bisect chỉ cần khoảng 10 lần thử.</p>
+<h2 id="s6"><span class="n">6</span> .gitignore</h2>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl">node_modules/
+dist/
+.env
+*.log
+.DS_Store
+</pre></div>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Commit file <code>.env</code> rồi xoá ở commit sau: khoá vẫn nằm trong lịch sử. Phải <strong>thu hồi khoá</strong> ngay, sau đó mới dọn lịch sử.</li>
+<li>File đã được theo dõi thì thêm vào <code>.gitignore</code> không có tác dụng. Chạy <code>git rm --cached file</code>.</li>
+<li><code>git push --force</code> lên nhánh chung: xoá commit của người khác.</li>
+<li>Một commit khổng lồ "sửa nhiều thứ": không review được, không revert riêng được.</li>
+</ul>
+</div>
+<h2 id="s7"><span class="n">7</span> Thực hành: Git</h2>
+<ol>
+<li>Tạo xung đột có chủ đích giữa hai nhánh rồi giải quyết bằng cả merge và rebase.</li>
+<li>Dùng <code>git rebase -i HEAD~4</code> gộp bốn commit vụn thành một.</li>
+<li>Cố tình <code>reset --hard</code> mất một commit rồi cứu lại bằng reflog.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong><code>fetch</code> khác <code>pull</code>?</strong> <code>fetch</code> chỉ tải về, không đụng tới file của bạn. <code>pull</code> là fetch rồi merge hoặc rebase.</p>
+<p><strong>HEAD là gì?</strong> Con trỏ tới commit bạn đang đứng, thường thông qua tên nhánh. "Detached HEAD" là đứng thẳng ở một commit, không thuộc nhánh nào.</p>
+</div>
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://git-scm.com/book/vi/v2">Pro Git</a>, <a target="_blank" rel="noopener" href="https://learngitbranching.js.org/?locale=vi">Learn Git Branching</a>, <a target="_blank" rel="noopener" href="https://ohmygit.org">Oh My Git</a>.</p>
+<div class="part" data-t="GitHub"><b>GitHub</b><span>Nền tảng cộng tác trên Git: repository, issue, bảo vệ nhánh, Actions và Pages</span></div>
+
+
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Tự động</div><div class="lf"><span>GitHub Actions</span><span>Dependabot</span></div></div><div class="br k-rose"><div class="bl">Bảo mật</div><div class="lf"><span>Secret scanning</span><span>CodeQL</span><span>2FA, SSH key</span></div></div><div class="br k-teal"><div class="bl">Công cụ</div><div class="lf"><span>gh CLI</span><span>Codespaces, Pages</span></div></div></div><div class="ct">GitHub</div><div class="sd r"><div class="br k-blue"><div class="bl">Repository</div><div class="lf"><span>README, LICENSE</span><span>Fork, star, topic</span><span>Release, tag</span></div></div><div class="br k-green"><div class="bl">Cộng tác</div><div class="lf"><span>Issue, Discussion</span><span>Pull Request</span><span>Projects</span></div></div><div class="br k-violet"><div class="bl">Bảo vệ</div><div class="lf"><span>Ruleset cho nhánh</span><span>CODEOWNERS</span><span>Bắt buộc review, CI</span></div></div></div></div></div><figcaption><b>Hình 7.</b> Sơ đồ tư duy: GitHub</figcaption></figure>
+
+<h2 id="s8"><span class="n">8</span> GitHub thêm gì cho Git</h2>
+<p>Git là công cụ chạy trên máy bạn. GitHub lưu bản chung và thêm phần cộng tác: thảo luận, review, tự động kiểm tra, phát hành.</p>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>Issue</b><span>mô tả việc</span></div></div><div class="cl"><div class="nd k-gray" data-id="b" data-r="0"><b>Nhánh + commit</b></div></div><div class="cl"><div class="nd k-violet" data-id="c" data-r="0"><b>Pull Request</b><span>review, CI</span></div></div><div class="cl"><div class="nd k-green" data-id="d" data-r="0"><b>Merge vào main</b></div></div><div class="cl"><div class="nd k-amber" data-id="e" data-r="0"><b>Deploy, Release</b></div></div></div></div></div><figcaption><b>Hình 8.</b> Vòng làm việc trên GitHub</figcaption></figure>
+
+<h2 id="s9"><span class="n">9</span> Kết nối an toàn</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">ssh-keygen<span class="w"> </span>-t<span class="w"> </span>ed25519<span class="w"> </span>-C<span class="w"> </span><span class="s2">"ban@example.com"</span>
+cat<span class="w"> </span>~/.ssh/id_ed25519.pub<span class="w">          </span><span class="c1"># dán vào GitHub, Settings, SSH and GPG keys</span>
+ssh<span class="w"> </span>-T<span class="w"> </span>git@github.com<span class="w">              </span><span class="c1"># "Hi &lt;tên&gt;! You've successfully authenticated"</span>
+</pre></div>
+<p>Bật xác thực hai lớp hoặc passkey. Khi script cần token, tạo <strong>fine-grained personal access token</strong> chỉ cho một repo và có ngày hết hạn, đừng dùng token toàn quyền.</p>
+<h2 id="s10"><span class="n">10</span> Một repository tử tế</h2>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl">du-an/
+├── README.md               dự án làm gì, chạy thế nào
+├── LICENSE                 không có file này thì người khác không được phép dùng lại
+├── CONTRIBUTING.md
+├── .gitignore
+└── .github/
+    ├── CODEOWNERS
+    ├── dependabot.yml
+    ├── pull_request_template.md
+    ├── ISSUE_TEMPLATE/bao-loi.yml
+    └── workflows/ci.yml
+</pre></div>
+<p>README nên trả lời trong một phút: đây là gì, trông ra sao (ảnh), cài và chạy bằng lệnh nào, cấu hình biến môi trường gì.</p>
+<h2 id="s11"><span class="n">11</span> Issue tốt</h2>
+<div class="code"><div class="cb"><span>markdown</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="gu">## Hiện tượng</span>
+Bấm "Thanh toán" hai lần nhanh thì tạo hai đơn.
+
+<span class="gu">## Cách tái hiện</span>
+<span class="k">1.</span> Thêm một món vào giỏ
+<span class="k">2.</span> Bấm "Thanh toán" hai lần trong một giây
+
+<span class="gu">## Mong đợi</span>
+Chỉ một đơn được tạo.
+
+<span class="gu">## Môi trường</span>
+Chrome 142, macOS, bản v2.3.1
+</pre></div>
+<p>Trong PR viết <code>Closes #123</code>, khi merge vào nhánh mặc định issue sẽ tự đóng.</p>
+<h2 id="s12"><span class="n">12</span> Dùng gh CLI</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">brew<span class="w"> </span>install<span class="w"> </span>gh<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>gh<span class="w"> </span>auth<span class="w"> </span>login
+
+gh<span class="w"> </span>repo<span class="w"> </span>create<span class="w"> </span>du-an<span class="w"> </span>--private<span class="w"> </span>--clone
+gh<span class="w"> </span>issue<span class="w"> </span>create<span class="w"> </span>--title<span class="w"> </span><span class="s2">"Đơn bị tạo hai lần"</span><span class="w"> </span>--label<span class="w"> </span>bug
+gh<span class="w"> </span>pr<span class="w"> </span>create<span class="w"> </span>--fill<span class="w">                 </span><span class="c1"># tạo PR từ nhánh hiện tại</span>
+gh<span class="w"> </span>pr<span class="w"> </span>checks<span class="w"> </span>--watch<span class="w">                </span><span class="c1"># theo dõi CI</span>
+gh<span class="w"> </span>pr<span class="w"> </span>checkout<span class="w"> </span><span class="m">57</span><span class="w">                   </span><span class="c1"># lấy PR của người khác về máy</span>
+gh<span class="w"> </span>run<span class="w"> </span>view<span class="w"> </span>--log-failed<span class="w">            </span><span class="c1"># xem log bước bị lỗi</span>
+gh<span class="w"> </span>release<span class="w"> </span>create<span class="w"> </span>v1.2.0<span class="w"> </span>--generate-notes
+</pre></div>
+<h2 id="s13"><span class="n">13</span> Bảo vệ nhánh main</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;p&quot;, &quot;b&quot;: &quot;r&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;p&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;p&quot;, &quot;b&quot;: &quot;s&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;r&quot;, &quot;b&quot;: &quot;m&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;m&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;s&quot;, &quot;b&quot;: &quot;m&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="p" data-r="0"><b>Pull Request</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-violet" data-id="r" data-r="1"><b>Ít nhất 1 review</b><span>CODEOWNERS</span></div></div><div class="cl"><div class="nd k-green" data-id="c" data-r="1"><b>CI xanh</b><span>test, lint</span></div></div><div class="cl"><div class="nd k-amber" data-id="s" data-r="1"><b>Hội thoại đã xử lý</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="m" data-r="2"><b>Merge vào main</b></div></div></div></div></div><figcaption><b>Hình 9.</b> Điều kiện để được merge</figcaption></figure>
+
+<p>Vào <strong>Settings, Rules, Rulesets</strong>: chặn push thẳng, bắt buộc PR, bắt buộc CI, chặn force push. File <code>CODEOWNERS</code> tự mời đúng người review:</p>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl">*                 @cong-ty/nhom-chung
+/apps/web/        @cong-ty/frontend
+/infra/           @cong-ty/devops
+</pre></div>
+<h2 id="s14"><span class="n">14</span> Tự động hoá và bảo mật</h2>
+<div class="code"><div class="cb"><span>yaml</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1"># .github/dependabot.yml</span>
+<span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+<span class="nt">updates</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">package-ecosystem</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">npm</span>
+<span class="w">    </span><span class="nt">directory</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/</span>
+<span class="w">    </span><span class="nt">schedule</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> interval</span><span class="p">:</span><span class="w"> </span><span class="nv">weekly</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">cooldown</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> default-days</span><span class="p">:</span><span class="w"> </span><span class="nv">7</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w">     </span><span class="c1"># chờ 7 ngày sau khi bản mới phát hành</span>
+<span class="w">    </span><span class="nt">groups</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">nho</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> update-types</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">minor</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">patch</span><span class="p p-Indicator">]</span><span class="w"> </span><span class="p p-Indicator">}</span>
+</pre></div>
+<ul>
+<li><strong>Secret scanning</strong> và push protection: chặn khi bạn lỡ đẩy khoá lên.</li>
+<li><strong>CodeQL</strong>: quét lỗi bảo mật trong code.</li>
+<li><strong>Secrets</strong> của Actions: lưu khoá triển khai. Tốt hơn nữa là OIDC, không cần khoá lâu dài.</li>
+</ul>
+<h2 id="s15"><span class="n">15</span> Fork và đóng góp mã nguồn mở</h2>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Đóng góp vào dự án bạn không có quyền ghi" viewBox="0 0 672 213"><defs><marker id="g10" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b10" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v10" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="112.0" y1="36" x2="112.0" y2="213" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="37.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="112.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Bạn</text><line x1="336.0" y1="36" x2="336.0" y2="213" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="261.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="336.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">Fork của bạn</text><line x1="560.0" y1="36" x2="560.0" y2="213" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="485.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="560.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">Dự án gốc</text><g class="st"><text x="336.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">bấm Fork</text><line x1="113.0" y1="70" x2="558.0" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b10)"/></g><g class="st"><text x="224.0" y="90" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">clone, tạo nhánh, commit, push</text><line x1="113.0" y1="95" x2="334.0" y2="95" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b10)"/></g><g class="st"><text x="448.0" y="115" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">mở Pull Request</text><line x1="337.0" y1="120" x2="558.0" y2="120" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b10)"/></g><g class="st"><text x="336.0" y="140" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">góp ý review</text><line x1="559.0" y1="145" x2="114.0" y2="145" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g10)"/></g><g class="st"><text x="224.0" y="165" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">push thêm commit</text><line x1="113.0" y1="170" x2="334.0" y2="170" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b10)"/></g><g class="st"><path d="M560.0 183h-18v14h13" fill="none" stroke="var(--violet)" stroke-width="1.4" marker-end="url(#v10)"/><text x="535.0" y="194" font-size="10.8" fill="var(--violet)" text-anchor="end" class="h">merge</text></g></svg></div><figcaption><b>Hình 10.</b> Đóng góp vào dự án bạn không có quyền ghi</figcaption></figure>
+
+<p>Trước khi làm việc lớn, mở issue hỏi trước. Bắt đầu với nhãn <code>good first issue</code>.</p>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Nghĩ repo private là chỗ an toàn để lưu mật khẩu: ai có quyền đọc, và mọi bản clone, đều thấy.</li>
+<li>Xoá commit chứa khoá mà không thu hồi khoá.</li>
+<li>Chạy workflow <code>pull_request_target</code> rồi checkout code của PR từ người lạ: họ chạy được lệnh với quyền và secret của bạn.</li>
+</ul>
+</div>
+<h2 id="s16"><span class="n">16</span> Thực hành: GitHub</h2>
+<ol>
+<li>Tạo repo có README, LICENSE, template PR và ruleset cho <code>main</code>.</li>
+<li>Viết trang hồ sơ: repo trùng tên người dùng, thêm README giới thiệu và ghim sáu dự án tốt nhất.</li>
+<li>Gửi một PR sửa lỗi chính tả hoặc tài liệu cho dự án bạn đang dùng.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>Fork khác clone?</strong> Fork là bản sao trên GitHub thuộc tài khoản bạn; clone là tải một repo về máy.</p>
+<p><strong>Tag khác Release?</strong> Tag là tên gắn vào commit trong Git. Release là trang trên GitHub dựa trên tag, có ghi chú và file đính kèm.</p>
+</div>
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://docs.github.com">docs.github.com</a>, <a target="_blank" rel="noopener" href="https://skills.github.com">GitHub Skills</a>, <a target="_blank" rel="noopener" href="https://cli.github.com/manual/">gh manual</a>.</p>
+<div class="part" data-t="GitLab"><b>GitLab</b><span>Nền tảng DevOps tất cả trong một: Merge Request, CI/CD, Runner và Registry</span></div>
+
+
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Runner</div><div class="lf"><span>Shared, riêng</span><span>Docker executor</span></div></div><div class="br k-rose"><div class="bl">Kho chứa</div><div class="lf"><span>Container Registry</span><span>Package Registry</span></div></div><div class="br k-teal"><div class="bl">Triển khai</div><div class="lf"><span>Environment</span><span>Review app</span></div></div></div><div class="ct">GitLab</div><div class="sd r"><div class="br k-blue"><div class="bl">Tổ chức</div><div class="lf"><span>Group, subgroup</span><span>Project</span><span>Vai trò: Guest đến Owner</span></div></div><div class="br k-green"><div class="bl">Cộng tác</div><div class="lf"><span>Merge Request</span><span>Issue, Epic, Board</span><span>Approval rule</span></div></div><div class="br k-violet"><div class="bl">CI/CD</div><div class="lf"><span>.gitlab-ci.yml</span><span>stage, job</span><span>rules, needs</span></div></div></div></div></div><figcaption><b>Hình 11.</b> Sơ đồ tư duy: GitLab</figcaption></figure>
+
+<h2 id="s17"><span class="n">17</span> GitLab khác GitHub ở đâu</h2>
+<p>GitLab gói cả quản lý code, CI/CD, registry, quét bảo mật trong một sản phẩm và có thể <strong>tự cài trên máy chủ của mình</strong> với bản Community Edition. Vì vậy nó phổ biến ở doanh nghiệp cần giữ mã nguồn trong mạng nội bộ.</p>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Khái niệm</th>
+<th>GitHub</th>
+<th>GitLab</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Đề nghị gộp code</td>
+<td>Pull Request</td>
+<td>Merge Request (MR)</td>
+</tr>
+<tr>
+<td>Nhóm dự án</td>
+<td>Organization</td>
+<td>Group, lồng nhiều cấp</td>
+</tr>
+<tr>
+<td>File CI</td>
+<td><code>.github/workflows/*.yml</code></td>
+<td><code>.gitlab-ci.yml</code></td>
+</tr>
+<tr>
+<td>Máy chạy CI</td>
+<td>Runner</td>
+<td>GitLab Runner</td>
+</tr>
+<tr>
+<td>Dùng lại cấu hình CI</td>
+<td>Action, reusable workflow</td>
+<td><code>include</code>, CI/CD component</td>
+</tr>
+</tbody>
+</table></div>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;g&quot;, &quot;b&quot;: &quot;a&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;g&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;p1&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;p2&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;p3&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="g" data-r="0"><b>Group: cong-ty</b><span>Lan là Maintainer</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-green" data-id="a" data-r="1"><b>Subgroup: web</b></div></div><div class="cl"><div class="nd k-green" data-id="b" data-r="1"><b>Subgroup: mobile</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-violet" data-id="p1" data-r="2"><b>Project: cua-hang</b></div></div><div class="cl"><div class="nd k-violet" data-id="p2" data-r="2"><b>Project: admin</b></div></div><div class="cl"><div class="nd k-violet" data-id="p3" data-r="2"><b>Project: app-ios</b></div></div></div></div></div><figcaption><b>Hình 12.</b> Quyền kế thừa từ group xuống subgroup và project</figcaption></figure>
+
+<h2 id="s18"><span class="n">18</span> Pipeline đầu tiên</h2>
+<div class="code"><div class="cb"><span>yaml</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="c1"># .gitlab-ci.yml</span>
+<span class="nt">stages</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">kiem_tra</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">dong_goi</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">trien_khai</span><span class="p p-Indicator">]</span>
+
+<span class="nt">default</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">node:24-alpine</span>
+<span class="w">  </span><span class="nt">cache</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> files</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">package-lock.json</span><span class="p p-Indicator">]</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">    </span><span class="nt">paths</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">.npm/</span><span class="p p-Indicator">]</span>
+
+<span class="nt">workflow</span><span class="p">:</span><span class="w">                                </span><span class="c1"># tránh chạy hai pipeline cho cùng một commit</span>
+<span class="w">  </span><span class="nt">rules</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">if</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">$CI_PIPELINE_SOURCE == "merge_request_event"</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">if</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH</span>
+
+<span class="nt">lint</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">stage</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">kiem_tra</span>
+<span class="w">  </span><span class="nt">script</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">npm ci --cache .npm</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">npm run lint</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">npx tsc --noEmit</span>
+
+<span class="nt">test</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">stage</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">kiem_tra</span>
+<span class="w">  </span><span class="nt">services</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">postgres:18</span>
+<span class="w">      </span><span class="nt">alias</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">db</span>
+<span class="w">  </span><span class="nt">variables</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">POSTGRES_PASSWORD</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">test</span>
+<span class="w">    </span><span class="nt">DATABASE_URL</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">postgres://postgres:test@db:5432/postgres</span>
+<span class="w">  </span><span class="nt">script</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">npm ci --cache .npm</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">npm test -- --reporter=junit --outputFile=junit.xml</span>
+<span class="w">  </span><span class="nt">artifacts</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">when</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">always</span>
+<span class="w">    </span><span class="nt">reports</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> junit</span><span class="p">:</span><span class="w"> </span><span class="nv">junit.xml</span><span class="w"> </span><span class="p p-Indicator">}</span><span class="w">        </span><span class="c1"># kết quả hiện ngay trong MR</span>
+
+<span class="nt">image</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">stage</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">dong_goi</span>
+<span class="w">  </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">docker:29</span>
+<span class="w">  </span><span class="nt">services</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">docker</span><span class="p p-Indicator">:</span><span class="nv">29-dind</span><span class="p p-Indicator">]</span>
+<span class="w">  </span><span class="nt">script</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">docker build -t "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA" .</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">docker push "$CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA"</span>
+<span class="w">  </span><span class="nt">rules</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">if</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH</span>
+
+<span class="nt">production</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">stage</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">trien_khai</span>
+<span class="w">  </span><span class="nt">script</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./deploy.sh "$CI_COMMIT_SHORT_SHA"</span>
+<span class="w">  </span><span class="nt">environment</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{</span><span class="nt"> name</span><span class="p">:</span><span class="w"> </span><span class="nv">production</span><span class="p p-Indicator">,</span><span class="nt"> url</span><span class="p">:</span><span class="w"> </span><span class="nv">https</span><span class="p p-Indicator">:</span><span class="nv">//shop.example.com</span><span class="w"> </span><span class="p p-Indicator">}</span>
+<span class="w">  </span><span class="nt">rules</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">if</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH</span>
+<span class="w">      </span><span class="nt">when</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">manual</span><span class="w">                       </span><span class="c1"># có người bấm mới triển khai</span>
+</pre></div>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;l&quot;, &quot;b&quot;: &quot;i&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;t&quot;, &quot;b&quot;: &quot;i&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;i&quot;, &quot;b&quot;: &quot;p&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="l" data-r="0"><b>lint</b></div></div><div class="cl"><div class="nd k-violet" data-id="i" data-r="0"><b>image</b></div></div><div class="cl"><div class="nd k-amber" data-id="p" data-r="0"><b>production</b><span>bấm tay</span></div></div></div><div class="rw"><div class="cl"><div class="nd k-blue" data-id="t" data-r="1"><b>test</b></div></div><div class="cl"></div><div class="cl"></div></div></div></div><figcaption><b>Hình 13.</b> Job cùng stage chạy song song, stage sau chờ stage trước</figcaption></figure>
+
+<p>Muốn job chạy ngay khi phụ thuộc của nó xong, không chờ cả stage, dùng <code>needs: [test]</code>.</p>
+<h2 id="s19"><span class="n">19</span> Những từ khoá hay dùng</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Từ khoá</th>
+<th>Ý nghĩa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rules</code></td>
+<td>Khi nào tạo job (thay cho <code>only/except</code> cũ)</td>
+</tr>
+<tr>
+<td><code>needs</code></td>
+<td>Chạy theo đồ thị phụ thuộc</td>
+</tr>
+<tr>
+<td><code>cache</code></td>
+<td>Giữ file giữa các pipeline để nhanh hơn, có thể mất</td>
+</tr>
+<tr>
+<td><code>artifacts</code></td>
+<td>Kết quả của job, chuyển cho job sau hoặc tải về</td>
+</tr>
+<tr>
+<td><code>extends</code> / <code>include</code></td>
+<td>Dùng lại cấu hình</td>
+</tr>
+<tr>
+<td><code>environment</code></td>
+<td>Theo dõi bản đang chạy ở đâu, cho phép quay lui</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s20"><span class="n">20</span> Biến và bí mật</h2>
+<p>Đặt ở <strong>Settings, CI/CD, Variables</strong>, đánh dấu <strong>Masked</strong> (che trong log) và <strong>Protected</strong> (chỉ nhánh được bảo vệ mới dùng). Biến có sẵn bắt đầu bằng <code>CI_</code>, ví dụ <code>CI_COMMIT_SHA</code>, <code>CI_MERGE_REQUEST_IID</code>.</p>
+<h2 id="s21"><span class="n">21</span> Tự chạy Runner</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--name<span class="w"> </span>gitlab-runner<span class="w"> </span>--restart<span class="w"> </span>always<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-v<span class="w"> </span>/srv/gitlab-runner/config:/etc/gitlab-runner<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-v<span class="w"> </span>/var/run/docker.sock:/var/run/docker.sock<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>gitlab/gitlab-runner:latest
+docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>gitlab-runner<span class="w"> </span>gitlab-runner<span class="w"> </span>register<span class="w">    </span><span class="c1"># nhập URL và token từ giao diện</span>
+</pre></div>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Runner chủ động hỏi việc, nên không cần mở cổng vào mạng nội bộ" viewBox="0 0 672 187"><defs><marker id="g14" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b14" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v14" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="112.0" y1="36" x2="112.0" y2="187" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="37.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="112.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Runner</text><line x1="336.0" y1="36" x2="336.0" y2="187" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="261.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="336.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">GitLab</text><line x1="560.0" y1="36" x2="560.0" y2="187" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="485.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="560.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">Container</text><g class="st"><text x="224.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">có job nào không?</text><line x1="113.0" y1="70" x2="334.0" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b14)"/></g><g class="st"><text x="224.0" y="90" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">job test, image node:24</text><line x1="335.0" y1="95" x2="114.0" y2="95" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g14)"/></g><g class="st"><text x="336.0" y="115" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">tạo container, chạy script</text><line x1="113.0" y1="120" x2="558.0" y2="120" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b14)"/></g><g class="st"><text x="336.0" y="140" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">log, mã thoát</text><line x1="559.0" y1="145" x2="114.0" y2="145" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g14)"/></g><g class="st"><text x="224.0" y="165" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">kết quả, artifacts</text><line x1="113.0" y1="170" x2="334.0" y2="170" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b14)"/></g></svg></div><figcaption><b>Hình 14.</b> Runner chủ động hỏi việc, nên không cần mở cổng vào mạng nội bộ</figcaption></figure>
+
+<h2 id="s22"><span class="n">22</span> Merge Request hiệu quả</h2>
+<ul>
+<li>Mở MR sớm ở trạng thái <strong>Draft</strong> để nhận góp ý.</li>
+<li>Bật "Pipelines must succeed" và quy tắc phê duyệt.</li>
+<li>Dùng <code>Closes #12</code> trong mô tả để tự đóng issue.</li>
+<li><strong>Merge train</strong> (gói trả phí) kiểm tra lần lượt các MR đang chờ như thể đã gộp, tránh làm hỏng <code>main</code>.</li>
+</ul>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Gắn <code>/var/run/docker.sock</code> cho runner dùng chung: job có toàn quyền trên máy đó. Chỉ dùng cho dự án tin cậy.</li>
+<li>Dùng <code>cache</code> để chuyển file build giữa các stage. Phải là <code>artifacts</code>.</li>
+<li>Biến Protected mà nhánh không được bảo vệ: biến rỗng, job lỗi khó hiểu.</li>
+<li>Tự cài GitLab mà quên sao lưu file <code>gitlab-secrets.json</code>: khôi phục được dữ liệu nhưng không giải mã được biến.</li>
+</ul>
+</div>
+<h2 id="s23"><span class="n">23</span> Thực hành: GitLab</h2>
+<ol>
+<li>Chuyển một workflow GitHub Actions của bạn sang <code>.gitlab-ci.yml</code>.</li>
+<li>Thêm review app: mỗi MR có một địa chỉ xem thử, tự xoá khi đóng.</li>
+<li>Dùng CI Lint trong giao diện để kiểm tra cú pháp trước khi commit.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>Khi nào chọn GitLab?</strong> Khi cần tự host, muốn một công cụ cho cả vòng đời, hoặc cần cấu trúc nhóm nhiều cấp. Dự án mã nguồn mở muốn nhiều người biết thì GitHub có cộng đồng lớn hơn.</p>
+</div>
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://docs.gitlab.com">docs.gitlab.com</a>, <a target="_blank" rel="noopener" href="https://docs.gitlab.com/ci/yaml/">CI/CD YAML reference</a>.</p>
+<div class="part" data-t="Git Branching"><b>Git Branching</b><span>Chiến lược chia nhánh: GitHub Flow, Git Flow, trunk-based và phát hành</span></div>
+
+
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-amber"><div class="bl">Cách gộp</div><div class="lf"><span>Merge commit</span><span>Squash</span><span>Rebase</span></div></div><div class="br k-rose"><div class="bl">Kỹ thuật</div><div class="lf"><span>Feature flag</span><span>Hotfix, cherry-pick</span><span>Nhánh ngắn hạn</span></div></div></div><div class="ct">Git Branching</div><div class="sd r"><div class="br k-blue"><div class="bl">Mục tiêu</div><div class="lf"><span>Làm song song</span><span>main luôn chạy được</span><span>Phát hành dễ đoán</span></div></div><div class="br k-green"><div class="bl">Chiến lược</div><div class="lf"><span>GitHub Flow</span><span>Git Flow</span><span>Trunk-based</span></div></div><div class="br k-violet"><div class="bl">Quy ước</div><div class="lf"><span>Tên nhánh</span><span>Conventional Commits</span><span>SemVer</span></div></div></div></div></div><figcaption><b>Hình 15.</b> Sơ đồ tư duy: Git Branching</figcaption></figure>
+
+<h2 id="s24"><span class="n">24</span> Vì sao cần chiến lược</h2>
+<p>Nhánh cho phép nhiều người làm cùng lúc mà không giẫm chân nhau. Nhưng nhánh sống càng lâu thì càng lệch xa <code>main</code> và càng khó gộp. Chiến lược chia nhánh là thoả thuận của nhóm: tạo nhánh từ đâu, gộp về đâu, khi nào phát hành.</p>
+<h2 id="s25"><span class="n">25</span> GitHub Flow</h2>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="Một nhánh chính, mỗi việc một nhánh ngắn, gộp qua PR" viewBox="0 0 672 140"><g fill="none" stroke-width="3"><path d="M30 90H640" stroke="var(--green)"/><path d="M90 90C110 90 110 40 135 40H215C240 40 240 90 260 90" stroke="var(--blue)"/><path d="M300 90C320 90 320 40 345 40H465C490 40 490 90 510 90" stroke="var(--violet)"/></g><g fill="var(--green)"><circle cx="50" cy="90" r="7"/><circle cx="90" cy="90" r="7"/><circle cx="260" cy="90" r="9"/><circle cx="300" cy="90" r="7"/><circle cx="510" cy="90" r="9"/><circle cx="610" cy="90" r="7"/></g><g fill="var(--blue)"><circle cx="150" cy="40" r="7"/><circle cx="200" cy="40" r="7"/></g><g fill="var(--violet)"><circle cx="360" cy="40" r="7"/><circle cx="405" cy="40" r="7"/><circle cx="450" cy="40" r="7"/></g><g font-size="11" font-weight="700" text-anchor="middle"><text x="175" y="22" fill="var(--blue)">feat/gio-hang</text><text x="405" y="22" fill="var(--violet)">fix/tong-tien</text><text x="260" y="116" fill="var(--ink)">PR, deploy</text><text x="510" y="116" fill="var(--ink)">PR, deploy</text><text x="52" y="116" fill="var(--green)">main</text></g></svg></div><figcaption><b>Hình 16.</b> Một nhánh chính, mỗi việc một nhánh ngắn, gộp qua PR</figcaption></figure>
+
+<ol>
+<li>Tạo nhánh từ <code>main</code> mới nhất.</li>
+<li>Commit, push, mở PR.</li>
+<li>Review và CI đạt thì gộp.</li>
+<li>Triển khai <code>main</code> ngay.</li>
+</ol>
+<p>Đơn giản, hợp với web app triển khai liên tục. Đây là lựa chọn mặc định tốt cho đa số nhóm.</p>
+<h2 id="s26"><span class="n">26</span> Git Flow</h2>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="main cho bản phát hành, develop để tích hợp, thêm release và hotfix" viewBox="0 0 672 222"><g font-size="11" font-weight="700"><text x="8" y="34" fill="var(--green)">main</text><text x="8" y="84" fill="var(--red)">hotfix</text><text x="8" y="120" fill="var(--amber)">release</text><text x="8" y="158" fill="var(--blue)">develop</text><text x="8" y="202" fill="var(--violet)">feature</text></g><g fill="none" stroke-width="3"><path d="M80 30H650" stroke="var(--green)"/><path d="M80 154H650" stroke="var(--blue)"/><path d="M80 30C95 30 95 154 110 154" stroke="var(--blue)"/><path d="M150 154C165 154 165 198 180 198H260C280 198 280 154 300 154" stroke="var(--violet)"/><path d="M320 154C335 154 335 116 350 116H400C415 116 415 30 430 30" stroke="var(--amber)"/><path d="M400 116C415 116 415 154 430 154" stroke="var(--amber)"/><path d="M480 30C495 30 495 80 510 80H540C555 80 555 30 570 30" stroke="var(--red)"/><path d="M540 80C555 80 555 154 570 154" stroke="var(--red)"/></g><g><circle cx="80" cy="30" r="7" fill="var(--green-s)"/><circle cx="430" cy="30" r="8" fill="var(--green-s)"/><circle cx="570" cy="30" r="8" fill="var(--green-s)"/><circle cx="150" cy="154" r="6" fill="var(--blue-s)"/><circle cx="300" cy="154" r="7" fill="var(--blue-s)"/><circle cx="430" cy="154" r="7" fill="var(--blue-s)"/><circle cx="570" cy="154" r="7" fill="var(--blue-s)"/><circle cx="200" cy="198" r="6" fill="var(--violet-s)"/><circle cx="240" cy="198" r="6" fill="var(--violet-s)"/><circle cx="375" cy="116" r="6" fill="var(--amber-s)"/><circle cx="525" cy="80" r="6" fill="var(--red-s)"/></g><g font-size="10.5" font-weight="700" fill="var(--ink)" text-anchor="middle"><text x="430" y="16">v1.1.0</text><text x="570" y="16">v1.1.1</text></g></svg></div><figcaption><b>Hình 17.</b> main cho bản phát hành, develop để tích hợp, thêm release và hotfix</figcaption></figure>
+
+<p>Hợp với phần mềm <strong>phát hành theo phiên bản</strong> và phải bảo trì nhiều bản cùng lúc: ứng dụng cài đặt, thư viện, thiết bị nhúng. Với web triển khai hằng ngày thì thường thừa thủ tục.</p>
+<h2 id="s27"><span class="n">27</span> Trunk-based development</h2>
+<p>Mọi người gộp vào <code>main</code> (trunk) <strong>ít nhất mỗi ngày</strong>, nhánh chỉ sống vài giờ đến một, hai ngày. Tính năng dở dang được giấu sau <strong>feature flag</strong>:</p>
+<div class="code"><div class="cb"><span>ts</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="kd">const</span><span class="w"> </span><span class="nx">co</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="nx">thanhToanMoi</span><span class="o">:</span><span class="w"> </span><span class="kt">process.env.FLAG_THANH_TOAN_MOI</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="s1">'true'</span><span class="p">,</span>
+<span class="p">};</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">chonThanhToan</span><span class="p">(</span><span class="nx">userId</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">,</span><span class="w"> </span><span class="nx">phanTram</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">10</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">trongNhomThu</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">userId</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mf">100</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="nx">phanTram</span><span class="p">;</span><span class="w">       </span><span class="c1">// mở dần cho 10% người dùng</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">co</span><span class="p">.</span><span class="nx">thanhToanMoi</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">trongNhomThu</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s1">'moi'</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s1">'cu'</span><span class="p">;</span>
+<span class="p">}</span>
+</pre></div>
+<p>Cách này cần CI nhanh và bộ test đáng tin. Đổi lại xung đột rất ít và tách được <strong>triển khai</strong> (đưa code lên) khỏi <strong>phát hành</strong> (mở cho người dùng). Nhớ xoá flag khi đã mở cho tất cả.</p>
+<h2 id="s28"><span class="n">28</span> Chọn chiến lược</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th></th>
+<th>GitHub Flow</th>
+<th>Git Flow</th>
+<th>Trunk-based</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Số nhánh dài hạn</td>
+<td>1</td>
+<td>2</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Nhịp phát hành</td>
+<td>Liên tục</td>
+<td>Theo đợt</td>
+<td>Liên tục, nhiều lần mỗi ngày</td>
+</tr>
+<tr>
+<td>Yêu cầu</td>
+<td>PR, CI</td>
+<td>Kỷ luật quy trình</td>
+<td>Test mạnh, feature flag</td>
+</tr>
+<tr>
+<td>Hợp với</td>
+<td>Đa số nhóm web</td>
+<td>Nhiều phiên bản song song</td>
+<td>Nhóm có kinh nghiệm, CI tốt</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s29"><span class="n">29</span> Ba cách gộp PR</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;m&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;s&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;r&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="b" data-r="0"><b>Nhánh: &quot;wip&quot;, &quot;sửa&quot;, &quot;xong&quot;</b></div></div></div><div class="rw"><div class="cl"><div class="nd k-blue" data-id="m" data-r="1"><b>Merge commit</b><span>3 commit + 1 commit gộp</span></div></div><div class="cl"><div class="nd k-green" data-id="s" data-r="1"><b>Squash</b><span>1 commit gọn</span></div></div><div class="cl"><div class="nd k-violet" data-id="r" data-r="1"><b>Rebase</b><span>3 commit nối thẳng</span></div></div></div></div></div><figcaption><b>Hình 18.</b> Nhánh có 3 commit vụn, gộp vào main theo ba cách</figcaption></figure>
+
+<p><strong>Squash</strong> hợp nhất với đa số nhóm: mỗi PR là một commit trên <code>main</code>, dễ đọc và dễ revert. Dùng merge commit khi từng commit trong nhánh đều có ý nghĩa.</p>
+<h2 id="s30"><span class="n">30</span> Làm từng bước: một tính năng từ đầu đến khi lên main</h2>
+<h3 id="s30.1"><span class="n">30.1</span> Tạo nhánh từ main mới nhất</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">git<span class="w"> </span>switch<span class="w"> </span>main<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>git<span class="w"> </span>pull
+</pre></div>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">git<span class="w"> </span>switch<span class="w"> </span>-c<span class="w"> </span>feat/123-xoa-mon
+</pre></div>
+<h3 id="s30.2"><span class="n">30.2</span> Commit theo từng ý</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">git<span class="w"> </span>add<span class="w"> </span>-p<span class="w"> </span>src/gio-hang.ts
+</pre></div>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">git<span class="w"> </span>commit<span class="w"> </span>-m<span class="w"> </span><span class="s2">"feat(cart): cho phép xoá món khỏi giỏ"</span>
+</pre></div>
+<p><code>-p</code> hỏi từng đoạn thay đổi, nhờ vậy <code>console.log</code> để gỡ lỗi không lọt vào commit.</p>
+<h3 id="s30.3"><span class="n">30.3</span> Đẩy lên và mở PR nháp</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">git<span class="w"> </span>push<span class="w"> </span>-u<span class="w"> </span>origin<span class="w"> </span>HEAD
+</pre></div>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">gh<span class="w"> </span>pr<span class="w"> </span>create<span class="w"> </span>--draft<span class="w"> </span>--fill
+</pre></div>
+<p>PR nháp chạy CI sớm và cho đồng đội biết bạn đang làm gì. Trên GitLab, đẩy nhánh lên là terminal in sẵn đường dẫn tạo Merge Request.</p>
+<h3 id="s30.4"><span class="n">30.4</span> Tự review rồi mời người khác</h3>
+<p>Đọc lại toàn bộ diff trên web như thể của người khác viết. Bổ sung mô tả: vì sao, thay đổi gì, kiểm tra thế nào. Sau đó bấm <em>Ready for review</em>.</p>
+<h3 id="s30.5"><span class="n">30.5</span> Sửa theo góp ý</h3>
+<p>Đang review thì thêm commit mới, đừng force push, để người duyệt chỉ cần xem phần vừa đổi. Lịch sử sẽ gọn lại lúc squash.</p>
+<h3 id="s30.6"><span class="n">30.6</span> Gộp và dọn</h3>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">gh<span class="w"> </span>pr<span class="w"> </span>merge<span class="w"> </span>--squash<span class="w"> </span>--delete-branch
+</pre></div>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">git<span class="w"> </span>switch<span class="w"> </span>main<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>git<span class="w"> </span>pull<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>git<span class="w"> </span>fetch<span class="w"> </span>--prune
+</pre></div>
+<h2 id="s31"><span class="n">31</span> Quy ước đặt tên</h2>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl">Nhánh:     feat/123-gio-hang      fix/tong-tien-am      chore/nang-node-24
+Commit:    feat(cart): cho phép xoá món
+           fix(order): không tạo đơn trùng khi bấm hai lần
+           feat(api)!: đổi định dạng ngày sang ISO 8601      (dấu ! = phá vỡ tương thích)
+Phiên bản: MAJOR.MINOR.PATCH   2.4.1
+</pre></div>
+<p>Theo <strong>Conventional Commits</strong>, <code>fix</code> tăng PATCH, <code>feat</code> tăng MINOR, <code>!</code> tăng MAJOR. Nhờ vậy công cụ như semantic-release hay release-please tự sinh số phiên bản và changelog.</p>
+<h2 id="s32"><span class="n">32</span> Hotfix</h2>
+<div class="code"><div class="cb"><span>bash</span><button type="button" class="cp">Chép</button></div><pre class="hl">git<span class="w"> </span>switch<span class="w"> </span>-c<span class="w"> </span>hotfix/dang-nhap<span class="w"> </span>v1.4.0<span class="w">      </span><span class="c1"># tạo từ đúng tag đang chạy</span>
+<span class="c1"># sửa, commit, test</span>
+git<span class="w"> </span>tag<span class="w"> </span>v1.4.1<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>git<span class="w"> </span>push<span class="w"> </span>origin<span class="w"> </span>v1.4.1
+git<span class="w"> </span>switch<span class="w"> </span>main<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>git<span class="w"> </span>cherry-pick<span class="w"> </span>-x<span class="w"> </span>v1.4.1<span class="w">   </span><span class="c1"># đừng quên đưa bản sửa về main</span>
+</pre></div>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Nhánh sống ba tuần: mỗi ngày rebase một lần, hoặc tốt hơn là chia nhỏ công việc.</li>
+<li>Sửa lỗi ở nhánh release mà quên đưa về <code>main</code>: lỗi quay lại ở bản sau.</li>
+<li>Nhánh theo môi trường (<code>dev</code>, <code>staging</code>, <code>prod</code>) với commit khác nhau: không biết chính xác cái gì đang chạy. Nên triển khai <strong>cùng một bản build</strong> qua các môi trường.</li>
+</ul>
+</div>
+<h2 id="s33"><span class="n">33</span> Thực hành: Git Branching</h2>
+<ol>
+<li>Với nhóm của bạn, viết nửa trang quy ước: tên nhánh, cách gộp, ai duyệt.</li>
+<li>Chia một tính năng lớn thành ba PR nhỏ có thể gộp độc lập nhờ feature flag.</li>
+<li>Diễn tập một hotfix từ tag cũ.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Hỏi nhanh đáp gọn</div>
+<p><strong>PR bao lớn là vừa?</strong> Đọc hiểu được trong khoảng 15 đến 30 phút, thường dưới 400 dòng thay đổi.</p>
+<p><strong>Stacked PR là gì?</strong> Chuỗi PR nhỏ, cái sau dựa trên cái trước, giúp tiếp tục làm trong lúc chờ review.</p>
+</div>
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://docs.github.com/en/get-started/using-github/github-flow">GitHub Flow</a>, <a target="_blank" rel="noopener" href="https://trunkbaseddevelopment.com">trunkbaseddevelopment.com</a>, <a target="_blank" rel="noopener" href="https://www.conventionalcommits.org/vi/v1.0.0/">Conventional Commits</a>.</p>
+<div class="part" data-t="Pull Requests & Code Review"><b>Pull Requests & Code Review</b><span>Viết PR dễ duyệt và review có ích: quy trình, cách góp ý, danh sách kiểm tra</span></div>
+
+
+<figure class="mmf"><div class="fs"><div class="cv mm"><div class="sd l"><div class="br k-violet"><div class="bl">Người review tìm</div><div class="lf"><span>Đúng yêu cầu?</span><span>Bảo mật, dữ liệu</span><span>Test, trường hợp biên</span><span>Dễ đọc</span></div></div><div class="br k-amber"><div class="bl">Cách góp ý</div><div class="lf"><span>Góp ý code, không góp ý người</span><span>Nói rõ mức độ</span><span>Gợi ý cụ thể</span></div></div><div class="br k-rose"><div class="bl">Tự động hoá</div><div class="lf"><span>Lint, format, test</span><span>CODEOWNERS</span></div></div></div><div class="ct">PR và Code Review</div><div class="sd r"><div class="br k-blue"><div class="bl">Trước khi mở</div><div class="lf"><span>Tự đọc lại diff</span><span>Nhỏ, một mục đích</span><span>CI xanh</span></div></div><div class="br k-green"><div class="bl">Mô tả PR</div><div class="lf"><span>Vì sao</span><span>Thay đổi gì</span><span>Cách kiểm tra, ảnh</span></div></div></div></div></div><figcaption><b>Hình 19.</b> Sơ đồ tư duy: PR và Code Review</figcaption></figure>
+
+<h2 id="s34"><span class="n">34</span> Code review để làm gì</h2>
+<p>Bắt lỗi chỉ là một phần. Review còn giúp hai người trở lên hiểu mỗi đoạn code, giữ thiết kế nhất quán, và là cách học nhanh nhất trong nhóm.</p>
+
+<figure class="sq"><div class="fs"><svg class="raw seq" role="img" aria-label="Vòng đời một Pull Request" viewBox="0 0 672 237"><defs><marker id="g20" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--green)"/></marker><marker id="b20" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--blue)"/></marker><marker id="v20" viewBox="0 0 8 8" refX="7.4" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--violet)"/></marker></defs><line x1="84.0" y1="36" x2="84.0" y2="237" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="9.0" y="8" width="150" height="28" rx="6" fill="var(--blue-b)" stroke="var(--blue)" stroke-width="1.4"/><text x="84.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--blue)" text-anchor="middle">Tác giả</text><line x1="252.0" y1="36" x2="252.0" y2="237" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="177.0" y="8" width="150" height="28" rx="6" fill="var(--green-b)" stroke="var(--green)" stroke-width="1.4"/><text x="252.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--green)" text-anchor="middle">CI</text><line x1="420.0" y1="36" x2="420.0" y2="237" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="345.0" y="8" width="150" height="28" rx="6" fill="var(--violet-b)" stroke="var(--violet)" stroke-width="1.4"/><text x="420.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--violet)" text-anchor="middle">Người review</text><line x1="588.0" y1="36" x2="588.0" y2="237" stroke="var(--line2)" stroke-dasharray="4 3"/><rect x="513.0" y="8" width="150" height="28" rx="6" fill="var(--amber-b)" stroke="var(--amber)" stroke-width="1.4"/><text x="588.0" y="26.5" font-size="12.0" font-weight="700" fill="var(--amber)" text-anchor="middle">main</text><g class="st"><text x="168.0" y="65" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">mở PR</text><line x1="85.0" y1="70" x2="250.0" y2="70" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b20)"/></g><g class="st"><text x="168.0" y="90" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">lint, test, build đạt</text><line x1="251.0" y1="95" x2="86.0" y2="95" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g20)"/></g><g class="st"><text x="252.0" y="115" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">mời review</text><line x1="85.0" y1="120" x2="418.0" y2="120" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b20)"/></g><g class="st"><text x="252.0" y="140" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">góp ý, đề nghị sửa</text><line x1="419.0" y1="145" x2="86.0" y2="145" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g20)"/></g><g class="st"><text x="168.0" y="165" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">push bản sửa</text><line x1="85.0" y1="170" x2="250.0" y2="170" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b20)"/></g><g class="st"><text x="252.0" y="190" font-size="10.8" fill="var(--green)" text-anchor="middle" class="h">Approve</text><line x1="419.0" y1="195" x2="86.0" y2="195" stroke="var(--green)" stroke-width="1.5" stroke-dasharray='5 3' marker-end="url(#g20)"/></g><g class="st"><text x="336.0" y="215" font-size="10.8" fill="var(--blue)" text-anchor="middle" class="h">squash và merge</text><line x1="85.0" y1="220" x2="586.0" y2="220" stroke="var(--blue)" stroke-width="1.5"  marker-end="url(#b20)"/></g></svg></div><figcaption><b>Hình 20.</b> Vòng đời một Pull Request</figcaption></figure>
+
+<h2 id="s35"><span class="n">35</span> Tác giả: làm cho PR dễ duyệt</h2>
+<h3 id="s35.1"><span class="n">35.1</span> Giữ PR nhỏ</h3>
+
+<figure class=""><div class="fs"><svg class="raw" role="img" aria-label="PR càng lớn, người review càng khó xem kỹ (minh hoạ xu hướng, không phải số đo)" viewBox="0 0 672 150"><g stroke="var(--line2)"><path d="M90 16V116H640"/></g><path d="M100 30C200 38 280 66 360 88S540 110 630 112" fill="none" stroke="var(--blue)" stroke-width="3"/><g font-size="11" fill="var(--ink)"><text x="100" y="136">50 dòng</text><text x="330" y="136" text-anchor="middle">400 dòng</text><text x="630" y="136" text-anchor="end">2000 dòng</text><text x="8" y="30">Mức chú ý</text><text x="8" y="44">trên mỗi dòng</text></g><g font-size="11" font-weight="700"><text x="150" y="26" fill="var(--green)">"Dòng 42 thiếu xử lý null"</text><text x="500" y="92" fill="var(--red)">"Trông ổn đấy"</text></g></svg></div><figcaption><b>Hình 21.</b> PR càng lớn, người review càng khó xem kỹ (minh hoạ xu hướng, không phải số đo)</figcaption></figure>
+
+<p>Tách riêng: đổi tên và di chuyển file, nâng cấp thư viện, thay đổi hành vi. Trộn ba việc vào một PR khiến thay đổi thật bị chìm.</p>
+<h3 id="s35.2"><span class="n">35.2</span> Mô tả rõ ràng</h3>
+<div class="code"><div class="cb"><span>markdown</span><button type="button" class="cp">Chép</button></div><pre class="hl"><span class="gu">## Vì sao</span>
+Khách bấm "Thanh toán" hai lần thì bị tạo hai đơn (#123).
+
+<span class="gu">## Thay đổi</span>
+<span class="k">-</span><span class="w"> </span>Gửi Idempotency-Key từ client, sinh một lần cho mỗi giỏ
+<span class="k">-</span><span class="w"> </span>API lưu key và trả lại kết quả cũ nếu trùng
+
+<span class="gu">## Kiểm tra</span>
+<span class="k">1.</span> Mở DevTools, chọn mạng Slow 4G
+<span class="k">2.</span> Bấm "Thanh toán" hai lần liên tiếp, chỉ có một đơn
+
+<span class="gu">## Rủi ro và cách quay lui</span>
+Thêm bảng <span class="sb">`idempotency_keys`</span>. Tắt bằng flag <span class="sb">`IDEMPOTENCY=false`</span>.
+</pre></div>
+<p>Kèm ảnh trước và sau nếu đổi giao diện. <strong>Tự review</strong> diff của mình trước khi mời người khác: bạn sẽ thấy <code>console.log</code> còn sót và file commit nhầm.</p>
+<h2 id="s36"><span class="n">36</span> Người review: xem theo thứ tự</h2>
+
+<figure class=""><div class="fs"><div class="cv gr" style="--r:38px;--g:20px" data-e="[{&quot;a&quot;: &quot;a&quot;, &quot;b&quot;: &quot;b&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;b&quot;, &quot;b&quot;: &quot;c&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;c&quot;, &quot;b&quot;: &quot;d&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}, {&quot;a&quot;: &quot;d&quot;, &quot;b&quot;: &quot;e&quot;, &quot;t&quot;: &quot;&quot;, &quot;d&quot;: false, &quot;w&quot;: false, &quot;n&quot;: false}]" data-g="[]"><div class="rw"><div class="cl"><div class="nd k-blue" data-id="a" data-r="0"><b>1. Mục đích</b><span>có nên làm việc này?</span></div></div><div class="cl"><div class="nd k-violet" data-id="b" data-r="0"><b>2. Thiết kế</b><span>đặt đúng chỗ, đủ đơn giản</span></div></div><div class="cl"><div class="nd k-red" data-id="c" data-r="0"><b>3. Tính đúng</b><span>biên, lỗi, đồng thời</span></div></div><div class="cl"><div class="nd k-green" data-id="d" data-r="0"><b>4. Test</b><span>có bắt được lỗi?</span></div></div><div class="cl"><div class="nd k-amber" data-id="e" data-r="0"><b>5. Dễ đọc</b><span>tên, cấu trúc</span></div></div></div></div></div><figcaption><b>Hình 22.</b> Đi từ lớn tới nhỏ, đừng bắt đầu bằng dấu phẩy</figcaption></figure>
+
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Nhóm</th>
+<th>Câu hỏi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Đúng</td>
+<td>Danh sách rỗng? Giá trị null? Hai người làm cùng lúc?</td>
+</tr>
+<tr>
+<td>Bảo mật</td>
+<td>Đã kiểm tra quyền? Dữ liệu vào đã kiểm tra? Có lộ bí mật trong log?</td>
+</tr>
+<tr>
+<td>Dữ liệu</td>
+<td>Migration có khoá bảng? Quay lui được không?</td>
+</tr>
+<tr>
+<td>Hiệu năng</td>
+<td>Có truy vấn trong vòng lặp? Có thiếu phân trang?</td>
+</tr>
+<tr>
+<td>Vận hành</td>
+<td>Lỗi thì ai biết? Có log, có số đo?</td>
+</tr>
+<tr>
+<td>Test</td>
+<td>Xoá phần sửa đi thì test có đỏ không?</td>
+</tr>
+</tbody>
+</table></div>
+<p>Định dạng và lỗi cú pháp để máy lo (Prettier, ESLint, CI). Con người dành thời gian cho phần máy không thấy.</p>
+<h2 id="s37"><span class="n">37</span> Cách viết góp ý</h2>
+<div class="tw"><table>
+<thead>
+<tr>
+<th>Thay vì</th>
+<th>Hãy viết</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"Sao lại làm thế này?"</td>
+<td>"Mình chưa rõ lý do dùng vòng lặp ở đây, có phải để giữ thứ tự không?"</td>
+</tr>
+<tr>
+<td>"Sai rồi"</td>
+<td>"Khi <code>items</code> rỗng, dòng này ném lỗi. Thêm giá trị đầu cho <code>reduce</code>?"</td>
+</tr>
+<tr>
+<td>"Code khó hiểu"</td>
+<td>"Tách phần tính giảm giá thành hàm riêng sẽ dễ test hơn, bạn thấy sao?"</td>
+</tr>
+</tbody>
+</table></div>
+<p>Ghi rõ mức độ để tác giả biết cái nào bắt buộc:</p>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl">blocking:  Thiếu kiểm tra quyền, ai cũng huỷ được đơn của người khác.
+suggest:   Dùng Map sẽ gọn hơn, tuỳ bạn.
+nit:       Lỗi chính tả "recieve".
+question:  Có cần giữ API cũ cho bản mobile không?
+praise:    Tên hàm rất rõ, đọc là hiểu ngay.
+</pre></div>
+<p>Trên GitHub có thể dùng khối <code>suggestion</code> để tác giả bấm nhận ngay thay đổi:</p>
+<div class="code"><div class="cb"><span>text</span><button type="button" class="cp">Chép</button></div><pre class="hl">```suggestion
+const tong = items.reduce((t, i) =&gt; t + i.gia * i.sl, 0);
+```
+</pre></div>
+<h2 id="s38"><span class="n">38</span> Tác giả: nhận góp ý</h2>
+<ul>
+<li>Trả lời mọi góp ý: đã sửa (kèm commit), hoặc giải thích lý do giữ nguyên.</li>
+<li>Người review hiểu nhầm thường là dấu hiệu code chưa rõ. Sửa code hoặc thêm chú thích, không chỉ trả lời trong PR.</li>
+<li>Trao qua đổi lại ba lượt chưa xong thì gọi trực tiếp, rồi ghi kết luận vào PR.</li>
+</ul>
+<h2 id="s39"><span class="n">39</span> Thoả thuận trong nhóm</h2>
+<ul>
+<li>Phản hồi lần đầu trong một ngày làm việc. Review bị kẹt làm chậm cả nhóm.</li>
+<li>Duyệt khi code <strong>tốt hơn hiện trạng</strong>, không đợi hoàn hảo.</li>
+<li>Ai mở PR thì người đó gộp sau khi được duyệt.</li>
+<li>Công cụ AI review giúp bắt lỗi sớm, nhưng người duyệt vẫn chịu trách nhiệm.</li>
+</ul>
+<div class="box bay">
+<div class="bt">Lỗi thường gặp</div>
+<ul>
+<li>Duyệt mà không đọc ("LGTM" sau 30 giây với 800 dòng).</li>
+<li>Đòi viết lại theo sở thích cá nhân. Nếu quan trọng, đưa thành quy ước chung hoặc luật lint.</li>
+<li>Force push giữa lúc đang review: người review mất dấu phần đã xem.</li>
+<li>Sửa thêm việc ngoài phạm vi vì "tiện tay".</li>
+</ul>
+</div>
+<h2 id="s40"><span class="n">40</span> Thực hành: Pull Requests &amp; Code Review</h2>
+<ol>
+<li>Lấy một PR cũ của bạn, viết lại mô tả theo mẫu.</li>
+<li>Review một PR mã nguồn mở theo bảng câu hỏi, so với góp ý thật của người bảo trì.</li>
+<li>Thêm <code>pull_request_template.md</code> cho dự án.</li>
+</ol>
+<div class="box vd">
+<div class="bt">Bài tập review</div>
+<p><code>app.get('/files/:name', (req, res) =&gt; res.sendFile('/data/' + req.params.name));</code></p>
+<p>Vấn đề chính (blocking): không kiểm tra đăng nhập và không giới hạn đường dẫn. Tên đã mã hoá như <code>..%2Fetc%2Fpasswd</code> có thể thoát khỏi thư mục. Đề nghị dùng <code>res.sendFile(name, { root: '/data' })</code> kèm kiểm tra quyền trên từng file.</p>
+</div>
+<h2 id="s41"><span class="n">41</span> Tự kiểm tra</h2>
+
+<div class="quiz"><fieldset><legend>Commit lỗi đã push lên <code>main</code> và nhiều người đã kéo về. Cách sửa đúng?</legend><button type="button" data-ok="0"><code>git reset --hard</code> rồi force push</button><button type="button" data-ok="1"><code>git revert &lt;sha&gt;</code></button><button type="button" data-ok="0">Xoá nhánh <code>main</code> tạo lại</button><p class="why" hidden>Revert tạo commit mới đảo ngược thay đổi, không viết lại lịch sử chung.</p></fieldset><fieldset><legend>Lỡ commit file <code>.env</code> chứa khoá thật và đã push. Việc đầu tiên cần làm?</legend><button type="button" data-ok="1">Thu hồi khoá và tạo khoá mới</button><button type="button" data-ok="0">Thêm <code>.env</code> vào <code>.gitignore</code></button><button type="button" data-ok="0">Sửa commit bằng <code>--amend</code></button><p class="why" hidden>Khoá đã rời khỏi máy bạn thì coi như đã lộ. Dọn lịch sử là việc làm sau.</p></fieldset><fieldset><legend>Nhóm web triển khai nhiều lần mỗi ngày nên chọn chiến lược nào?</legend><button type="button" data-ok="0">Git Flow với <code>develop</code> và <code>release</code></button><button type="button" data-ok="1">GitHub Flow hoặc trunk-based</button><button type="button" data-ok="0">Mỗi người một nhánh dài hạn</button><p class="why" hidden>Ít nhánh dài hạn thì ít xung đột và biết chắc cái gì đang chạy.</p></fieldset><fieldset><legend>Góp ý nào hữu ích nhất trong review?</legend><button type="button" data-ok="0">&quot;Đoạn này xấu&quot;</button><button type="button" data-ok="1">&quot;blocking: khi <code>items</code> rỗng dòng này ném lỗi, thêm giá trị đầu cho <code>reduce</code>?&quot;</button><button type="button" data-ok="0">&quot;Mình sẽ viết khác&quot;</button><p class="why" hidden>Nêu tình huống cụ thể, hậu quả, mức độ và gợi ý cách sửa.</p></fieldset><p class="qs" aria-live="polite"></p></div>
+
+<p class="docs"><strong>Đọc thêm:</strong> <a target="_blank" rel="noopener" href="https://google.github.io/eng-practices/review/">Google Engineering Practices</a>, <a target="_blank" rel="noopener" href="https://conventionalcomments.org">Conventional Comments</a>.</p>
+<nav class="pn" aria-label="Chuyển bài"><a class="pv" href="35-owasp-top-10.html"><span>Bài trước</span><b>OWASP Top 10</b></a><a class="nx" href="37-linux.html"><span>Bài tiếp theo</span><b>Linux</b></a></nav></main></div>
+<script src="assets/app.js"></script>
+</body>
+</html>
